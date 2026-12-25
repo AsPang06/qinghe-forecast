@@ -1,0 +1,28 @@
+schema_version: 1
+name: initial-v0
+version: "0.1.0"
+basin: qinghe
+status: frozen
+description: 数据包随附的未率定初值，保留作对照基线；不得覆盖。
+provenance:
+  kind: teaching-dataset-initial-values
+  source_repository: 青河流域数据包-学生版
+  source_artifact: data/golden/params_initial.csv
+  source_artifact_sha256: 51309e2378a254115aa8bb9b9df1af122c1be4974bf0ec192f4cab3f35ec2893
+parameters:
+  K: 0.75
+  WUM: 15.0
+  WLM: 70.0
+  WDM: 25.0
+  C: 0.2
+  B: 0.5
+  IM: 0.02
+  SM: 35.0
+  EX: 1.5
+  KI: 0.35
+  KG: 0.1
+  CS: 0.55
+  CI: 0.5
+  CG: 0.95
+  KE: 6.0
+  X: 0.3

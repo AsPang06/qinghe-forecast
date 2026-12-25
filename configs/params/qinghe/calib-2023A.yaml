@@ -1,0 +1,33 @@
+schema_version: 1
+name: calib-2023A
+version: "1.0.0"
+basin: qinghe
+status: frozen
+description: 一期三场率定洪水（event1–event3）联合率定所得参数；event4 留作独立检验，未参与率定。
+provenance:
+  kind: phase1-calibration-published
+  source_repository: xaj-calibration
+  source_commit: afc0351
+  source_artifact: data/golden/phase1/best_params.csv
+  source_artifact_sha256: 9658d22c87c46e10f376ebc65b9dd46e2872d4534e1c7612e6a4510190bab0ff
+  method: 差分进化全局搜索 + Nelder–Mead 局部精修；三场加权目标
+  precision_note: 本文件采用 best_params.csv 发布的 6 位小数；更低位的小数只作溯源，不回写参数集。
+  calibration_event_ids: [event1, event2, event3]
+  holdout_event_ids: [event4]
+parameters:
+  K: 0.754004
+  WUM: 20.047939
+  WLM: 58.477113
+  WDM: 26.170563
+  C: 0.118072
+  B: 0.348544
+  IM: 0.001167
+  SM: 18.240064
+  EX: 1.812758
+  KI: 0.170969
+  KG: 0.161254
+  CS: 0.626424
+  CI: 0.556912
+  CG: 0.952260
+  KE: 13.446909
+  X: 0.164837

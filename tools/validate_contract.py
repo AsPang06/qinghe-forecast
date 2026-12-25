@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""轻量结构检查 + 权限边界检查；不替代正式的 OpenAPI 3.1 校验器。
+
+用法：python tools/validate_contract.py [openapi.yaml]
+仅依赖 PyYAML。退出码 0 表示全部结构断言成立；非 0 时逐条打印失败原因。
+"""
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT = ROOT / "openapi.yaml"
+ALL = ["forecaster", "chief", "admin", "inspector"]
+EXPECTED_ROLES = {
+    "getHealth": [],
+    "login": [],
+    "getCurrentUser": ALL,
+    "logout": ALL,
+    "listEvents": ALL,
+    "getStationSeries": ALL,
+    "listParamSets": ["admin"],
+    "getParamSet": ["admin"],
+    "listSchemes": ALL,
+    "createScheme": ["admin"],
+    "getScheme": ALL,
+    "activateScheme": ["admin"],
+    "deactivateScheme": ["admin"],
+    "rollbackScheme": ["admin"],
+    "listForecasts": ALL,
+    "createForecast": ["forecaster"],
+    "getForecast": ALL,
+    "replayForecast": ["forecaster"],
+    "returnForecast": ["chief"],
+    "issueProduct": ["chief"],
+    "getForecastProduct": ALL,
+    "getProduct": ALL,
+    "listQcAlerts": ["inspector", "admin"],
+    "acknowledgeQcAlert": ["inspector"],
+    "listAuditLogs": ["admin"],
+    "getDailyMonitoring": ["inspector", "admin"],
+    "submitModelRun": None,
+    "getModelJob": None,
+}
+HTTP = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
+
+
+def operations(doc: dict[str, Any]):
+    for path, item in doc["paths"].items():
+        for method, op in item.items():
+            if method.lower() in HTTP:
+                yield path, method.upper(), op
+
+
+def resolve(doc: dict[str, Any], ref: str) -> Any:
+    if not ref.startswith("#/"):
+        raise AssertionError(f"仅允许本地 $ref，发现 {ref}")
+    cur: Any = doc
+    for part in ref[2:].split("/"):
+        part = part.replace("~1", "/").replace("~0", "~")
+        if not isinstance(cur, dict) or part not in cur:
+            raise AssertionError(f"无法解析 $ref {ref}")
+        cur = cur[part]
+    return cur
+
+
+def walk_refs(value: Any, found: list[str]) -> None:
+    if isinstance(value, dict):
+        for k, v in value.items():
+            if k == "$ref" and isinstance(v, str):
+                found.append(v)
+            else:
+                walk_refs(v, found)
+    elif isinstance(value, list):
+        for v in value:
+            walk_refs(v, found)
+
+
+def check(doc: dict[str, Any]) -> list[str]:
+    errors: list[str] = []
+
+    def ok(cond: bool, msg: str) -> None:
+        if not cond:
+            errors.append(msg)
+
+    ok(doc.get("openapi") == "3.1.0", "openapi 必须为 3.1.0")
+    ok(doc.get("info", {}).get("version") == "0.1.0", "info.version 必须为 0.1.0")
+    servers = [s.get("url") for s in doc.get("servers", [])]
+    ok(servers == ["http://app:8000"], "顶层 servers 仅应指向应用服务 http://app:8000")
+    schemes = doc.get("components", {}).get("securitySchemes", {})
+    ok(schemes.get("bearerAuth", {}).get("scheme") == "bearer", "缺少 bearerAuth")
+    ok(schemes.get("internalToken", {}).get("name") == "X-Internal-Token", "缺少内部令牌认证")
+    ok(set(doc.get("components", {}).get("schemas", {})) >= {"ErrorEnvelope", "ForecastDetail", "Product", "ModelRunRequest"}, "缺少关键 schema")
+
+    refs: list[str] = []
+    walk_refs(doc, refs)
+    for ref in sorted(set(refs)):
+        try:
+            resolve(doc, ref)
+        except AssertionError as exc:
+            errors.append(str(exc))
+
+    seen_ids: set[str] = set()
+    actual_roles: dict[str, Any] = {}
+    app_writes: list[str] = []
+    for path, method, op in operations(doc):
+        oid = op.get("operationId")
+        ok(bool(oid), f"{method} {path} 缺少 operationId")
+        ok(oid not in seen_ids, f"operationId 重复: {oid}")
+        seen_ids.add(oid)
+        ok(bool(op.get("summary")), f"{oid} 缺少 summary")
+        ok(bool(op.get("tags")), f"{oid} 缺少 tags")
+        ok(bool(op.get("responses")), f"{oid} 缺少 responses")
+        ok(any(str(code).startswith("2") for code in op.get("responses", {})), f"{oid} 没有 2xx 响应")
+        if oid == "login":
+            ok(op.get("security") == [], "login 必须显式 security: []")
+            ok("401" in op.get("responses", {}), "login 必须定义 401")
+            actual_roles[oid] = []
+        elif oid == "getHealth":
+            ok(op.get("security") == [], "health 必须公开")
+            actual_roles[oid] = []
+        elif path.startswith("/api/v1/models/"):
+            ok(op.get("security") == [{"internalToken": []}], f"{oid} 必须使用 internalToken")
+            ok(op.get("servers") == [{"url": "http://model:8001", "description": "独立模型服务（仅在内部网络可达）"}], f"{oid} 必须覆盖 servers 到模型服务")
+            actual_roles[oid] = None
+            ok("x-required-roles" not in op, f"{oid} 不应有最终用户角色")
+        else:
+            ok("bearerAuth" in doc.get("components", {}).get("securitySchemes", {}), "缺少 bearerAuth")
+            roles = op.get("x-required-roles")
+            ok(isinstance(roles, list) and all(r in ALL for r in roles), f"{oid} 的 x-required-roles 非法")
+            actual_roles[oid] = roles
+            if method == "POST":
+                app_writes.append(oid)
+                if oid not in {"login", "logout"}:
+                    params = op.get("parameters", [])
+                    names = []
+                    for param in params:
+                        if "$ref" in param:
+                            param = resolve(doc, param["$ref"])
+                        names.append(param.get("name"))
+                    ok("Idempotency-Key" in names, f"{oid} 是业务写操作但没有 Idempotency-Key")
+            if oid not in {"login", "getHealth"}:
+                ok("401" in op.get("responses", {}), f"{oid} 缺少 401")
+                if roles and roles != ALL:
+                    ok("403" in op.get("responses", {}), f"{oid} 有角色限制但没有 403")
+        # 所有路径参数都要被显式声明且 required
+        template_vars = set(re.findall(r"\{([^}]+)\}", path))
+        declared = set()
+        for param in op.get("parameters", []):
+            if "$ref" in param:
+                param = resolve(doc, param["$ref"])
+            if param.get("in") == "path":
+                declared.add(param.get("name"))
+                ok(param.get("required") is True, f"{oid} 路径参数 {param.get('name')} 必须 required")
+        ok(template_vars == declared, f"{oid} 路径参数声明不匹配: template={template_vars} declared={declared}")
+    missing = sorted(set(EXPECTED_ROLES) - set(actual_roles))
+    extra = sorted(set(actual_roles) - set(EXPECTED_ROLES))
+    ok(not missing and not extra, f"operationId 集合与权限矩阵不一致: missing={missing} extra={extra}")
+    for oid, expected in EXPECTED_ROLES.items():
+        if oid in actual_roles:
+            ok(actual_roles[oid] == expected, f"{oid} 允许角色应为 {expected}，实际 {actual_roles[oid]}")
+
+    # 关键边界：非 chief 绝不能出现在签发/退回上；模型请求不能携带原始参数。
+    for oid in ("issueProduct", "returnForecast"):
+        ok(actual_roles.get(oid) == ["chief"], f"{oid} 仅 chief")
+        ok("admin" not in (actual_roles.get(oid) or []), f"admin 不得出现在 {oid}")
+    ok(all(actual_roles.get(x) == ["forecaster"] for x in ("createForecast", "replayForecast")), "预报/回放仅 forecaster")
+    ok(actual_roles.get("acknowledgeQcAlert") == ["inspector"], "告警确认仅 inspector")
+    ok(actual_roles.get("listAuditLogs") == ["admin"], "审计仅 admin")
+    schemas = doc["components"]["schemas"]
+    run_req = schemas["ModelRunRequest"]
+    ok(run_req.get("additionalProperties") is False, "ModelRunRequest 必须禁止额外字段")
+    ok(set(run_req.get("properties", {})) == {"request_id", "basin", "params", "input"}, "模型请求形状改变")
+    ref = schemas["ModelParameterRef"]
+    ok(set(ref.get("properties", {})) == {"model", "model_version", "param_set", "param_set_version"}, "模型参数引用只能包含版本引用")
+    ok(ref.get("additionalProperties") is False, "ModelParameterRef 必须禁止额外字段，防止参数真值透传")
+    ok(not set(ref.get("properties", {})) & set(schemas["Parameters16"]["properties"]), "模型请求泄漏了原始参数")
+    ok(set(schemas["Parameters16"]["properties"]) == {"K", "WUM", "WLM", "WDM", "C", "B", "IM", "SM", "EX", "KI", "KG", "CS", "CI", "CG", "KE", "X"}, "应为 16 个一期参数")
+    ok(schemas["ForecastDetail"].get("additionalProperties") is False and "allOf" not in schemas["ForecastDetail"], "ForecastDetail 应显式枚举字段，不能 allOf 叠 additionalProperties:false")
+    for name in ("Product", "ForecastMetrics", "InputSnapshotRef", "FrozenVersions", "AuditLog"):
+        ok(name in schemas, f"缺少 {name}")
+    # 状态/错误关键契约
+    ok(set(schemas["TaskStatus"]["enum"]) == {"queued", "running", "succeeded", "failed"}, "任务状态枚举")
+    ok(set(schemas["PublishStatus"]["enum"]) == {"draft", "returned", "issued"}, "发布状态枚举")
+    ok(set(schemas["Role"]["enum"]) == set(ALL), "角色枚举")
+    ok(set(schemas["AuditAction"]["enum"]) >= {"PRODUCT_ISSUED", "FORECAST_RETURNED", "SCHEME_ROLLED_BACK", "QC_ALERT_ACKNOWLEDGED"}, "审计动作覆盖不足")
+    ok(doc["paths"]["/api/v1/forecasts/{forecast_id}/product"]["get"]["responses"]["409"]["content"]["application/json"]["examples"]["notIssued"]["value"]["error"]["code"] == "PRODUCT_NOT_ISSUED", "未签发产品必须 409 PRODUCT_NOT_ISSUED")
+    ok(doc["paths"]["/api/v1/forecasts/{forecast_id}/issue"]["post"]["responses"]["409"]["content"]["application/json"]["examples"]["alreadyIssued"]["value"]["error"]["code"] == "PRODUCT_ALREADY_EXISTS", "重复签发必须 409 PRODUCT_ALREADY_EXISTS")
+    issue_403 = doc["paths"]["/api/v1/forecasts/{forecast_id}/issue"]["post"]["responses"]["403"]
+    if "$ref" in issue_403:
+        issue_403 = resolve(doc, issue_403["$ref"])
+    ok(issue_403["content"]["application/json"]["examples"]["notAllowed"]["value"]["error"]["code"] == "ROLE_NOT_ALLOWED", "越权必须 403 ROLE_NOT_ALLOWED")
+
+    print(f"operations={len(actual_roles)} app_writes={len(app_writes)} schemas={len(schemas)} refs={len(refs)}")
+    print("roles=" + ", ".join(f"{k}:{'/'.join(v or [])}" for k, v in actual_roles.items()))
+    return errors
+
+
+def main() -> int:
+    path = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT
+    with path.open("r", encoding="utf-8") as f:
+        doc = yaml.safe_load(f)
+    errors = check(doc)
+    if errors:
+        print(f"FAILED ({len(errors)})")
+        for e in errors:
+            print(" - " + e)
+        return 1
+    print("OK: lightweight contract structure + RBAC + trust-boundary checks passed")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,16 @@
+python.exe : test_disordered_time (test_validator.ValidatorTests.test_disordered_time) ... ok
+所在位置 行:1 字符: 386
++ ... -forecast'; & $py -m unittest discover -s tests -v -p 'test_validator ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_disordered...ed_time) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_missing_empty_and_sentinel (test_validator.ValidatorTests.test_missing_empty_and_sentinel) ... ok
+test_negative_rainfall (test_validator.ValidatorTests.test_negative_rainfall) ... ok
+test_normal_sample_passes (test_validator.ValidatorTests.test_normal_sample_passes) ... ok
+test_strict_mode_raises (test_validator.ValidatorTests.test_strict_mode_raises) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.103s
+
+OK

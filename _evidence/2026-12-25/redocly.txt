@@ -1,0 +1,5 @@
+validating openapi.yaml...
+openapi.yaml: validated in 215ms
+
+Woohoo! Your API description is valid. 🎉
+exit_code=0
