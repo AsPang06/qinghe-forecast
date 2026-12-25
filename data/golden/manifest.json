@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "name": "qinghe-phase2-golden",
+  "frozen_on": "2026-12-25",
+  "timezone": "Asia/Shanghai",
+  "description": "青河流域（虚拟教学）二期黄金资料登记。所有路径相对 qinghe-forecast 仓库根。",
+  "provenance_root": "D:/新安江模型（开发机，仅说明；运行不读取仓库外路径）",
+  "conventions": {
+    "time_step_hours": 6,
+    "periods_per_event": 40,
+    "rainfall_unit": "mm/6h",
+    "evaporation_unit": "mm/6h（蒸发皿值，引擎内乘 K）",
+    "discharge_unit": "m3/s",
+    "area_km2": 2000.0,
+    "missing_mark": -999.0,
+    "peak_period_index_base": 1,
+    "calibration_events": [
+      "event1",
+      "event2",
+      "event3"
+    ],
+    "holdout_event": "event4",
+    "data_disclaimer": "虚拟合成教学数据；高 DC 仅证明该数据的一致性，不代表真实流域泛化能力。"
+  },
+  "files": [
+    {
+      "path": "configs/params/qinghe/calib-2023A.yaml",
+      "role": "frozen_parameter_set",
+      "sha256": "73688095ba69c1bd918cc40f38bb701013c0971941c63c3cbe18440530ea3a37",
+      "source": "data/golden/phase1/best_params.csv",
+      "note": "名称 calib-2023A、版本 1.0.0；录入 best_params.csv 的发布值，不重跑优化。",
+      "source_sha256": "9658d22c87c46e10f376ebc65b9dd46e2872d4534e1c7612e6a4510190bab0ff"
+    },
+    {
+      "path": "configs/params/qinghe/initial-v0.yaml",
+      "role": "frozen_parameter_set",
+      "sha256": "a2b4cf5ba43994f4d9568a83af8d1ae93a7de890268759616164683fa366dea7",
+      "source": "data/golden/params_initial.csv",
+      "note": "名称 initial-v0、版本 0.1.0；未率定对照。",
+      "source_sha256": "51309e2378a254115aa8bb9b9df1af122c1be4974bf0ec192f4cab3f35ec2893"
+    },
+    {
+      "path": "data/golden/baseline.json",
+      "role": "regression_baseline",
+      "sha256": "9e6046922aeb794aa2b8c62bd8a5665b4c6a0389a6263479e431d32c1653be10",
+      "source": "scripts/freeze_baseline.py",
+      "note": "由冻结参数与一期引擎重算的四场 DC/RMSE 等全精度参考；DC 允许下降 0.01。",
+      "source_sha256": "5525b1a9b485aaa2f030bcab8c20c8c90fd36ae04a139675648d641004daa594"
+    },
+    {
+      "path": "data/golden/basin_info.csv",
+      "role": "basin_metadata",
+      "sha256": "821dd52073f1fb8a1388475399cbac5b020f44bf83b3fc08f5bec749feb43d5e",
+      "source": "青河流域数据包-学生版/basin_info.csv",
+      "note": "虚拟教学流域：F=2000 km²，Δt=6 h，6 个雨量站。",
+      "source_sha256": "821dd52073f1fb8a1388475399cbac5b020f44bf83b3fc08f5bec749feb43d5e"
+    },
+    {
+      "path": "data/golden/events/event1.csv",
+      "role": "golden_event",
+      "sha256": "ec8b651d031ac01d44bbe98b62230aa4a67a2316ed67979d1d9fa70ca3a45d61",
+      "source": "青河流域数据包-学生版/events/event1.csv",
+      "note": "40×6h 时段；站点雨量、面雨量、蒸发皿蒸发、实测出口流量。",
+      "source_sha256": "ec8b651d031ac01d44bbe98b62230aa4a67a2316ed67979d1d9fa70ca3a45d61"
+    },
+    {
+      "path": "data/golden/events/event2.csv",
+      "role": "golden_event",
+      "sha256": "cd1d5e3489225f43e118309f68aae009883e8ab82a77861534173dd707b439f4",
+      "source": "青河流域数据包-学生版/events/event2.csv",
+      "note": "40×6h 时段；站点雨量、面雨量、蒸发皿蒸发、实测出口流量。",
+      "source_sha256": "cd1d5e3489225f43e118309f68aae009883e8ab82a77861534173dd707b439f4"
+    },
+    {
+      "path": "data/golden/events/event3.csv",
+      "role": "golden_event",
+      "sha256": "00723ec3339ee2f84fe9120c26aeb4bbab40b260de68c5d31e8394b676ef695f",
+      "source": "青河流域数据包-学生版/events/event3.csv",
+      "note": "40×6h 时段；站点雨量、面雨量、蒸发皿蒸发、实测出口流量。",
+      "source_sha256": "00723ec3339ee2f84fe9120c26aeb4bbab40b260de68c5d31e8394b676ef695f"
+    },
+    {
+      "path": "data/golden/events/event4.csv",
+      "role": "golden_event",
+      "sha256": "20d5347acd90df33b9c586ecc98ad5dbb213331ae17444eb9e5b1ad88b3e452f",
+      "source": "青河流域数据包-学生版/events/event4.csv",
+      "note": "40×6h 时段；站点雨量、面雨量、蒸发皿蒸发、实测出口流量。",
+      "source_sha256": "20d5347acd90df33b9c586ecc98ad5dbb213331ae17444eb9e5b1ad88b3e452f"
+    },
+    {
+      "path": "data/golden/events_index.csv",
+      "role": "event_index",
+      "sha256": "ef38ca33fe3023c513729acf6d4ec02aaa84cb883819a2d6ec938c2da8a15d88",
+      "source": "青河流域数据包-学生版/events_index.csv",
+      "note": "4 场场次元数据与初始状态；洪峰时段序号 1 起始。",
+      "source_sha256": "ef38ca33fe3023c513729acf6d4ec02aaa84cb883819a2d6ec938c2da8a15d88"
+    },
+    {
+      "path": "data/golden/params_initial.csv",
+      "role": "parameter_source_initial",
+      "sha256": "51309e2378a254115aa8bb9b9df1af122c1be4974bf0ec192f4cab3f35ec2893",
+      "source": "青河流域数据包-学生版/params_initial.csv",
+      "note": "初值、含义、单位、参考范围；登记为参数集 initial-v0。",
+      "source_sha256": "51309e2378a254115aa8bb9b9df1af122c1be4974bf0ec192f4cab3f35ec2893"
+    },
+    {
+      "path": "data/golden/phase1/best_params.csv",
+      "role": "phase1_calibrated_params",
+      "sha256": "9658d22c87c46e10f376ebc65b9dd46e2872d4534e1c7612e6a4510190bab0ff",
+      "source": "xaj-calibration/outputs/calibration/best_params.csv",
+      "note": "一期发布值（6 位小数）；登记为参数集 calib-2023A。",
+      "source_sha256": "9658d22c87c46e10f376ebc65b9dd46e2872d4534e1c7612e6a4510190bab0ff"
+    },
+    {
+      "path": "data/golden/phase1/calibration_metrics.csv",
+      "role": "phase1_published_metrics",
+      "sha256": "12370111fb39dd2bfdfcc6df23be3e35bc96add189cc241aa586d052b795c3ee",
+      "source": "xaj-calibration/outputs/calibration/calibration_metrics.csv",
+      "note": "一期率定期三场指标；报告表格对照源。",
+      "source_sha256": "12370111fb39dd2bfdfcc6df23be3e35bc96add189cc241aa586d052b795c3ee"
+    },
+    {
+      "path": "data/golden/phase1/calibration_result.json",
+      "role": "phase1_full_result",
+      "sha256": "11d4bf8fd900bb117a2cd55995f8969ad9afff4b0cffd3ca5d4745b6c248dba1",
+      "source": "xaj-calibration/outputs/calibration/calibration_result.json",
+      "note": "一期优化全精度结果、历史与检验指标；只作溯源，不参与新仓运行。",
+      "source_sha256": "11d4bf8fd900bb117a2cd55995f8969ad9afff4b0cffd3ca5d4745b6c248dba1"
+    },
+    {
+      "path": "data/golden/防汛特征值.csv",
+      "role": "registered_not_implemented",
+      "sha256": "d84437dcd9462f833a6656d2378a18e87b1f75ae66316af0bd361111b6aa6193",
+      "source": "青河流域数据包-学生版/防汛特征值.csv",
+      "note": "第二阶段扩展资料：仅登记，二期首日不实现预警规则。",
+      "source_sha256": "d84437dcd9462f833a6656d2378a18e87b1f75ae66316af0bd361111b6aa6193"
+    },
+    {
+      "path": "data/golden/集合预报情景.csv",
+      "role": "registered_not_implemented",
+      "sha256": "5a23315174f12f2b4689f45491a42673d51a2aa3320091bce064358ca50a75a2",
+      "source": "青河流域数据包-学生版/集合预报情景.csv",
+      "note": "第二阶段扩展资料：仅登记，二期首日不实现集合预报。",
+      "source_sha256": "5a23315174f12f2b4689f45491a42673d51a2aa3320091bce064358ca50a75a2"
+    }
+  ],
+  "not_implemented": [
+    "防汛特征值",
+    "集合预报情景"
+  ],
+  "manifest_note": "manifest.json 不登记自身哈希；其完整性由 Git 提交、评审和文件哈希核对。"
+}

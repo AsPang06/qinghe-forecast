@@ -1,0 +1,10 @@
+# 一般文本统一 LF；冻结资产按 manifest 记录的原始字节检出。
+* text=auto eol=lf
+# phase1 原始导出来自 CRLF 文件，manifest 对其工作树字节取 SHA-256；
+# 例外固定为 CRLF，避免 LF 检出后黄金指纹失效（内容与哈希均不改）。
+data/golden/phase1/*.csv text eol=crlf
+data/golden/phase1/*.json text eol=crlf
+*.png binary
+*.jpg binary
+*.docx binary
+*.pdf binary

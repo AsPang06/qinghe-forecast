@@ -1,0 +1,42 @@
+name: phase2-quality-gates
+
+on:
+  push:
+    branches: [main, "phase2/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install verified dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Numerical kernel and golden-data regression gate
+        run: python tests/regression.py
+
+      - name: Unit tests (engine, golden data, gate, validator)
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Contract structure, RBAC and trust boundary checks
+        run: python tools/validate_contract.py
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: External OpenAPI 3.1 lint (Redocly CLI 2.99.0)
+        run: npx --yes @redocly/cli@2.99.0 lint openapi.yaml --extends=minimal
+

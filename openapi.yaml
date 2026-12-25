@@ -1,0 +1,2370 @@
+openapi: 3.1.0
+info:
+  title: 青河流域洪水预报系统（二期）接口契约
+  summary: 应用服务与独立新安江模型服务的 HTTP/JSON 契约
+  version: 0.1.0
+  description: |
+    QH-API-001 · v0.1 · 2026-12-25。本文件是二期的**唯一接口契约**，状态为“设计定稿、实现未开始”；
+    不表示 HTTP 服务已上线，也不夸大为已通过外部验证器。
+
+    事实边界：
+    - 应用服务（默认 `http://app:8000`）负责认证、RBAC、业务状态机、持久化与审计；模型服务（`http://model:8001`）是独立进程。
+    - 应用层先校验权限与业务约束，再经 `ModelEnginePort` 调用模型服务；模型服务不接触业务数据库、不接收用户身份、不做“谁能签发”的判断。
+    - 前端只与 `/api/v1/*` 和 `/health` 交互，不直连数据库或模型进程，不显示原始参数真值。
+    - 预报成功后的 `points` 是冻结输入上的模型结果；正式产品只能由 chief 签发，签发后只读。
+
+    通用约定：JSON 编码；时间为带时区的 ISO 8601 date-time，业务日历使用 `Asia/Shanghai`；
+    金额不适用；Q 流量的单位在字段名中携带（m3/s），水深与降水为 mm。所有 list 采用 `limit`/`offset`。
+    所有业务写接口要求 `Idempotency-Key`（除登录等非业务写操作）；相同调用者、相同键、相同载荷返回首次结果，
+    相同键不同载荷返回 409 `IDEMPOTENCY_KEY_REUSED`。错误统一返回 `ErrorEnvelope`。
+    所有应用操作使用 `bearerAuth`。每个应用 operation 通过 `x-required-roles` 声明允许角色；
+    其中 `admin` 只管理用户/参数与方案/审计，**不能签发**，`forecaster` 和 `inspector` 也不能签发。
+servers:
+  - url: http://app:8000
+    description: 应用服务（本契约默认 server）。模型服务的 operation 覆盖 servers。
+tags:
+  - name: 系统
+    description: 应用与依赖健康。
+  - name: 认证
+    description: 会话令牌、当前用户、退出。
+  - name: 资料
+    description: 历史事件与水文序列（含质控状态）。
+  - name: 参数与方案
+    description: 只读参数集与可审计的方案生命周期。
+  - name: 预报
+    description: 异步预报、回放、复核退回、签发与正式产品。
+  - name: 质控
+    description: 数据异常告警与确认留痕。
+  - name: 审计与监控
+    description: 审计日志与日运行监控。
+  - name: 模型服务
+    description: 独立的新安江模型作业接口（服务间认证，非最终用户 API）。
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags: [系统]
+      summary: 查看应用与依赖健康状态
+      description: 不要求登录。`status=degraded` 时仍以 200 返回检查结果；数据库不可用可为 unavailable。不得在响应中泄露 DSN、令牌或参数。
+      security: []
+      responses:
+        '200':
+          description: 应用及数据库、模型服务、参数登记表的当前检查结果（示意数据）。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              examples:
+                ok:
+                  summary: 全部依赖可用
+                  value:
+                    status: ok
+                    service: qinghe-forecast-api
+                    contract_version: 0.1.0
+                    checked_at: '2026-12-25T22:30:00+08:00'
+                    checks:
+                      database:
+                        status: ok
+                        latency_ms: 1.2
+                      model_service:
+                        status: ok
+                        latency_ms: 8.4
+                      param_registry:
+                        status: ok
+      x-required-roles: []
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      tags: [认证]
+      summary: 登录并取得短期会话令牌
+      description: 密码使用慢哈希核验。成功返回 bearer access token，TTL 由配置决定；失败不区分用户不存在与密码错误。连续失败的限流不属于本接口的字段契约，由应用实现决定。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            examples:
+              forecaster:
+                summary: 预报员登录示意
+                value:
+                  username: duty_forecaster
+                  password: example-only-not-a-real-password
+      responses:
+        '200':
+          description: 登录成功。access_token 仅出现在本响应，不写入日志。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+              examples:
+                ok:
+                  summary: 令牌示例（非真实令牌）
+                  value:
+                    access_token: eyJ.example.signature
+                    token_type: bearer
+                    expires_at: '2026-12-25T23:30:00+08:00'
+                    user:
+                      user_id: usr_forecaster_01
+                      username: duty_forecaster
+                      role: forecaster
+                      is_active: true
+        '401':
+          description: 用户名或密码错误，或账号停用；统一返回 INVALID_CREDENTIALS，不泄露账号是否存在。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              examples:
+                invalid:
+                  value:
+                    error:
+                      code: INVALID_CREDENTIALS
+                      message: 用户名或密码错误，或账号已停用
+                      request_id: req_login_01
+        '422':
+          description: 请求体形状或字段不合法。
+          $ref: '#/components/responses/ValidationFailed'
+      x-required-roles: []
+  /api/v1/auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [认证]
+      summary: 查看当前会话对应的用户
+      x-required-roles: [forecaster, chief, admin, inspector]
+      responses:
+        '200':
+          description: 当前登录用户（身份与角色以服务端会话为准）。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      tags: [认证]
+      summary: 注销当前会话
+      description: 撤销服务端会话；注销后旧令牌不可再用。无需请求体，重复注销幂等。
+      x-required-roles: [forecaster, chief, admin, inspector]
+      responses:
+        '204':
+          description: 当前会话已撤销。
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/events:
+    get:
+      operationId: listEvents
+      tags: [资料]
+      summary: 列出可用于历史回放与资料查看的事件
+      description: 黄金资料 events_index 的只读投影；`purpose=calibration` 的 event1–3 与 `purpose=validation` 的 event4 均保留原始用途，不把校验场伪装成训练场。
+      x-required-roles: [forecaster, chief, admin, inspector]
+      responses:
+        '200':
+          description: 事件摘要列表。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/series/{station_code}:
+    get:
+      operationId: getStationSeries
+      tags: [资料]
+      summary: 读取某站某事件的时间序列与质控状态
+      description: 原始观测不被改写；缺测为 null 并标 value_status=missing，可疑值保留原值并标 suspect。雨量站、蒸发站与出口站可由 station_code 区分。
+      x-required-roles: [forecaster, chief, admin, inspector]
+      parameters:
+        - name: station_code
+          in: path
+          required: true
+          description: 站码，例如 QH-AREA、QH-EVAP 或出口站码。
+          schema:
+            type: string
+            minLength: 1
+          example: QH-AREA
+        - name: event_id
+          in: query
+          required: true
+          description: 事件标识，例如 event1。
+          schema:
+            type: string
+            minLength: 1
+          example: event1
+      responses:
+        '200':
+          description: 按时间递增的序列与各类质控状态计数。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StationSeries'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/param-sets:
+    get:
+      operationId: listParamSets
+      tags: [参数与方案]
+      summary: 列出只读参数集（仅管理员）
+      description: 参数集由 Git 中登记的黄金 YAML 导入，导入后冻结；本接口不提供修改或删除参数值。数值参数真值不下发给非管理员展示层。
+      x-required-roles: [admin]
+      responses:
+        '200':
+          description: 参数集元数据与数值。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParamSetList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/param-sets/{name}/{version}:
+    get:
+      operationId: getParamSet
+      tags: [参数与方案]
+      summary: 查看一个冻结的参数集版本（仅管理员）
+      x-required-roles: [admin]
+      parameters:
+        - $ref: '#/components/parameters/ParamSetName'
+        - $ref: '#/components/parameters/ParamSetVersion'
+      responses:
+        '200':
+          description: 参数集元数据、内容 SHA-256 与 16 个参数值。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParamSet'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/schemes:
+    get:
+      operationId: listSchemes
+      tags: [参数与方案]
+      summary: 列出方案及当前生效状态
+      description: 所有已认证角色可读方案元数据（不含参数数值），用于发起预报时选择方案。
+      x-required-roles: [forecaster, chief, admin, inspector]
+      responses:
+        '200':
+          description: 方案列表。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemeList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createScheme
+      tags: [参数与方案]
+      summary: 登记草稿方案（仅管理员）
+      description: 仅 admin。引用已登记的模型版本与参数集版本；方案新建为 draft、revision=1。没有自动生效副作用，需单独 activate。
+      x-required-roles: [admin]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchemeCreateRequest'
+            examples:
+              calib:
+                summary: 引用一期率定参数集
+                value:
+                  name: 青河一期率定方案
+                  basin_id: qinghe
+                  model_name: xaj
+                  model_version: 1.0.0
+                  param_set_name: calib-2023A
+                  param_set_version: 1.0.0
+                  schedule_mode: manual
+      responses:
+        '201':
+          description: 草稿方案已登记并写入审计。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Scheme'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ConflictState'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/schemes/{scheme_id}:
+    get:
+      operationId: getScheme
+      tags: [参数与方案]
+      summary: 查看方案
+      x-required-roles: [forecaster, chief, admin, inspector]
+      parameters:
+        - $ref: '#/components/parameters/SchemeId'
+      responses:
+        '200':
+          description: 方案元数据与状态（不含参数数值）。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Scheme'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/schemes/{scheme_id}/activate:
+    post:
+      operationId: activateScheme
+      tags: [参数与方案]
+      summary: 激活草稿方案（仅管理员）
+      description: 仅允许 draft→active。若流域已有 active 方案，则旧方案在同一事务中变为 inactive；每个流域至多一个 active。revision 递增并写 SCHEME_ACTIVATED 审计；不存在无痕路径。非管理员 403；不合法状态 409。
+      x-required-roles: [admin]
+      parameters:
+        - $ref: '#/components/parameters/SchemeId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchemeTransitionRequest'
+      responses:
+        '200':
+          description: 激活结果；previous_active_scheme_id 为被替换的旧 active 方案或 null。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemeTransitionResult'
+              examples:
+                activated:
+                  value:
+                    action: SCHEME_ACTIVATED
+                    scheme:
+                      scheme_id: sch_01JXAJ
+                      basin_id: qinghe
+                      name: 青河一期率定方案
+                      model_name: xaj
+                      model_version: 1.0.0
+                      param_set_name: calib-2023A
+                      param_set_version: 1.0.0
+                      schedule_mode: manual
+                      status: active
+                      revision: 2
+                      created_by: usr_admin_01
+                      created_at: '2026-12-25T22:20:00+08:00'
+                      first_activated_at: '2026-12-25T22:30:00+08:00'
+                    previous_active_scheme_id: null
+                    audit_id: aud_01JXAJ_ACT
+                    request_id: req_scheme_activate_01
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ConflictState'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/schemes/{scheme_id}/deactivate:
+    post:
+      operationId: deactivateScheme
+      tags: [参数与方案]
+      summary: 停用当前生效方案（仅管理员）
+      description: 仅允许 active→inactive；停用后该流域可暂时没有 active 方案，此时新建预报返回 409。写 SCHEME_DEACTIVATED 审计。
+      x-required-roles: [admin]
+      parameters:
+        - $ref: '#/components/parameters/SchemeId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchemeTransitionRequest'
+      responses:
+        '200':
+          description: 停用结果。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemeTransitionResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ConflictState'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/schemes/{scheme_id}/rollback:
+    post:
+      operationId: rollbackScheme
+      tags: [参数与方案]
+      summary: 回滚到历史方案（仅管理员）
+      description: 目标方案须为 inactive（曾生效的历史方案）；与当前 active 交换生效状态并原子写 SCHEME_ROLLED_BACK 审计。旧方案的历史版本、原预报与已签发产品均不修改、不覆盖。
+      x-required-roles: [admin]
+      parameters:
+        - $ref: '#/components/parameters/SchemeId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchemeTransitionRequest'
+      responses:
+        '200':
+          description: 回滚结果，action=SCHEME_ROLLED_BACK。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemeTransitionResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ConflictState'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/forecasts:
+    get:
+      operationId: listForecasts
+      tags: [预报]
+      summary: 列出预报任务与发布状态
+      x-required-roles: [forecaster, chief, admin, inspector]
+      parameters:
+        - name: task_status
+          in: query
+          schema:
+            $ref: '#/components/schemas/TaskStatus'
+        - name: publish_status
+          in: query
+          schema:
+            $ref: '#/components/schemas/PublishStatus'
+        - name: scheme_id
+          in: query
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: 按 created_at 倒序的预报分页。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForecastList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+    post:
+      operationId: createForecast
+      tags: [预报]
+      summary: 提交异步预报（仅预报员）
+      description: 仅 forecaster。校验 scheme 为 active、选场/窗口合法后，在事务内持久化 queued 预报并写 FORECAST_REQUESTED，再返回 202；HTTP 响应不等待模型完成。成功后由应用回填成功状态、过程线、指标与末状态；失败只记录脱敏错误与 FAILED 审计。相同幂等键、相同载荷返回同一预报，不产生第二个任务。
+      x-required-roles: [forecaster]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForecastCreateRequest'
+            examples:
+              replay_event1:
+                summary: 对率定期 event1 发起历史回放（示意）
+                value:
+                  scheme_id: sch_01JXAJ
+                  forecast_kind: historical_replay
+                  priority: normal
+                  input:
+                    event_id: event1
+      responses:
+        '202':
+          description: 预报任务已受理并持久化为 queued；Location 指向查询地址。
+          headers:
+            Location:
+              description: 新预报资源的相对地址。
+              schema:
+                type: string
+              example: /api/v1/forecasts/fc_01JXAJ0001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForecastSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: 仅 forecaster 可发起；其他角色返回 ROLE_NOT_ALLOWED。
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: 方案未生效、无 active 方案、所选事件/窗口不可用，或幂等键被复用。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              examples:
+                schemeNotActive:
+                  value:
+                    error:
+                      code: STATE_CONFLICT
+                      message: 方案不是当前生效版本，不能发起新预报
+                      request_id: req_fc_create_01
+                      details:
+                        current_status: draft
+                idempotencyReuse:
+                  value:
+                    error:
+                      code: IDEMPOTENCY_KEY_REUSED
+                      message: 相同幂等键对应的请求载荷不同
+                      request_id: req_fc_create_02
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/forecasts/{forecast_id}:
+    get:
+      operationId: getForecast
+      tags: [预报]
+      summary: 查看预报任务、过程线与指标
+      description: 成功任务返回完整点数组、冻结版本、快照摘要与指标；queued/running 无结果字段；failed 只带脱敏错误。是否已有正式产品由 publish_status 与 /product 表达。
+      x-required-roles: [forecaster, chief, admin, inspector]
+      parameters:
+        - $ref: '#/components/parameters/ForecastId'
+      responses:
+        '200':
+          description: 预报详情。成功示意已截短点数组，真实回放为冻结快照的完整时段。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForecastDetail'
+              examples:
+                succeededReplay:
+                  summary: event1 历史回放成功（仅截短点数组；指标取冻结全时段基线，snapshot/时间/ID为形状示意）
+                  value:
+                    forecast_id: fc_01JXAJ0001
+                    scheme_id: sch_01JXAJ
+                    scheme_revision: 2
+                    forecast_kind: historical_replay
+                    priority: normal
+                    task_status: succeeded
+                    publish_status: draft
+                    requested_by: usr_forecaster_01
+                    created_at: '2026-12-25T22:31:00+08:00'
+                    started_at: '2026-12-25T22:31:00+08:00'
+                    finished_at: '2026-12-25T22:31:01+08:00'
+                    attempt_count: 1
+                    duration_ms: 310
+                    versions:
+                      model_name: xaj
+                      model_version: 1.0.0
+                      param_set_name: calib-2023A
+                      param_set_version: 1.0.0
+                      yaml_sha256: a3a5aa010462abf294efbc4b03f2ef87dc5f93e57d4e73f94408a9ab5743ccff
+                    snapshot:
+                      snapshot_id: snap_01JXAJ0001
+                      event_id: event1
+                      payload_sha256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+                      created_at: '2026-12-25T22:31:00+08:00'
+                    points:
+                      - period_index: 0
+                        timestamp: '2023-06-22T00:00:00+08:00'
+                        rain_mm: 0.0
+                        evap_mm: 0.797
+                        sim_q_m3s: 7.6975
+                        observed_q_m3s: 8.6
+                        q_in_m3s: 7.6975
+                        qs_m3s: 0.3132
+                        qi_m3s: 1.6707
+                        qg_m3s: 5.7136
+                        r_mm: 0.0
+                        e_mm: 0.6009
+                        w_mm: 21.1991
+                        s_mm: 18.2401
+                    metrics:
+                      dc: 0.999738048391094
+                      rmse: 1.2152964480140294
+                      kge: 0.99575897496906
+                      peak_obs_m3s: 274.1
+                      peak_sim_m3s: 270.24890907456756
+                      peak_err_pct: -1.404994865170543
+                      peak_time_err_h: 0.0
+                      runoff_depth_obs_mm: 20.44008
+                      runoff_depth_sim_mm: 20.35363749104017
+                      runoff_depth_err_pct: -0.422906901342006
+                      na_reason: null
+                    state_end:
+                      WU: 20.0479
+                      WL: 45.7073
+                      WD: 0.0
+                      S: 18.2401
+                      QS: 0.0009
+                      QI: 0.0
+                      QG: 3.4456
+                    audit_id: aud_01JXAJ_FC_OK
+                    request_id: req_fc_01
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/forecasts/{forecast_id}/replay:
+    post:
+      operationId: replayForecast
+      tags: [预报]
+      summary: 回放既有预报（仅预报员）
+      description: 从既有预报的冻结快照与版本创建**新的**历史回放任务，记录 replay_of_forecast_id，写 FORECAST_REPLAYED 审计；不改写原任务与原产品。原预报必须已有冻结快照。相同幂等键同载荷返回同一新任务。
+      x-required-roles: [forecaster]
+      parameters:
+        - $ref: '#/components/parameters/ForecastId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '202':
+          description: 新回放任务已受理为 queued，Location 指向新任务。
+          headers:
+            Location:
+              schema:
+                type: string
+              example: /api/v1/forecasts/fc_01JXAJ0002
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForecastSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ConflictState'
+  /api/v1/forecasts/{forecast_id}/return:
+    post:
+      operationId: returnForecast
+      tags: [预报]
+      summary: 复核后退回草稿（仅值班长）
+      description: 仅 chief。要求任务 succeeded 且 publish_status=draft；填写退回意见，状态置 returned 并写 FORECAST_RETURNED 审计。退回不删除原过程线，不提交半成品，不签发；之后需要修改只能新建预报重做。
+      x-required-roles: [chief]
+      parameters:
+        - $ref: '#/components/parameters/ForecastId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewRequest'
+      responses:
+        '200':
+          description: 已退回，forecast 为 returned，留档意见与审计。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewResult'
+              examples:
+                returned:
+                  value:
+                    forecast_id: fc_01JXAJ0001
+                    publish_status: returned
+                    opinion: 峰现时间与实测不符，请核对输入后重做
+                    reviewed_by: usr_chief_01
+                    reviewed_at: '2026-12-25T22:35:00+08:00'
+                    audit_id: aud_01JXAJ_RETURN
+                    request_id: req_return_01
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: 仅 chief 可复核退回；forecaster、admin、inspector 返回 ROLE_NOT_ALLOWED。
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ConflictState'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/forecasts/{forecast_id}/issue:
+    post:
+      operationId: issueProduct
+      tags: [预报]
+      summary: 复核通过并签发正式产品（仅值班长）
+      description: |-
+        仅 chief。任务须 succeeded 且 publish_status=draft；填写的意见、签发人、签发时间与冻结内容一起写入产品。首次签发省略 supersedes_product_id，写 PRODUCT_ISSUED 审计。更正时由值班长对一个成功且未签发的**新预报**调用本入口，提交被更正产品的 ID（另建更正预报/重跑不自动继承链接）；不改原预报或原产品，而是生成新产品并写 PRODUCT_CORRECTION_ISSUED 审计，形成 P1→P2→P3 的线性链。
+        更正目标须存在且已签发、与本预报同流域、不是本预报的产品，并且是链尾（尚未被任何产品指向）。目标不存在/未签发返回 404 RESOURCE_NOT_FOUND；已更正或并发竞争中被替代返回 409 PRODUCT_ALREADY_SUPERSEDED；同流域/非本预报校验失败返回 409 CORRECTION_TARGET_INVALID。supersedes_product_id 同时进入冻结 content 与 content_sha256；后续更正必须指向新的链尾。
+        单个事务内校验目标与状态、创建不可变产品、更新新预报为 issued、写审计；任一约束失败全部回滚，原产品字节与哈希不变。相同幂等键同载荷返回首次产品（即使目标后来已被继续更正）；已签发后不同幂等键返回 409 PRODUCT_ALREADY_EXISTS，不产生第二份。数据库部分唯一索引是防两个并发请求更正同一目标的最后防线。
+      x-required-roles: [chief]
+      parameters:
+        - $ref: '#/components/parameters/ForecastId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueProductRequest'
+            examples:
+              approve:
+                summary: 值班长复核意见
+                value:
+                  opinion: 同意签发。过程线拟合良好，峰现时间与洪峰误差满足要求。
+              correction:
+                summary: 新预报更正已有正式产品
+                value:
+                  opinion: 新预报更正原产品对洪峰现时的判断；原产品保留只读。
+                  supersedes_product_id: prd_01JXAJ0001
+      responses:
+        '201':
+          description: 正式产品已签发并只读冻结；若为同幂等键重放，返回首次产品内容与首次审计，不新增产品。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: 仅 chief 可签发；forecaster、admin、inspector 返回 ROLE_NOT_ALLOWED。
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: 预报未成功、已退回、已签发，更正目标已替代/范围不符，或幂等键冲突。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              examples:
+                notSucceeded:
+                  value:
+                    error:
+                      code: STATE_CONFLICT
+                      message: 仅成功的预报草稿可以签发
+                      request_id: req_issue_failed_01
+                      details:
+                        task_status: failed
+                        publish_status: draft
+                alreadyIssued:
+                  value:
+                    error:
+                      code: PRODUCT_ALREADY_EXISTS
+                      message: 该预报已签发，不能生成第二份正式产品
+                      request_id: req_issue_dup_01
+                      details:
+                        product_id: prd_01JXAJ0001
+                alreadySuperseded:
+                  value:
+                    error:
+                      code: PRODUCT_ALREADY_SUPERSEDED
+                      message: 更正目标已被替代，请指向更正链末端产品
+                      request_id: req_issue_corr_02
+                      details:
+                        supersedes_product_id: prd_01JXAJ0001
+                        current_product_id: prd_01JXAJ0002
+                correctionTargetInvalid:
+                  value:
+                    error:
+                      code: CORRECTION_TARGET_INVALID
+                      message: 更正目标必须同流域、非本预报且已签发
+                      request_id: req_issue_corr_03
+                      details:
+                        supersedes_product_id: prd_OTHER_BASIN
+                        reason: basin_mismatch
+                idempotencyReuse:
+                  value:
+                    error:
+                      code: IDEMPOTENCY_KEY_REUSED
+                      message: 相同幂等键对应的请求载荷不同
+                      request_id: req_issue_03
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/forecasts/{forecast_id}/product:
+    get:
+      operationId: getForecastProduct
+      tags: [预报]
+      summary: 取得预报对应的正式产品
+      description: 未签发（draft/returned 或任务失败）不得返回 200 产品，应 409 PRODUCT_NOT_ISSUED。已签发返回与 /products/{product_id} 相同的不可变内容。
+      x-required-roles: [forecaster, chief, admin, inspector]
+      parameters:
+        - $ref: '#/components/parameters/ForecastId'
+      responses:
+        '200':
+          description: 正式产品。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: 该预报尚未签发，不存在可查看的正式产品。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              examples:
+                notIssued:
+                  value:
+                    error:
+                      code: PRODUCT_NOT_ISSUED
+                      message: 该预报尚未签发，无可查看的正式产品
+                      request_id: req_product_get_01
+  /api/v1/products/{product_id}:
+    get:
+      operationId: getProduct
+      tags: [预报]
+      summary: 按产品号读取不可变正式产品
+      description: 只读；产品一旦签发不可修改、删除或覆盖。更正必须另行签发新产品，并用 supersedes_product_id 指向被更正产品，形成可追溯链。
+      x-required-roles: [forecaster, chief, admin, inspector]
+      parameters:
+        - name: product_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+          example: prd_01JXAJ0001
+      responses:
+        '200':
+          description: 正式产品及 SHA-256 内容指纹。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/qc/alerts:
+    get:
+      operationId: listQcAlerts
+      tags: [质控]
+      summary: 查看质控异常告警
+      description: 只报告，不改写原始观测。告警含规则、严重度、定位与处置状态；P1 应通知值班人员，通知结果在 notification_channels/notified_at 留痕。
+      x-required-roles: [inspector, admin]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/QcAlertStatus'
+        - name: event_id
+          in: query
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: 告警分页。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QcAlertList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/qc/alerts/{alert_id}/acknowledge:
+    post:
+      operationId: acknowledgeQcAlert
+      tags: [质控]
+      summary: 确认质控告警（仅巡检员）
+      description: 仅 inspector。未确认/打开告警→acknowledged，记录确认人、时间与可选备注，写 QC_ALERT_ACKNOWLEDGED 审计；告警和原始观测不被删除。
+      x-required-roles: [inspector]
+      parameters:
+        - name: alert_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+          example: alert_01JXAJ_MISSING
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcknowledgeAlertRequest'
+      responses:
+        '200':
+          description: 确认后的告警记录。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QcAlert'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ConflictState'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/audit-logs:
+    get:
+      operationId: listAuditLogs
+      tags: [审计与监控]
+      summary: 查询可审计操作链（仅管理员）
+      description: 只追加；按 occurred_at 倒序。支持按实体、操作过滤，便于从方案/预报/产品反查。审计日志不含密码、令牌或完整原始参数值。
+      x-required-roles: [admin]
+      parameters:
+        - name: entity_type
+          in: query
+          schema:
+            type: string
+          example: forecast
+        - name: entity_id
+          in: query
+          schema:
+            type: string
+          example: fc_01JXAJ0001
+        - name: action
+          in: query
+          schema:
+            $ref: '#/components/schemas/AuditAction'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: 审计日志分页。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/monitoring/daily:
+    get:
+      operationId: getDailyMonitoring
+      tags: [审计与监控]
+      summary: 查看指定业务日的运行监控
+      description: '`date` 按 Asia/Shanghai 业务日解释。快照可每日生成；滚动 DC 在无足够观测时允许为 null。'
+      x-required-roles: [inspector, admin]
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          example: '2026-12-25'
+      responses:
+        '200':
+          description: 日监控指标示意（数值仅说明形状）。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyMonitoring'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/models/xaj/run:
+    post:
+      operationId: submitModelRun
+      tags: [模型服务]
+      summary: 提交新安江模型作业（服务间）
+      description: 仅应用服务使用独立内部令牌调用。请求只含被引用的参数集/模型版本与输入数组，**不得包含参数真值、用户身份或签发权限**。应用已冻结输入快照；模型服务按引用的只读参数集执行。`rain_mm` 与 `evap_mm` 必须等长且元素有限；典型回放 40 时段，契约允许可变长度以支持目标窗口。相同 request_id 同载荷返回同一作业，不同载荷 409。
+      servers:
+        - url: http://model:8001
+          description: 独立模型服务（仅在内部网络可达）
+      security:
+        - internalToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelRunRequest'
+            examples:
+              event1Head:
+                summary: 以 event1 前 3 时段为形状示意（实际请求长度由应用决定）
+                value:
+                  request_id: req_model_01JXAJ0001
+                  basin: qinghe
+                  params:
+                    model: xaj
+                    model_version: 1.0.0
+                    param_set: calib-2023A
+                    param_set_version: 1.0.0
+                  input:
+                    rain_mm: [0.0, 0.0, 0.0]
+                    evap_mm: [0.797, 1.859, 1.859]
+                    state0:
+                      WU: 20.0
+                      WL: 1.8
+                      WD: 0.0
+                      S: 25.0
+                      QS: 0.5
+                      QI: 3.0
+                      QG: 6.0
+      responses:
+        '202':
+          description: 作业已受理，返回独立 job_id 供应用轮询。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelJobAccepted'
+              examples:
+                accepted:
+                  value:
+                    job_id: mj_01JXAJ0001
+                    request_id: req_model_01JXAJ0001
+                    status: queued
+                    enqueued_at: '2026-12-25T22:31:00+08:00'
+                    status_url: /api/v1/models/xaj/jobs/mj_01JXAJ0001
+        '400':
+          description: JSON 无法解析或请求体不是对象。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              examples:
+                malformed:
+                  value:
+                    error:
+                      code: INVALID_REQUEST
+                      message: 请求体不是合法的 JSON 对象
+                      request_id: req_model_bad_01
+        '401':
+          description: 缺少或无效的内部服务令牌。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              examples:
+                internalUnauthorized:
+                  value:
+                    error:
+                      code: INTERNAL_AUTH_FAILED
+                      message: 缺少或无效的内部服务令牌
+                      request_id: req_model_auth_01
+        '409':
+          description: request_id 已绑定不同载荷。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              examples:
+                conflict:
+                  value:
+                    error:
+                      code: IDEMPOTENCY_KEY_REUSED
+                      message: 相同 request_id 对应的请求载荷不同
+                      request_id: req_model_conflict_01
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          description: 模型服务过载或暂不可接单；应用可按幂等键有限重试，不提交半成品。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/models/xaj/jobs/{job_id}:
+    get:
+      operationId: getModelJob
+      tags: [模型服务]
+      summary: 查询新安江模型作业及结果（服务间）
+      description: 只有 succeeded 时 result 非空；failed 时 error 非空且不含堆栈/绝对路径等内部细节。result 数组长度与提交的输入相同，period_index 从 0 连续递增；r_mm/e_mm 是产流/蒸散发，w_mm 与 s_mm 是土壤蓄水/自由水示意列，QS/QI/QG 为水源分量，Q_in 为出口总入流。
+      servers:
+        - url: http://model:8001
+          description: 独立模型服务（仅在内部网络可达）
+      security:
+        - internalToken: []
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+          example: mj_01JXAJ0001
+      responses:
+        '200':
+          description: 模型作业当前状态；示意仅截短首时段结果。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelJob'
+              examples:
+                succeeded:
+                  summary: 成功作业（结果数组截短）
+                  value:
+                    job_id: mj_01JXAJ0001
+                    request_id: req_model_01JXAJ0001
+                    status: succeeded
+                    created_at: '2026-12-25T22:31:00+08:00'
+                    started_at: '2026-12-25T22:31:00+08:00'
+                    finished_at: '2026-12-25T22:31:00+08:00'
+                    duration_ms: 18
+                    result:
+                      points:
+                        - period_index: 0
+                          sim_q_m3s: 7.6975
+                          q_in_m3s: 7.6975
+                          qs_m3s: 0.3132
+                          qi_m3s: 1.6707
+                          qg_m3s: 5.7136
+                          r_mm: 0.0
+                          e_mm: 0.6009
+                          w_mm: 21.1991
+                          s_mm: 18.2401
+                      state_end:
+                        WU: 20.0479
+                        WL: 45.7073
+                        WD: 0.0
+                        S: 18.2401
+                        QS: 0.0009
+                        QI: 0.0
+                        QG: 3.4456
+                    error: null
+        '401':
+          description: 缺少或无效的内部服务令牌。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: 登录签发的短期会话令牌；每次请求须认证（/health、/auth/login 除外）。前端不持有模型内部令牌。
+    internalToken:
+      type: apiKey
+      in: header
+      name: X-Internal-Token
+      description: 仅注入应用服务→模型服务的服务令牌，不暴露给浏览器。
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: 调用方生成的幂等键（建议 UUID/ULID）；同一调用者在同一操作上同键同载荷返回首次结果，同键不同载荷 409 IDEMPOTENCY_KEY_REUSED。
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+        pattern: '^[A-Za-z0-9._:-]+$'
+      example: fc-request-20261225-0001
+    Limit:
+      name: limit
+      in: query
+      description: 单页数量。
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Offset:
+      name: offset
+      in: query
+      description: 从 0 开始的偏移。
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    ParamSetName:
+      name: name
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+      example: calib-2023A
+    ParamSetVersion:
+      name: version
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
+      example: 1.0.0
+    SchemeId:
+      name: scheme_id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+      example: sch_01JXAJ
+    ForecastId:
+      name: forecast_id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+      example: fc_01JXAJ0001
+  responses:
+    Unauthorized:
+      description: 未认证、令牌已过期或被撤销。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          examples:
+            unauthenticated:
+              value:
+                error:
+                  code: AUTHENTICATION_REQUIRED
+                  message: 未认证或会话已过期
+                  request_id: req_auth_01
+    Forbidden:
+      description: 已认证但当前角色不允许该操作。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          examples:
+            notAllowed:
+              value:
+                error:
+                  code: ROLE_NOT_ALLOWED
+                  message: 当前角色无权执行该操作
+                  request_id: req_rbac_01
+                  details:
+                    required_roles: [chief]
+                    actual_role: forecaster
+    NotFound:
+      description: 资源不存在，或调用者无权知道其是否存在时统一按不存在处理。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          examples:
+            missing:
+              value:
+                error:
+                  code: RESOURCE_NOT_FOUND
+                  message: 请求的资源不存在
+                  request_id: req_not_found_01
+    ConflictState:
+      description: 资源当前状态不允许该迁移；具体业务码与当前状态在 error 中。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          examples:
+            stateConflict:
+              value:
+                error:
+                  code: STATE_CONFLICT
+                  message: 资源当前状态不允许该操作
+                  request_id: req_state_01
+                  details:
+                    current_status: draft
+    ValidationFailed:
+      description: 请求形状或字段校验失败（422）；details.issues 仅暴露可公开的校验信息。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          examples:
+            validation:
+              value:
+                error:
+                  code: VALIDATION_ERROR
+                  message: 请求字段校验失败
+                  request_id: req_validation_01
+                  details:
+                    issues:
+                      - field: opinion
+                        reason: string_too_short
+  schemas:
+    Role:
+      type: string
+      enum: [forecaster, chief, admin, inspector]
+      description: 预报员 / 值班长 / 管理员 / 巡检员。
+    User:
+      type: object
+      additionalProperties: false
+      required: [user_id, username, role, is_active]
+      properties:
+        user_id:
+          type: string
+        username:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+        is_active:
+          type: boolean
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 64
+        password:
+          type: string
+          minLength: 1
+          maxLength: 256
+    LoginResponse:
+      type: object
+      additionalProperties: false
+      required: [access_token, token_type, expires_at, user]
+      properties:
+        access_token:
+          type: string
+          description: 短期 bearer 会话令牌。
+        token_type:
+          type: string
+          const: bearer
+        expires_at:
+          type: string
+          format: date-time
+        user:
+          $ref: '#/components/schemas/User'
+    ErrorDetail:
+      type: object
+      additionalProperties: false
+      required: [code, message, request_id]
+      properties:
+        code:
+          type: string
+          pattern: '^[A-Z][A-Z0-9_]+$'
+          description: 稳定错误码；前端按 code 而不是 message 分支。
+        message:
+          type: string
+          description: 可展示给用户的脱敏说明，不含堆栈或 SQL。
+        request_id:
+          type: string
+          description: 与响应头及日志关联的请求号。
+        details:
+          type: object
+          additionalProperties: true
+          description: 结构化补充信息，例如当前状态或字段问题列表。
+    ErrorEnvelope:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorDetail'
+    HealthCheck:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded, unavailable]
+        latency_ms:
+          type: number
+          minimum: 0
+        message:
+          type: string
+    HealthChecks:
+      type: object
+      additionalProperties: false
+      required: [database, model_service, param_registry]
+      properties:
+        database:
+          $ref: '#/components/schemas/HealthCheck'
+        model_service:
+          $ref: '#/components/schemas/HealthCheck'
+        param_registry:
+          $ref: '#/components/schemas/HealthCheck'
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status, service, contract_version, checked_at, checks]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+          description: 应用整体状态；依赖不可用时为 degraded。
+        service:
+          type: string
+          const: qinghe-forecast-api
+        contract_version:
+          type: string
+          const: 0.1.0
+        checked_at:
+          type: string
+          format: date-time
+        checks:
+          $ref: '#/components/schemas/HealthChecks'
+    EventSummary:
+      type: object
+      additionalProperties: false
+      required: [event_id, purpose, start_at, end_at, n_periods]
+      properties:
+        event_id:
+          type: string
+        purpose:
+          type: string
+          enum: [calibration, validation]
+          description: 一期率定或独立校验用途；用途是事实元数据，不可被前端更改。
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+        n_periods:
+          type: integer
+          minimum: 1
+        is_holdout:
+          type: boolean
+          description: event4 为独立校验场（true），不参与率定。
+    EventList:
+      type: object
+      additionalProperties: false
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventSummary'
+        total:
+          type: integer
+          minimum: 0
+    SeriesPoint:
+      type: object
+      additionalProperties: false
+      required: [timestamp, value, value_status, qc_status]
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        value:
+          type: [number, 'null']
+          description: 原始数值；缺测时 null，可疑值保留原值不改写。
+        value_status:
+          type: string
+          enum: [observed, missing, suspect]
+        qc_status:
+          type: string
+          enum: [pending, passed, warning, rejected]
+    QcSummary:
+      type: object
+      additionalProperties: false
+      required: [passed, warning, rejected, pending]
+      properties:
+        passed:
+          type: integer
+          minimum: 0
+        warning:
+          type: integer
+          minimum: 0
+        rejected:
+          type: integer
+          minimum: 0
+        pending:
+          type: integer
+          minimum: 0
+    StationSeries:
+      type: object
+      additionalProperties: false
+      required: [station_code, station_name, event_id, unit, points, qc_summary]
+      properties:
+        station_code:
+          type: string
+        station_name:
+          type: string
+        event_id:
+          type: string
+        unit:
+          type: string
+          description: mm 或 m3/s。
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeriesPoint'
+        qc_summary:
+          $ref: '#/components/schemas/QcSummary'
+    Parameters16:
+      type: object
+      additionalProperties: false
+      description: 一期新安江率定参数（只读、单位见一期报告；不得通过预报输入覆盖）。
+      required: [K, WUM, WLM, WDM, C, B, IM, SM, EX, KI, KG, CS, CI, CG, KE, X]
+      properties:
+        K: {type: number}
+        WUM: {type: number}
+        WLM: {type: number}
+        WDM: {type: number}
+        C: {type: number}
+        B: {type: number}
+        IM: {type: number}
+        SM: {type: number}
+        EX: {type: number}
+        KI: {type: number}
+        KG: {type: number}
+        CS: {type: number}
+        CI: {type: number}
+        CG: {type: number}
+        KE: {type: number}
+        X: {type: number}
+    ParamSet:
+      type: object
+      additionalProperties: false
+      required: [name, version, yaml_sha256, parameters, provenance]
+      properties:
+        name:
+          type: string
+        version:
+          type: string
+        yaml_sha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+          description: 冻结 YAML 文件的 SHA-256；参数集内容来源可追溯。
+        parameters:
+          $ref: '#/components/schemas/Parameters16'
+        provenance:
+          type: object
+          additionalProperties: true
+          description: 黄金 YAML 的溯源元数据（一期率定依据、脚本版本等）。
+    ParamSetList:
+      type: object
+      additionalProperties: false
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParamSet'
+        total:
+          type: integer
+          minimum: 0
+    ScheduleMode:
+      type: string
+      enum: [manual, daily, flood_season, custom]
+      description: 目标调度模式；本期仅 manual（人工发起），其他值在本期登记时返回 422。
+    SchemeStatus:
+      type: string
+      enum: [draft, active, inactive]
+    SchemeCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [name, basin_id, model_name, model_version, param_set_name, param_set_version, schedule_mode]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        basin_id:
+          type: string
+          minLength: 1
+          example: qinghe
+        model_name:
+          type: string
+          const: xaj
+        model_version:
+          type: string
+          example: 1.0.0
+        param_set_name:
+          type: string
+          example: calib-2023A
+        param_set_version:
+          type: string
+          example: 1.0.0
+        schedule_mode:
+          $ref: '#/components/schemas/ScheduleMode'
+    Scheme:
+      type: object
+      additionalProperties: false
+      required: [scheme_id, basin_id, name, model_name, model_version, param_set_name, param_set_version, schedule_mode, status, revision, created_by, created_at]
+      properties:
+        scheme_id:
+          type: string
+        basin_id:
+          type: string
+        name:
+          type: string
+        model_name:
+          type: string
+        model_version:
+          type: string
+        param_set_name:
+          type: string
+        param_set_version:
+          type: string
+        schedule_mode:
+          $ref: '#/components/schemas/ScheduleMode'
+        status:
+          $ref: '#/components/schemas/SchemeStatus'
+        revision:
+          type: integer
+          minimum: 1
+          description: 初建为 1，每次状态变更原子递增；历史版本不覆盖。
+        created_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        first_activated_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        deactivated_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+    SchemeList:
+      type: object
+      additionalProperties: false
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Scheme'
+        total:
+          type: integer
+          minimum: 0
+    SchemeTransitionRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 500
+          description: 状态变更原因，引入审计。
+    SchemeTransitionResult:
+      type: object
+      additionalProperties: false
+      required: [action, scheme, previous_active_scheme_id, audit_id, request_id]
+      properties:
+        action:
+          type: string
+          enum: [SCHEME_ACTIVATED, SCHEME_DEACTIVATED, SCHEME_ROLLED_BACK]
+        scheme:
+          $ref: '#/components/schemas/Scheme'
+        previous_active_scheme_id:
+          type:
+            - string
+            - 'null'
+        audit_id:
+          type: string
+        request_id:
+          type: string
+    ForecastKind:
+      type: string
+      enum: [historical_replay, operational]
+      description: 历史回放或目标运行态预报；两者都在冻结快照上执行。
+    Priority:
+      type: string
+      enum: [normal, urgent]
+    TaskStatus:
+      type: string
+      enum: [queued, running, succeeded, failed]
+    PublishStatus:
+      type: string
+      enum: [draft, returned, issued]
+    EventSelection:
+      type: object
+      additionalProperties: false
+      required: [event_id]
+      properties:
+        event_id:
+          type: string
+          minLength: 1
+          example: event1
+    WindowSelection:
+      type: object
+      additionalProperties: false
+      required: [start_at, end_at]
+      properties:
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+    ForecastCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [scheme_id, forecast_kind, input]
+      properties:
+        scheme_id:
+          type: string
+          minLength: 1
+        forecast_kind:
+          $ref: '#/components/schemas/ForecastKind'
+        priority:
+          $ref: '#/components/schemas/Priority'
+          default: normal
+        input:
+          description: 历史回放选择冻结事件；运行态窗口在受理时解析为资料快照。两种输入互斥。
+          oneOf:
+            - $ref: '#/components/schemas/EventSelection'
+            - $ref: '#/components/schemas/WindowSelection'
+    ModelErrorInfo:
+      type: object
+      additionalProperties: false
+      required: [code, message, retryable]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        retryable:
+          type: boolean
+    ForecastSummary:
+      type: object
+      additionalProperties: false
+      required: [forecast_id, scheme_id, scheme_revision, forecast_kind, priority, task_status, publish_status, requested_by, created_at, attempt_count, audit_id, request_id]
+      properties:
+        forecast_id:
+          type: string
+        scheme_id:
+          type: string
+        scheme_revision:
+          type: integer
+          minimum: 1
+        forecast_kind:
+          $ref: '#/components/schemas/ForecastKind'
+        priority:
+          $ref: '#/components/schemas/Priority'
+        task_status:
+          $ref: '#/components/schemas/TaskStatus'
+        publish_status:
+          $ref: '#/components/schemas/PublishStatus'
+        replay_of_forecast_id:
+          type:
+            - string
+            - 'null'
+        requested_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        started_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        finished_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        attempt_count:
+          type: integer
+          minimum: 1
+        duration_ms:
+          type:
+            - number
+            - 'null'
+          minimum: 0
+        error:
+          oneOf:
+            - $ref: '#/components/schemas/ModelErrorInfo'
+            - type: 'null'
+        audit_id:
+          type: string
+          description: 最近一次相关审计事件号；轨迹可由审计列表完整取得。
+        request_id:
+          type: string
+    ForecastList:
+      type: object
+      additionalProperties: false
+      required: [items, total, limit, offset]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ForecastSummary'
+        total:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+        offset:
+          type: integer
+          minimum: 0
+    ForecastPoint:
+      type: object
+      additionalProperties: false
+      required: [period_index, timestamp, rain_mm, evap_mm, sim_q_m3s, q_in_m3s, qs_m3s, qi_m3s, qg_m3s, r_mm, e_mm, w_mm, s_mm]
+      properties:
+        period_index:
+          type: integer
+          minimum: 0
+          description: 从 0 开始连续递增，与冻结快照时段一一对应。
+        timestamp:
+          type: string
+          format: date-time
+        rain_mm: {type: number}
+        evap_mm: {type: number}
+        sim_q_m3s: {type: number}
+        observed_q_m3s:
+          type: [number, 'null']
+          description: 无实测（如未来时段）时为 null；不得用模拟值冒充实测。
+        q_in_m3s: {type: number}
+        qs_m3s: {type: number}
+        qi_m3s: {type: number}
+        qg_m3s: {type: number}
+        r_mm: {type: number}
+        e_mm: {type: number}
+        w_mm: {type: number}
+        s_mm: {type: number}
+    ForecastMetrics:
+      type: object
+      additionalProperties: false
+      required: [dc, rmse, kge, peak_obs_m3s, peak_sim_m3s, peak_err_pct, peak_time_err_h, runoff_depth_obs_mm, runoff_depth_sim_mm, runoff_depth_err_pct, na_reason]
+      properties:
+        dc: {type: [number, 'null']}
+        rmse: {type: [number, 'null']}
+        kge: {type: [number, 'null']}
+        peak_obs_m3s: {type: [number, 'null']}
+        peak_sim_m3s: {type: [number, 'null']}
+        peak_err_pct: {type: [number, 'null']}
+        peak_time_err_h: {type: [number, 'null']}
+        runoff_depth_obs_mm: {type: [number, 'null']}
+        runoff_depth_sim_mm: {type: [number, 'null']}
+        runoff_depth_err_pct: {type: [number, 'null']}
+        na_reason:
+          type: [string, 'null']
+          description: 无实测指标时说明原因；历史回放成功且实测齐全时须为 null。
+    ForecastState:
+      type: object
+      additionalProperties: false
+      required: [WU, WL, WD, S, QS, QI, QG]
+      properties:
+        WU: {type: number}
+        WL: {type: number}
+        WD: {type: number}
+        S: {type: number}
+        QS: {type: number}
+        QI: {type: number}
+        QG: {type: number}
+    FrozenVersions:
+      type: object
+      additionalProperties: false
+      required: [model_name, model_version, param_set_name, param_set_version, yaml_sha256]
+      properties:
+        model_name: {type: string}
+        model_version: {type: string}
+        param_set_name: {type: string}
+        param_set_version: {type: string}
+        yaml_sha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+    InputSnapshotRef:
+      type: object
+      additionalProperties: false
+      required: [snapshot_id, payload_sha256, created_at]
+      properties:
+        snapshot_id: {type: string}
+        event_id:
+          type: [string, 'null']
+        payload_sha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        created_at:
+          type: string
+          format: date-time
+    ForecastDetail:
+      type: object
+      additionalProperties: false
+      required: [forecast_id, scheme_id, scheme_revision, forecast_kind, priority, task_status, publish_status, requested_by, created_at, attempt_count, audit_id, request_id, versions, snapshot]
+      properties:
+        forecast_id:
+          type: string
+        scheme_id:
+          type: string
+        scheme_revision:
+          type: integer
+          minimum: 1
+        forecast_kind:
+          $ref: '#/components/schemas/ForecastKind'
+        priority:
+          $ref: '#/components/schemas/Priority'
+        task_status:
+          $ref: '#/components/schemas/TaskStatus'
+        publish_status:
+          $ref: '#/components/schemas/PublishStatus'
+        replay_of_forecast_id:
+          type:
+            - string
+            - 'null'
+        requested_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        started_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        finished_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        attempt_count:
+          type: integer
+          minimum: 1
+        duration_ms:
+          type:
+            - number
+            - 'null'
+          minimum: 0
+        error:
+          oneOf:
+            - $ref: '#/components/schemas/ModelErrorInfo'
+            - type: 'null'
+        audit_id:
+          type: string
+        request_id:
+          type: string
+        versions:
+          $ref: '#/components/schemas/FrozenVersions'
+        snapshot:
+          $ref: '#/components/schemas/InputSnapshotRef'
+        points:
+          type: array
+          description: task_status=succeeded 时存在且按 period_index 升序；其他状态不存在。
+          items:
+            $ref: '#/components/schemas/ForecastPoint'
+        metrics:
+          oneOf:
+            - $ref: '#/components/schemas/ForecastMetrics'
+            - type: 'null'
+        state_end:
+          oneOf:
+            - $ref: '#/components/schemas/ForecastState'
+            - type: 'null'
+      description: ForecastSummary 的全部摘要字段，加上冻结版本、输入快照、成功后的过程线与指标。不使用带 additionalProperties:false 的 allOf，避免详情字段被基础摘要误拒绝。
+    ReviewRequest:
+      type: object
+      additionalProperties: false
+      required: [opinion]
+      properties:
+        opinion:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          description: 值班长退回意见；随退回留档。
+    IssueProductRequest:
+      type: object
+      additionalProperties: false
+      required: [opinion]
+      properties:
+        opinion:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          description: 值班长签发或更正意见，与冻结产品一并留档。
+        supersedes_product_id:
+          type: string
+          minLength: 1
+          description: 仅更正时提供，值为同一流域内尚未被替代的已签发产品 ID；首次签发省略此字段。新预报和原产品必须是不同对象，提交后不可修改；该 ID 同时纳入冻结 content 与 content_sha256。
+      description: 签发请求。首次签发只提交 opinion；更正提交 opinion 与被更正链尾产品 ID。ReviewRequest 仅用于退回，不能携带更正引用。
+    ReviewResult:
+      type: object
+      additionalProperties: false
+      required: [forecast_id, publish_status, opinion, reviewed_by, reviewed_at, audit_id, request_id]
+      properties:
+        forecast_id: {type: string}
+        publish_status:
+          type: string
+          const: returned
+        opinion: {type: string}
+        reviewed_by: {type: string}
+        reviewed_at:
+          type: string
+          format: date-time
+        audit_id: {type: string}
+        request_id: {type: string}
+    ProductContent:
+      type: object
+      additionalProperties: false
+      required: [basin_id, scheme_id, scheme_revision, forecast_kind, versions, snapshot, points, metrics, issued_by, issued_at, opinion, supersedes_product_id]
+      properties:
+        basin_id: {type: string}
+        scheme_id: {type: string}
+        scheme_revision:
+          type: integer
+          minimum: 1
+        forecast_kind:
+          $ref: '#/components/schemas/ForecastKind'
+        versions:
+          $ref: '#/components/schemas/FrozenVersions'
+        snapshot:
+          $ref: '#/components/schemas/InputSnapshotRef'
+        points:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ForecastPoint'
+        metrics:
+          oneOf:
+            - $ref: '#/components/schemas/ForecastMetrics'
+            - type: 'null'
+        issued_by:
+          type: string
+          description: 签发人 user_id，必须是 chief。
+        issued_at:
+          type: string
+          format: date-time
+        opinion:
+          type: string
+        supersedes_product_id:
+          type:
+            - string
+            - 'null'
+          description: 首次签发为 null；更正时为被替代的原产品 ID，且纳入内容哈希。
+      description: 冻结内容；content_sha256 以其规范化 JSON（UTF-8、键排序、无多余空白、数值短小写往返）计算。
+    Product:
+      type: object
+      additionalProperties: false
+      required: [product_id, forecast_id, issued_by, issued_at, opinion, content_sha256, supersedes_product_id, content, immutable]
+      properties:
+        product_id: {type: string}
+        forecast_id: {type: string}
+        issued_by: {type: string}
+        issued_at:
+          type: string
+          format: date-time
+        opinion: {type: string}
+        content_sha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        supersedes_product_id:
+          type:
+            - string
+            - 'null'
+          description: 更正产品指向被更正的原产品；普通首次签发为 null。
+        content:
+          $ref: '#/components/schemas/ProductContent'
+        immutable:
+          type: boolean
+          const: true
+      description: 正式产品只读冻结；签发后不可修改/删除。普通签发写 PRODUCT_ISSUED，更正签发写 PRODUCT_CORRECTION_ISSUED；更正只新增链尾产品，原产品继续可读且不变。
+    QcAlertStatus:
+      type: string
+      enum: [open, acknowledged, closed]
+    QcAlert:
+      type: object
+      additionalProperties: false
+      required: [alert_id, batch_id, rule_code, severity, message, status, detected_at]
+      properties:
+        alert_id: {type: string}
+        batch_id: {type: string}
+        event_id: {type: [string, 'null']}
+        obs_time:
+          type: [string, 'null']
+          format: date-time
+        station_code: {type: [string, 'null']}
+        column_name: {type: [string, 'null']}
+        rule_code:
+          type: string
+          enum: [missing_value, negative_value, time_regression, interval_violation, schema_violation, range_violation]
+        severity:
+          type: string
+          enum: [P1, P2]
+        message: {type: string}
+        status:
+          $ref: '#/components/schemas/QcAlertStatus'
+        detected_at:
+          type: string
+          format: date-time
+        notified_at:
+          type: [string, 'null']
+          format: date-time
+        notification_channels:
+          type: array
+          items: {type: string}
+        acknowledged_by: {type: [string, 'null']}
+        acknowledged_at:
+          type: [string, 'null']
+          format: date-time
+        note: {type: [string, 'null']}
+    QcAlertList:
+      type: object
+      additionalProperties: false
+      required: [items, total, limit, offset]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QcAlert'
+        total: {type: integer, minimum: 0}
+        limit: {type: integer, minimum: 1}
+        offset: {type: integer, minimum: 0}
+    AcknowledgeAlertRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        note:
+          type: string
+          maxLength: 500
+          description: 可选的确认备注。
+    AuditAction:
+      type: string
+      enum: [SCHEME_ACTIVATED, SCHEME_DEACTIVATED, SCHEME_ROLLED_BACK, FORECAST_REQUESTED, FORECAST_SUCCEEDED, FORECAST_FAILED, FORECAST_REPLAYED, FORECAST_RETURNED, PRODUCT_ISSUED, PRODUCT_CORRECTION_ISSUED, QC_ALERT_ACKNOWLEDGED]
+    AuditLog:
+      type: object
+      additionalProperties: false
+      required: [audit_id, actor_label, action, entity_type, entity_id, occurred_at, request_id]
+      properties:
+        audit_id: {type: string}
+        occurred_at:
+          type: string
+          format: date-time
+        actor_user_id: {type: [string, 'null']}
+        actor_label: {type: string}
+        actor_role:
+          type: [string, 'null']
+          enum: [forecaster, chief, admin, inspector, system, null]
+        action:
+          $ref: '#/components/schemas/AuditAction'
+        entity_type: {type: string}
+        entity_id: {type: string}
+        from_state: {type: [string, 'null']}
+        to_state: {type: [string, 'null']}
+        reason: {type: [string, 'null']}
+        details:
+          type: [object, 'null']
+          additionalProperties: true
+        request_id: {type: string}
+        prev_hash: {type: [string, 'null']}
+        entry_hash: {type: [string, 'null']}
+    AuditLogList:
+      type: object
+      additionalProperties: false
+      required: [items, total, limit, offset]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLog'
+        total: {type: integer, minimum: 0}
+        limit: {type: integer, minimum: 1}
+        offset: {type: integer, minimum: 0}
+    DailyMonitoring:
+      type: object
+      additionalProperties: false
+      required: [date, timezone, data_arrival_rate, missing_count, forecast_total, forecast_succeeded, forecast_success_rate, avg_duration_ms, rolling_dc, generated_at]
+      properties:
+        date:
+          type: string
+          format: date
+        timezone:
+          type: string
+          const: Asia/Shanghai
+        data_arrival_rate:
+          type: [number, 'null']
+          minimum: 0
+          maximum: 1
+        missing_count:
+          type: integer
+          minimum: 0
+        forecast_total:
+          type: integer
+          minimum: 0
+        forecast_succeeded:
+          type: integer
+          minimum: 0
+        forecast_success_rate:
+          type: [number, 'null']
+          minimum: 0
+          maximum: 1
+        avg_duration_ms:
+          type: [number, 'null']
+          minimum: 0
+        rolling_dc:
+          type: [number, 'null']
+        generated_at:
+          type: string
+          format: date-time
+    ModelParameterRef:
+      type: object
+      additionalProperties: false
+      description: 只传版本引用，不传参数真值；模型服务从只读登记表解析。
+      required: [model, model_version, param_set, param_set_version]
+      properties:
+        model:
+          type: string
+          const: xaj
+        model_version:
+          type: string
+          example: 1.0.0
+        param_set:
+          type: string
+          example: calib-2023A
+        param_set_version:
+          type: string
+          example: 1.0.0
+    ModelState:
+      type: object
+      additionalProperties: false
+      description: 新安江七状态；QS/QI/QG 省略时由引擎默认置 0，其他五项必须提供。显式给出时按非负有限数值校验。
+      required: [WU, WL, WD, S]
+      properties:
+        WU: {type: number}
+        WL: {type: number}
+        WD: {type: number}
+        S: {type: number}
+        QS: {type: number, default: 0}
+        QI: {type: number, default: 0}
+        QG: {type: number, default: 0}
+    ModelInput:
+      type: object
+      additionalProperties: false
+      required: [rain_mm, evap_mm, state0]
+      properties:
+        rain_mm:
+          type: array
+          minItems: 1
+          maxItems: 10000
+          description: 时段面雨量 mm；非负有限数。长度必须与 evap_mm 相同；典型 40 时段，窗口可更短。
+          items: {type: number, minimum: 0}
+        evap_mm:
+          type: array
+          minItems: 1
+          maxItems: 10000
+          description: 时段蒸发 mm；非负有限数，与 rain_mm 等长。
+          items: {type: number, minimum: 0}
+        state0:
+          $ref: '#/components/schemas/ModelState'
+    ModelRunRequest:
+      type: object
+      additionalProperties: false
+      required: [request_id, basin, params, input]
+      properties:
+        request_id:
+          type: string
+          minLength: 8
+          maxLength: 128
+          description: 应用生成的服务间请求号，也作为模型侧幂等键。
+        basin:
+          type: string
+          const: qinghe
+        params:
+          $ref: '#/components/schemas/ModelParameterRef'
+        input:
+          $ref: '#/components/schemas/ModelInput'
+    ModelJobAccepted:
+      type: object
+      additionalProperties: false
+      required: [job_id, request_id, status, enqueued_at, status_url]
+      properties:
+        job_id: {type: string}
+        request_id: {type: string}
+        status:
+          type: string
+          const: queued
+        enqueued_at:
+          type: string
+          format: date-time
+        status_url:
+          type: string
+          description: 模型服务内查询相对地址。
+    ModelPoint:
+      type: object
+      additionalProperties: false
+      required: [period_index, sim_q_m3s, q_in_m3s, qs_m3s, qi_m3s, qg_m3s, r_mm, e_mm, w_mm, s_mm]
+      properties:
+        period_index: {type: integer, minimum: 0}
+        sim_q_m3s: {type: number}
+        q_in_m3s: {type: number}
+        qs_m3s: {type: number}
+        qi_m3s: {type: number}
+        qg_m3s: {type: number}
+        r_mm: {type: number}
+        e_mm: {type: number}
+        w_mm: {type: number}
+        s_mm: {type: number}
+    ModelResult:
+      type: object
+      additionalProperties: false
+      required: [points, state_end]
+      properties:
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelPoint'
+        state_end:
+          $ref: '#/components/schemas/ForecastState'
+    ModelJob:
+      type: object
+      additionalProperties: false
+      required: [job_id, request_id, status, created_at]
+      properties:
+        job_id: {type: string}
+        request_id: {type: string}
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        created_at:
+          type: string
+          format: date-time
+        started_at:
+          type: [string, 'null']
+          format: date-time
+        finished_at:
+          type: [string, 'null']
+          format: date-time
+        duration_ms:
+          type: [number, 'null']
+          minimum: 0
+        result:
+          oneOf:
+            - $ref: '#/components/schemas/ModelResult'
+            - type: 'null'
+        error:
+          oneOf:
+            - $ref: '#/components/schemas/ModelErrorInfo'
+            - type: 'null'

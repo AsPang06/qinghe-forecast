@@ -1,0 +1,47 @@
+{
+  "parameter_set": "calib-2023A",
+  "rule": "fail if reference_dc - current_dc > 0.01, for each of 4 events",
+  "passed": true,
+  "results": [
+    {
+      "event_id": "event1",
+      "role": "率定1",
+      "dc": 0.999738048391094,
+      "reference_dc": 0.999738048391094,
+      "drop": 0.0,
+      "rmse": 1.2152964480140294,
+      "reference_rmse": 1.2152964480140294,
+      "passed": true
+    },
+    {
+      "event_id": "event2",
+      "role": "率定2",
+      "dc": 0.9983877064312326,
+      "reference_dc": 0.9983877064312326,
+      "drop": 0.0,
+      "rmse": 9.158864358267017,
+      "reference_rmse": 9.158864358267017,
+      "passed": true
+    },
+    {
+      "event_id": "event3",
+      "role": "率定3",
+      "dc": 0.999730165677034,
+      "reference_dc": 0.999730165677034,
+      "drop": 0.0,
+      "rmse": 3.0124870661024996,
+      "reference_rmse": 3.0124870661024996,
+      "passed": true
+    },
+    {
+      "event_id": "event4",
+      "role": "检验",
+      "dc": 0.9990563870169483,
+      "reference_dc": 0.9990563870169483,
+      "drop": 0.0,
+      "rmse": 3.4967392443102163,
+      "reference_rmse": 3.4967392443102163,
+      "passed": true
+    }
+  ]
+}

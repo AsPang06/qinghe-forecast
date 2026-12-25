@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "name": "qinghe-phase1-baseline",
+  "generated_at": "2026-12-25T22:42:47+08:00",
+  "purpose": "冻结一期四场实测/模拟基线与 DC 防回退门禁；回归覆盖 3 场率定 + 1 场独立检验。",
+  "engine": {
+    "package": "xaj",
+    "version": "1.0.0",
+    "upstream_repo": "xaj-calibration",
+    "upstream_commit": "afc0351",
+    "model_py_sha256": "9858929989ead813ae0aaa8ea6e71da8140e40eb3fcb05823b776d3845a1e829",
+    "metrics_py_sha256": "047138ea0a5182a4d8581d8356f30653db572937b5da1a7e76090ba47e12a8ae"
+  },
+  "parameter_set": {
+    "name": "calib-2023A",
+    "version": "1.0.0",
+    "yaml_sha256": "73688095ba69c1bd918cc40f38bb701013c0971941c63c3cbe18440530ea3a37"
+  },
+  "gate": {
+    "metric": "dc",
+    "max_drop": 0.01,
+    "rule": "每场 current_dc >= reference_dc - max_drop；drop > max_drop 则非零退出。"
+  },
+  "events": {
+    "event1": {
+      "role": "率定1",
+      "dc": 0.999738048391094,
+      "rmse": 1.2152964480140294,
+      "kge": 0.99575897496906,
+      "peak_obs_m3s": 274.1,
+      "peak_sim_m3s": 270.24890907456756,
+      "peak_err_pct": -1.404994865170543,
+      "peak_time_err_h": 0.0,
+      "runoff_depth_obs_mm": 20.44008,
+      "runoff_depth_sim_mm": 20.35363749104017,
+      "runoff_depth_err_pct": -0.422906901342006
+    },
+    "event2": {
+      "role": "率定2",
+      "dc": 0.9983877064312326,
+      "rmse": 9.158864358267017,
+      "kge": 0.9969690559230707,
+      "peak_obs_m3s": 853.1,
+      "peak_sim_m3s": 869.4622364696274,
+      "peak_err_pct": 1.9179740323089227,
+      "peak_time_err_h": 0.0,
+      "runoff_depth_obs_mm": 71.24652000000002,
+      "runoff_depth_sim_mm": 71.4209862075206,
+      "runoff_depth_err_pct": 0.24487681295953953
+    },
+    "event3": {
+      "role": "率定3",
+      "dc": 0.999730165677034,
+      "rmse": 3.0124870661024996,
+      "kge": 0.9981949043585256,
+      "peak_obs_m3s": 690.5,
+      "peak_sim_m3s": 694.2508261467933,
+      "peak_err_pct": 0.5432043659367581,
+      "peak_time_err_h": 0.0,
+      "runoff_depth_obs_mm": 53.25804000000001,
+      "runoff_depth_sim_mm": 53.2421347124069,
+      "runoff_depth_err_pct": -0.02986457555161008
+    },
+    "event4": {
+      "role": "检验",
+      "dc": 0.9990563870169483,
+      "rmse": 3.4967392443102163,
+      "kge": 0.9860951960795316,
+      "peak_obs_m3s": 403.0,
+      "peak_sim_m3s": 409.55510373890945,
+      "peak_err_pct": 1.6265766101512287,
+      "peak_time_err_h": 6.0,
+      "runoff_depth_obs_mm": 30.595320000000008,
+      "runoff_depth_sim_mm": 30.30904676323539,
+      "runoff_depth_err_pct": -0.9356765569525604
+    }
+  }
+}

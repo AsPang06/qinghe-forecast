@@ -1,0 +1,21 @@
+pdf=青河流域洪水预报系统（二期）总结报告_草稿.pdf pages=16 toc_pdf_index=2 (printed page 2)
+preface  printed_page= 1  报告编制说明
+ch1      printed_page= 3  第1章 项目背景与二期目标
+s11      printed_page= 3  1.1 一期成果与二期命题
+s12      printed_page= 4  1.2 二期总体目标
+s13      printed_page= 4  1.3 本期夜间工作范围与交付状态
+ch2      printed_page= 6  第2章 一期基础与局限
+s21      printed_page= 6  2.1 数值内核与冻结资料
+s22      printed_page= 7  2.2 一期率定与独立检验结果
+s23      printed_page= 9  2.3 二期回归基线与验证
+s24      printed_page=10  2.4 一期能力的局限
+s25      printed_page=10  2.5 对二期的启示
+ch3      printed_page=11  第3章 需求规格说明
+ch4      printed_page=12  第4章 系统架构与详细设计
+ch5      printed_page=13  第5章 数据模型与接口契约
+ch6      printed_page=14  第6章 实施、测试与验收
+ch7      printed_page=15  第7章 未完成工作与二期后续路线
+TOC_PAGE_MAP_OK: 16/16 entries match PDF
+TEXT_QUALITY_ANCHORS_OK: 8 anchors; pages with extracted text=16/16
+wrote _evidence\2026-12-25\report-toc-pages-final.json
+exit_code=0
