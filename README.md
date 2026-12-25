@@ -15,10 +15,10 @@
 | 黄金资料 | ✅ 只读快照 + 哈希清单 | `data/golden/`：四场雨量/蒸发/出口序列、一期输出、情景；`manifest.json` |
 | 回归门禁 | ✅ 通过 | `tests/regression.py`；四场 DC 相对冻结基线下降均 `+0.000e+00`，阈值 0.01 |
 | 单元测试 | ✅ 实跑 | 数值内核/配置/黄金哈希/门禁/原一期 QC；见 `_evidence/2026-12-25/` 环境说明 |
-| 设计文档 | ✅ 定稿 | `docs/SRS.md` QH-SRS-001 v0.1、`docs/domain-model.md` QH-DM-001 v0.1、`docs/architecture.md` QH-ARC-001 v0.1 |
+| 设计文档 | ✅ 阶段基线（待评审） | `docs/SRS.md` QH-SRS-001 v0.1、`docs/domain-model.md` QH-DM-001 v0.1、`docs/architecture.md` QH-ARC-001 v0.1；已按独立评审意见修订 |
 | 设计图 | ✅ 三张 PNG，已目检 | `docs/diagrams/architecture.png`、`business-flow.png`、`er.png`；源脚本 `tools/generate_diagrams.py` |
-| 接口契约 | ✅ 已写并校验；尚未实现 | `openapi.yaml` QH-API-001 v0.1.0；28 operations / 60 schemas；Redocly CLI 2.99.0 验证通过且无警告 |
-| ADR / 协作 | ✅ 文档与配置 | `docs/adr/0001…0004`、`CONTRIBUTING.md`、`.github/pull_request_template.md`、`.github/workflows/ci.yml` |
+| 接口契约 | ✅ 已写并校验；尚未实现 | `openapi.yaml` QH-API-001 v0.1.0；28 operations / 61 schemas；Redocly CLI 2.99.0 验证通过且无警告 |
+| ADR / 协作 | ✅ 文档与配置 | `docs/adr/0001…0004`、`CONTRIBUTING.md`、`.github/pull_request_template.md`、`.github/workflows/ci.yml`；独立评审与处置见 `docs/reviews/2026-12-25-independent-review.md` |
 | 总结报告 | ✅ 骨架 + 第 1–2 章草稿 | `report/青河流域洪水预报系统（二期）总结报告_草稿.docx` 与同名 `.pdf`；第 3 章以后标注 `【待后续工作补充】` |
 | 应用/前端/生产 | ⛔ 未开始，不在本次虚构范围 | 报告第 7 章“未完成工作与二期后续路线” |
 
@@ -31,7 +31,7 @@
 | event3 | 率定 3 | 0.999730 | 3.012 | 0.998195 | +0.54% | 0.0 | 0.000e+00 | PASS |
 | event4 | 独立检验 | 0.999056 | 3.497 | 0.986095 | +1.63% | 6.0 | 0.000e+00 | PASS |
 
-口径提示：率高 DC 只说明引擎对四场历史资料与一期参数的复现，不等于对未知洪水的泛化保证；率定期只有 3 场、检验期 1 场，样本量小。event4 的峰现时差 6 h 也应如实呈现，不能用高 DC 掩盖。完整精度与其它误差口径见 `data/golden/baseline.json` 和原一期报告；不要将本文件的四舍五入值用于计算。
+口径提示：高 DC 只说明引擎对四场历史资料与一期参数的复现，不等于对未知洪水的泛化保证；率定期只有 3 场、检验期 1 场，样本量小。event4 的峰现时差 6 h 也应如实呈现，不能用高 DC 掩盖。完整精度与其它误差口径见 `data/golden/baseline.json` 和原一期报告；不要将本文件的四舍五入值用于计算。
 
 ## 2. 本地验证
 
@@ -70,7 +70,7 @@ qinghe-forecast/
 ├─ scripts/                build_manifest.py、freeze_baseline.py（只有明确变更基线时才运行）
 ├─ tests/                  引擎/配置/黄金/门禁/QC 测试 + 回归脚本 + 质控样本
 ├─ docs/SRS.md, domain-model.md, architecture.md, adr/, diagrams/
-├─ openapi.yaml            二期唯一 HTTP 契约（设计定稿、实现未开始）
+├─ openapi.yaml            二期唯一 HTTP 契约（设计基线、待评审；实现未开始）
 ├─ tools/                  validate_contract.py、generate_diagrams.py
 ├─ report/                 总报告草稿（docx/pdf）及报告用图
 ├─ _evidence/2026-12-25/   本次真实命令输出、外部校验结果、合同校验记录
@@ -82,7 +82,8 @@ qinghe-forecast/
 
 - **引擎不读业务权限**：数值内核只收参数对象、输入和初态；模型服务是内部依赖，不直接连接应用数据库。
 - **人能签发的只有 chief**：admin 不能越权签发；inspector 不发预报、不签发；forecaster 可发起但不签发。
-- **签发后不可变**：产品与审计只追加；更正另起产品并用 `supersedes_product_id` 链接，不覆盖历史。
+- **签发后不可变**：产品与审计只追加。首次签发 `supersedes_product_id=null`；更正由 chief 对新的成功草稿调用签发入口并显式给出链尾 `supersedes_product_id`，新预报生成新产品，原预报/产品不改。目标缺失/未签发为 404，已替代、跨流域或同预报为 409；同事务写 `PRODUCT_CORRECTION_ISSUED` 审计，并发由部分唯一索引约束。当前是契约与验收要求，尚未实现或运行验证。
+- **独立评审不是人工审批**：夜间工作包由非作者的独立 AI 评审代理做了只读检查并提出一条阻断与四项非阻断意见，已修订并在评审记录中如实标注；没有声称人工复核、正式验收或 GitHub 远端 CI。
 - **计划不是保障**：CI 文件已写但未在远端 GitHub 实跑；SQLite 约束、任务恢复、JWT、触发器、备份恢复等均是二期实现验收项，不能靠本夜文档宣称已验证。
 
 变更流程与评审记录要求见 `CONTRIBUTING.md`；二期已知差距与后续路线见报告第 7 章（待后续工作填充）及 `docs/architecture.md` 的边界说明。

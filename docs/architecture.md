@@ -35,8 +35,8 @@ flowchart LR
   MON --> APP
 ```
 
-- **两个进程，两个数据库卷。** 应用服务掌握用户、方案、预报、产品与审计事实；模型服务独立部署 8001，输入只收 `basin`、`params{model, model_version, param_set, param_set_version}`、`input{rain_mm[],evap_mm[]}`、`state0`，**绝不接收原始参数数值**，而是按名称/版本从只读 Git 配置解析；输出 job_id、状态、过程数组与错误。模型服务不直接写应用业务库，不知道用户/产品。这样可独立压测/替换模型，而签发与审计仍受应用事务保护。代价见 [ADR-0002](adr/0002-independent-model-service.md)。
-- **异步契约。** 应用创建 `forecasts` 草稿行后立即返回 202 任务编号；后台执行器领取任务、冻结/复用输入快照、调用模型服务 `POST /api/v1/models/xaj/run`，轮询 `GET /jobs/{job_id}`（最终可事件驱动，但同一状态机）。模型服务返回完整结果后，应用服务在同一事务校验长度/有限数、写 `forecast_points`/`forecast_metrics`、置 `task_status=succeeded`、写审计。异常/超时进入 `failed` 并可重试；部分数组不得提交为成功。轮询退避与超时可配置，模型调用不做无限自动重试。
+- **两个进程，两个数据库卷。** 应用服务掌握用户、方案、预报、产品与审计事实；模型服务独立部署 8001，其 `ModelRunRequest` 顶层仅 `request_id`（服务间请求号，同时作为模型侧幂等键，8–128 字符）、`basin`（当前常量 `qinghe`）、`params{model, model_version, param_set, param_set_version}` 与 `input{rain_mm[], evap_mm[], state0}`。`rain_mm`、`evap_mm` 为等长且 1–10000 项的非负有限数列；`state0` 是 `input` 内的新安江七状态对象，必填 `WU/WL/WD/S`，`QS/QI/QG` 可省略并由引擎默认置 0，显式提供时须为非负有限数。**绝不接收原始参数数值**，而是按名称/版本从只读 Git 配置解析；输入和模型引用均有 `additionalProperties:false` 白名单。模型服务输出 job_id、状态、过程数组与错误，不直接写应用业务库，不知道用户/产品。这样可独立压测/替换模型，而签发与审计仍受应用事务保护。代价见 [ADR-0001](adr/0001-modular-monolith-and-model-service.md)。
+- **异步契约。** 应用创建 `forecasts` 草稿行后立即返回 202 任务编号；后台执行器领取任务、冻结/复用输入快照、调用模型服务 `POST /api/v1/models/xaj/run`，轮询 `GET /api/v1/models/xaj/jobs/{job_id}`（完整契约见 OpenAPI；最终可事件驱动，但同一状态机）。模型服务返回完整结果后，应用服务在同一事务校验长度/有限数、写 `forecast_points`/`forecast_metrics`、置 `task_status=succeeded`、写审计。异常/超时进入 `failed` 并可重试；部分数组不得提交为成功。轮询退避与超时可配置，模型调用不做无限自动重试。
 - **端口/适配器。** `ModelEnginePort` 在服务层定义；测试可用确定性 Fake 适配器验证业务状态机，生产用 HTTP 适配器访问独立模型服务。`xaj` 引擎包目前已完成迁移，HTTP 服务、客户端与持久排队是后续里程碑，不在 12-25 声称完成。
 - **部署边界。** 最终 Compose：`app` 暴露 8000（生产前接 TLS 反向代理），`model` 仅内部网络；卷 `app_data`、`model_jobs` 持久化；参数配置只读挂载。健康检查分别报告进程与依赖，不用模型健康充当整站健康。Docker 当前开发机未装，最终容器验收待执行。
 
@@ -53,7 +53,11 @@ flowchart LR
 
 ### 4.2 复核与签发（UC5）
 
-值班长 GET 草稿详情/预览（未签发产品 GET 返回 409）；退回写 `returned` 与意见/审计，草稿不可再签发。签发接口在应用层校验 `chief` → 服务事务重读任务必须 `succeeded`、未签发、无 P1 未澄清阻断 → 生成冻结 `content_json`/`content_sha256`（包含签发人、签发时间、意见、方案/参数/模型版本、快照指纹、过程线与指标）→ 插入唯一 `products` → 将预报标 `issued` → 追加 `PRODUCT_ISSUED` 审计 → 提交后返回产品。任何环节失败全回滚；重复同幂等键只回原产品，不产生第二份。产品查询/导出只读同一冻结 JSON，更正另立 `supersedes_product_id` 新记录。
+值班长 GET 草稿详情/预览（未签发产品 GET 返回 409）；退回写 `returned` 与意见/审计，草稿不可再签发。`POST /forecasts/{forecast_id}/issue` 的 `IssueProductRequest` 必填 `opinion`（2–2000 字符），可选 `supersedes_product_id`（非空字符串，首次签发省略）；退回仍用只含 `opinion` 的 `ReviewRequest`，不能携带更正引用。
+
+普通签发：应用层校验 `chief` → 服务事务重读任务必须 `succeeded`、`publish_status=draft`、未签发且无 P1 未澄清阻断 → 生成冻结 `content_json`/`content_sha256`（包含签发人、签发时间、意见、`supersedes_product_id`、方案/参数/模型版本、快照指纹、过程线与指标）→ 插入唯一 `products`（普通件引用为 null）→ 将预报标 `issued` → 追加 `PRODUCT_ISSUED` 审计 → 提交后返回产品。
+
+更正签发：值班长通过新预报（新建或重跑产生的另一条 `succeeded` 草稿）调用同一入口并填写 `supersedes_product_id`。事务内重新读取目标，要求它存在且已签发（否则 404 `RESOURCE_NOT_FOUND`）、同流域且不是本预报的产品（否则 409 `CORRECTION_TARGET_INVALID`）、尚未被任何产品指向（否则 409 `PRODUCT_ALREADY_SUPERSEDED`）。插入新产品时把该引用写入顶层和 `content` 并纳入哈希，记录 `PRODUCT_CORRECTION_ISSUED`（实体为新 `product_id`，详情含被更正产品与原预报）；新预报标 `issued`，原预报/产品不更新。`products.supersedes_product_id` 的部分唯一索引 `WHERE supersedes_product_id IS NOT NULL` 保证每个目标至多一个直接后继，两个并发更正只有一个提交成功，另一个约束冲突映射为 `PRODUCT_ALREADY_SUPERSEDED`；要继续更正必须指向当前链尾。任何环节失败全回滚，原产品字节与哈希不变。相同幂等键同载荷只回首次产品（即使其目标后来被继续更正），不产生第二份；已签发预报换幂等键仍为 409 `PRODUCT_ALREADY_EXISTS`。产品查询/导出只读冻结 JSON，不原地写“已更正”标记。
 
 ### 4.3 资料质控和告警（UC4）
 
@@ -68,9 +72,9 @@ CSV 适配器按字节校验 UTF-8/表头/行数并保存来源与 SHA-256；QC 
 | 选择 | 理由 | 代价与控制 |
 |---|---|---|
 | Python 3.12、FastAPI、Pydantic v2 | 与一期 numpy 引擎同语言；类型契约与自动 OpenAPI；异步 I/O | 需显式一致错误处理器覆盖 422/500；运行依赖锁版本由 requirements 记录 |
-| SQLite（WAL、foreign_keys=ON） | 单机零运维、事务满足审计/唯一约束；测试便捷 | 单写者、备份/并行限制；见 [ADR-0001](adr/0001-sqlite.md)，规模不匹配时再迁移 |
+| SQLite（WAL、foreign_keys=ON） | 单机零运维、事务满足审计/唯一约束；测试便捷 | 单写者、备份/并行限制；见 [ADR-0002](adr/0002-sqlite-wal-and-transactional-audit.md)，规模不匹配时再迁移 |
 | 原生 HTML/CSS/JS + 本地 ECharts | 无前端构建链、教学可读、水文图现成 | 手写状态与可访问性成本高；模块化、契约测试、固定依赖版本 |
-| Git 管理参数集 YAML | 科学参数可评审、diff、哈希可重现；避免 UI 改参数 | 发布需显式登记版本；运行不热改 YAML；见 [ADR-0003](adr/0003-parameters-in-git.md) |
+| Git 管理参数集 YAML | 科学参数可评审、diff、哈希可重现；避免 UI 改参数 | 发布需显式登记版本；运行不热改 YAML；见 [ADR-0004](adr/0004-frozen-parameters-golden-data-and-replay.md) |
 | 独立模型服务 + 异步作业 | 数值与业务解耦、可单独测试/扩容 | 两进程一致性与重试复杂度；幂等、状态对账、集成测试 |
 | numpy 纯计算内核 | 一期 57 项测试/率定成果可追溯，低依赖 | 现有马斯京根分段续算限制需在滚动预报验收中处理，不假定无缝 |
 | Docker Compose、GitHub Actions | 本地一键复现与每次提交自动门禁 | 当前无 Docker/远端 CI 运行证据；只报告实际验证，不虚构流水线通过 |
@@ -80,10 +84,10 @@ CSV 适配器按字节校验 UTF-8/表头/行数并保存来源与 SHA-256；QC 
 ## 6. 安全、可靠性与可观测设计
 
 - **身份权限。** 登录口令以随机盐 PBKDF2/bcrypt 等慢哈希保存；短期会话令牌/HttpOnly Cookie 可撤销；高风险写接口要求幂等键与同源保护；Pydantic 白名单拒绝额外字段。角色矩阵以 SRS §2/AC2/AC5 的可测试 403 为准。模型服务只收内部服务令牌；日志屏蔽口令/token/堆栈敏感片段。
-- **事务与一致性。** 应用服务的状态迁移、结果落库、幂等记录、审计共用 UnitOfWork。SQLite `BEGIN IMMEDIATE` 或等效写串行保护激活/签发临界区；部分唯一索引、产品 `forecast_id UNIQUE`、条件更新受影响行数校验防止竞态双写。允许重新轮询/重试的调用必须幂等。
+- **事务与一致性。** 应用服务的状态迁移、结果落库、幂等记录、审计共用 UnitOfWork。SQLite `BEGIN IMMEDIATE` 或等效写串行保护激活/签发临界区；方案单活动部分唯一索引、产品 `forecast_id UNIQUE`、更正后继部分唯一索引 `UNIQUE(supersedes_product_id) WHERE supersedes_product_id IS NOT NULL`、条件更新受影响行数校验共同防止竞态双写。幂等命中先于重新评估新的状态变更；首次提交的整个响应（含产品 ID、引用和哈希）原样重放，但若首次事务回滚则不留下幂等成功记录。允许重新轮询/重试的调用必须幂等。
 - **备份恢复。** 定期 SQLite 在线备份（backup API/安全快照）到独立卷，保留版本与校验和；恢复演练覆盖“签发行在/审计在/未签发无产品伪造”。备份文件不当明文秘密库分发。最终实现与演练结果另存证据。
 - **监控巡检。** `/health` 显示应用存活性与 DB/模型/配置依赖；每日指标从业务事实按 Asia/Shanghai 日历聚合：资料到达率、缺测数、预报总数/成功率、平均耗时、滚动 DC；只读仪表盘/接口供巡检员。结构化日志带 request_id/forecast_id/product_id，错误用统一代码。
-- **测试策略。** 单元：参数/哈希/状态机/权限/签发事务/DC 边界；契约：OpenAPI 校验、错误格式、角色 403、409 场景；集成：四场黄金回归、异步成功与失败、幂等重发、恢复后查询、质控样本/告警留痕；前端 E2E 与部署冒烟在后续里程碑。当前已验证范围见 `_evidence/2026-12-25/` 与根 README，不把后续项目标为通过。
+- **测试策略。** 单元：参数/哈希/状态机/权限/签发事务/DC 边界；契约：OpenAPI 校验、错误格式、角色 403、409 场景；集成：四场黄金回归、异步成功与失败、幂等重发、恢复后查询、质控样本/告警留痕；前端 E2E 与部署冒烟在后续里程碑。**更正验收用例（待实现时执行）**：首次签发引用省略/为 null 且只写 `PRODUCT_ISSUED`；新预报更正后新产品指向链尾、`content.supersedes_product_id` 与哈希一致、动作为 `PRODUCT_CORRECTION_ISSUED`，原产品逐字节与 SHA-256 不变；目标 unknown/unissued→404，跨流域/同预报→409 `CORRECTION_TARGET_INVALID`，再次指向已替代件→409 `PRODUCT_ALREADY_SUPERSEDED`；两个不同预报并发更正同一目标仅一个提交成功且只留对应审计；同键同载荷（含更正）返回原产品且不重复写审计，同键异载荷→409；最终应从原产品沿 `supersedes_product_id` 查出唯一线性链并定位到每个新预报。当前已验证范围见 `_evidence/2026-12-25/` 与根 README，不把后续项目标为通过。
 
 ## 7. 代码与部署演进的目录映射
 

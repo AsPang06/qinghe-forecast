@@ -3,4 +3,7 @@
 pandas>=2.2,<4
 # 仅在重新生成设计图时使用 tools/generate_diagrams.py。
 Pillow>=10,<13
-
+# 仅在重新生成总报告或检查 PDF 目录/文本时使用 tools/build_report.py、check_report.py。
+# 生成 .docx 的两个库在本次系统 Python 环境中已有；PDF 转换由会话的文档转换工具完成，不在 pip 依赖内。
+python-docx>=1.1,<2
+pypdf>=5,<7

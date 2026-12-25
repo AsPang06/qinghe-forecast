@@ -618,7 +618,7 @@ def chapter1(doc):
     make_table(doc, ["工作项", "实际完成", "核验入口"], [
         ["A1 数值内核固化", "一期源码原样复制并记录摘要；参数显式版本化；四场黄金资料与基线冻结；回归门禁 4/4 通过", "src/xaj、src/qinghe、configs/params、data/golden、tests/regression.py"],
         ["A2 需求与架构设计", "SRS、领域模型、五层架构及业务流程说明；三张 PNG 设计图目检通过", "docs/SRS.md、domain-model.md、architecture.md、docs/diagrams/"],
-        ["A3 接口契约", "OpenAPI 3.1：28 operations、60 schemas；角色矩阵、状态与错误码、幂等及模型隔离约束；Redocly 外部校验通过", "openapi.yaml、tools/validate_contract.py、_evidence/2026-12-25/"],
+        ["A3 接口契约", "OpenAPI 3.1：28 operations、61 schemas；角色矩阵、状态与错误码、幂等及模型隔离约束；Redocly 外部校验通过", "openapi.yaml、tools/validate_contract.py、_evidence/2026-12-25/"],
         ["A4 决策与协作", "4 篇 ADR；README、贡献指南、PR 模板、CI 工作流文件", "docs/adr/、README.md、CONTRIBUTING.md、.github/"],
         ["A5 总结报告", "封面、编制说明、目录、总报告骨架到章；第 1–2 章写完并渲染检查", "report/…_草稿.docx / .pdf、tools/build_report.py"],
         ["B1 环境检查", "核对系统 Python、内置运行时的依赖；因环境拆分执行交叉取证", "requirements*.txt、_evidence/2026-12-25/README.md"],

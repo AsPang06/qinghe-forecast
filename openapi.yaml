@@ -718,7 +718,10 @@ paths:
       operationId: issueProduct
       tags: [预报]
       summary: 复核通过并签发正式产品（仅值班长）
-      description: 仅 chief。任务须 succeeded 且 publish_status=draft；填写的意见、签发人、签发时间与冻结内容一起写入产品。单个事务内创建不可变产品、更新预报为 issued、写 PRODUCT_ISSUED 审计；任一约束失败全部回滚。相同幂等键同载荷返回首次产品；已签发后不同幂等键返回 409 PRODUCT_ALREADY_EXISTS，不产生第二份。
+      description: |-
+        仅 chief。任务须 succeeded 且 publish_status=draft；填写的意见、签发人、签发时间与冻结内容一起写入产品。首次签发省略 supersedes_product_id，写 PRODUCT_ISSUED 审计。更正时由值班长对一个成功且未签发的**新预报**调用本入口，提交被更正产品的 ID（另建更正预报/重跑不自动继承链接）；不改原预报或原产品，而是生成新产品并写 PRODUCT_CORRECTION_ISSUED 审计，形成 P1→P2→P3 的线性链。
+        更正目标须存在且已签发、与本预报同流域、不是本预报的产品，并且是链尾（尚未被任何产品指向）。目标不存在/未签发返回 404 RESOURCE_NOT_FOUND；已更正或并发竞争中被替代返回 409 PRODUCT_ALREADY_SUPERSEDED；同流域/非本预报校验失败返回 409 CORRECTION_TARGET_INVALID。supersedes_product_id 同时进入冻结 content 与 content_sha256；后续更正必须指向新的链尾。
+        单个事务内校验目标与状态、创建不可变产品、更新新预报为 issued、写审计；任一约束失败全部回滚，原产品字节与哈希不变。相同幂等键同载荷返回首次产品（即使目标后来已被继续更正）；已签发后不同幂等键返回 409 PRODUCT_ALREADY_EXISTS，不产生第二份。数据库部分唯一索引是防两个并发请求更正同一目标的最后防线。
       x-required-roles: [chief]
       parameters:
         - $ref: '#/components/parameters/ForecastId'
@@ -728,12 +731,17 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReviewRequest'
+              $ref: '#/components/schemas/IssueProductRequest'
             examples:
               approve:
                 summary: 值班长复核意见
                 value:
                   opinion: 同意签发。过程线拟合良好，峰现时间与洪峰误差满足要求。
+              correction:
+                summary: 新预报更正已有正式产品
+                value:
+                  opinion: 新预报更正原产品对洪峰现时的判断；原产品保留只读。
+                  supersedes_product_id: prd_01JXAJ0001
       responses:
         '201':
           description: 正式产品已签发并只读冻结；若为同幂等键重放，返回首次产品内容与首次审计，不新增产品。
@@ -749,7 +757,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: 预报未成功、已退回、已签发或幂等键冲突。
+          description: 预报未成功、已退回、已签发，更正目标已替代/范围不符，或幂等键冲突。
           content:
             application/json:
               schema:
@@ -772,6 +780,24 @@ paths:
                       request_id: req_issue_dup_01
                       details:
                         product_id: prd_01JXAJ0001
+                alreadySuperseded:
+                  value:
+                    error:
+                      code: PRODUCT_ALREADY_SUPERSEDED
+                      message: 更正目标已被替代，请指向更正链末端产品
+                      request_id: req_issue_corr_02
+                      details:
+                        supersedes_product_id: prd_01JXAJ0001
+                        current_product_id: prd_01JXAJ0002
+                correctionTargetInvalid:
+                  value:
+                    error:
+                      code: CORRECTION_TARGET_INVALID
+                      message: 更正目标必须同流域、非本预报且已签发
+                      request_id: req_issue_corr_03
+                      details:
+                        supersedes_product_id: prd_OTHER_BASIN
+                        reason: basin_mismatch
                 idempotencyReuse:
                   value:
                     error:
@@ -1970,7 +1996,22 @@ components:
           type: string
           minLength: 2
           maxLength: 2000
-          description: 值班长复核意见；与签发/退回一并留档。
+          description: 值班长退回意见；随退回留档。
+    IssueProductRequest:
+      type: object
+      additionalProperties: false
+      required: [opinion]
+      properties:
+        opinion:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          description: 值班长签发或更正意见，与冻结产品一并留档。
+        supersedes_product_id:
+          type: string
+          minLength: 1
+          description: 仅更正时提供，值为同一流域内尚未被替代的已签发产品 ID；首次签发省略此字段。新预报和原产品必须是不同对象，提交后不可修改；该 ID 同时纳入冻结 content 与 content_sha256。
+      description: 签发请求。首次签发只提交 opinion；更正提交 opinion 与被更正链尾产品 ID。ReviewRequest 仅用于退回，不能携带更正引用。
     ReviewResult:
       type: object
       additionalProperties: false
@@ -1990,7 +2031,7 @@ components:
     ProductContent:
       type: object
       additionalProperties: false
-      required: [basin_id, scheme_id, scheme_revision, forecast_kind, versions, snapshot, points, metrics, issued_by, issued_at, opinion]
+      required: [basin_id, scheme_id, scheme_revision, forecast_kind, versions, snapshot, points, metrics, issued_by, issued_at, opinion, supersedes_product_id]
       properties:
         basin_id: {type: string}
         scheme_id: {type: string}
@@ -2020,11 +2061,16 @@ components:
           format: date-time
         opinion:
           type: string
+        supersedes_product_id:
+          type:
+            - string
+            - 'null'
+          description: 首次签发为 null；更正时为被替代的原产品 ID，且纳入内容哈希。
       description: 冻结内容；content_sha256 以其规范化 JSON（UTF-8、键排序、无多余空白、数值短小写往返）计算。
     Product:
       type: object
       additionalProperties: false
-      required: [product_id, forecast_id, issued_by, issued_at, opinion, content_sha256, content, immutable]
+      required: [product_id, forecast_id, issued_by, issued_at, opinion, content_sha256, supersedes_product_id, content, immutable]
       properties:
         product_id: {type: string}
         forecast_id: {type: string}
@@ -2046,7 +2092,7 @@ components:
         immutable:
           type: boolean
           const: true
-      description: 正式产品只读冻结；签发后不可修改/删除。产品签发审计号见审计 API 的 PRODUCT_ISSUED 记录。
+      description: 正式产品只读冻结；签发后不可修改/删除。普通签发写 PRODUCT_ISSUED，更正签发写 PRODUCT_CORRECTION_ISSUED；更正只新增链尾产品，原产品继续可读且不变。
     QcAlertStatus:
       type: string
       enum: [open, acknowledged, closed]
@@ -2108,7 +2154,7 @@ components:
           description: 可选的确认备注。
     AuditAction:
       type: string
-      enum: [SCHEME_ACTIVATED, SCHEME_DEACTIVATED, SCHEME_ROLLED_BACK, FORECAST_REQUESTED, FORECAST_SUCCEEDED, FORECAST_FAILED, FORECAST_REPLAYED, FORECAST_RETURNED, PRODUCT_ISSUED, QC_ALERT_ACKNOWLEDGED]
+      enum: [SCHEME_ACTIVATED, SCHEME_DEACTIVATED, SCHEME_ROLLED_BACK, FORECAST_REQUESTED, FORECAST_SUCCEEDED, FORECAST_FAILED, FORECAST_REPLAYED, FORECAST_RETURNED, PRODUCT_ISSUED, PRODUCT_CORRECTION_ISSUED, QC_ALERT_ACKNOWLEDGED]
     AuditLog:
       type: object
       additionalProperties: false

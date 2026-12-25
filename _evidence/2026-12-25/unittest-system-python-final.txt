@@ -1,42 +1,24 @@
-python : test_four_event_forward_interfaces (test_engine.EngineContractTests.test_four_event_forward_interfaces) ... ok
-所在位置 行:4 字符: 1
-+ python -m unittest discover -s tests -p 'test_*.py' -v *> "$ev\unitte ...
-+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (test_four_event...erfaces) ... ok:String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 
+test_four_event_forward_interfaces (test_engine.EngineContractTests.test_four_event_forward_interfaces) ... ok
 test_grade_thresholds_are_frozen (test_engine.EngineContractTests.test_grade_thresholds_are_frozen) ... ok
-test_package_import_does_not_require_pandas (test_engine.EngineContractTests.test_package_import_does_not_require_panda
-s) ... ok
+test_package_import_does_not_require_pandas (test_engine.EngineContractTests.test_package_import_does_not_require_pandas) ... ok
 test_parameter_order_and_roundtrip (test_engine.EngineContractTests.test_parameter_order_and_roundtrip) ... ok
 test_all_four_events_match_index (test_golden.GoldenDatasetTests.test_all_four_events_match_index) ... ok
-test_frozen_baseline_binds_engine_and_parameter_set (test_golden.GoldenDatasetTests.test_frozen_baseline_binds_engine_a
-nd_parameter_set) ... ok
-test_manifest_hashes_match_repository_bytes (test_golden.GoldenDatasetTests.test_manifest_hashes_match_repository_bytes
-) ... ok
-test_parameter_loader_rejects_unknown_key (test_golden.GoldenDatasetTests.test_parameter_loader_rejects_unknown_key) ..
-. ok
-test_parameter_sets_are_valid_and_distinct (test_golden.GoldenDatasetTests.test_parameter_sets_are_valid_and_distinct) 
-... ok
-test_drop_exactly_one_hundredth_passes (test_regression_gate.RegressionGateTests.test_drop_exactly_one_hundredth_passes
-) ... ok
-test_drop_greater_than_one_hundredth_fails (test_regression_gate.RegressionGateTests.test_drop_greater_than_one_hundred
-th_fails) ... ok
+test_frozen_baseline_binds_engine_and_parameter_set (test_golden.GoldenDatasetTests.test_frozen_baseline_binds_engine_and_parameter_set) ... ok
+test_manifest_hashes_match_repository_bytes (test_golden.GoldenDatasetTests.test_manifest_hashes_match_repository_bytes) ... ok
+test_parameter_loader_rejects_unknown_key (test_golden.GoldenDatasetTests.test_parameter_loader_rejects_unknown_key) ... ok
+test_parameter_sets_are_valid_and_distinct (test_golden.GoldenDatasetTests.test_parameter_sets_are_valid_and_distinct) ... ok
+test_drop_exactly_one_hundredth_passes (test_regression_gate.RegressionGateTests.test_drop_exactly_one_hundredth_passes) ... ok
+test_drop_greater_than_one_hundredth_fails (test_regression_gate.RegressionGateTests.test_drop_greater_than_one_hundredth_fails) ... ok
 test_improvement_always_passes (test_regression_gate.RegressionGateTests.test_improvement_always_passes) ... ok
 test_real_four_event_regression (test_regression_gate.RegressionGateTests.test_real_four_event_regression) ... ok
-test_disordered_time (test_validator.ValidatorTests.test_disordered_time) ... skipped "pandas unavailable: No module na
-med 'pandas'"
-test_missing_empty_and_sentinel (test_validator.ValidatorTests.test_missing_empty_and_sentinel) ... skipped "pandas una
-vailable: No module named 'pandas'"
-test_negative_rainfall (test_validator.ValidatorTests.test_negative_rainfall) ... skipped "pandas unavailable: No modul
-e named 'pandas'"
-test_normal_sample_passes (test_validator.ValidatorTests.test_normal_sample_passes) ... skipped "pandas unavailable: No
- module named 'pandas'"
-test_strict_mode_raises (test_validator.ValidatorTests.test_strict_mode_raises) ... skipped "pandas unavailable: No mod
-ule named 'pandas'"
+test_disordered_time (test_validator.ValidatorTests.test_disordered_time) ... skipped "pandas unavailable: No module named 'pandas'"
+test_missing_empty_and_sentinel (test_validator.ValidatorTests.test_missing_empty_and_sentinel) ... skipped "pandas unavailable: No module named 'pandas'"
+test_negative_rainfall (test_validator.ValidatorTests.test_negative_rainfall) ... skipped "pandas unavailable: No module named 'pandas'"
+test_normal_sample_passes (test_validator.ValidatorTests.test_normal_sample_passes) ... skipped "pandas unavailable: No module named 'pandas'"
+test_strict_mode_raises (test_validator.ValidatorTests.test_strict_mode_raises) ... skipped "pandas unavailable: No module named 'pandas'"
 
 ----------------------------------------------------------------------
-Ran 18 tests in 0.653s
+Ran 18 tests in 0.764s
 
 OK (skipped=5)
 exit_code=0

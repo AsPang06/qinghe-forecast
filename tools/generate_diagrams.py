@@ -276,9 +276,9 @@ def draw_business_flow():
     d.rounded_rectangle((band[0] + 30, band[1] + 24, band[0] + 38, band[1] + 66), radius=4, fill="#F6C453")
     d.text((band[0] + 58, band[1] + 20), "贯穿全流程的审计与不可变事实", font=F(35, True), fill="#F6C453")
     audit_lines = [
-        "同事务写 audit_logs：FORECAST_REQUESTED / SUCCEEDED / FAILED · FORECAST_RETURNED · PRODUCT_ISSUED；状态变更没有“无痕路径”。",
+        "同事务写 audit_logs：FORECAST_REQUESTED / SUCCEEDED / FAILED · FORECAST_RETURNED · PRODUCT_ISSUED / PRODUCT_CORRECTION_ISSUED；无“无痕路径”。",
         "不可变：原始观测不改写 · input_snapshot 冻结 · 方案定义只读 · 正式产品冻结（content_json + SHA-256）；回放和更正都新建记录。",
-        "溯源链：正式产品 → 唯一预报 → 方案修订 / 参数版本 / 模型版本 / 输入快照；同一幂等键重发不产生第二份事实。",
+        "溯源链：正式产品 → 唯一预报 → 方案修订 / 参数版本 / 模型版本 / 输入快照；更正以 supersedes_product_id 指向链尾，原产品不变。",
     ]
     yy = band[1] + 80
     for ln in audit_lines:

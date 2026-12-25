@@ -18,7 +18,7 @@
 
 ## 验证
 
-- 轻量检查：`tools/validate_contract.py` 检查 28 个 operation、10 个应用业务写入、60 个 schema、220 处引用、operationId 唯一、路径参数、Idempotency-Key、角色矩阵及模型请求防参数透传。
+- 轻量检查：`tools/validate_contract.py` 检查 28 个 operation、10 个应用业务写入、61 个 schema、220 处引用、operationId 唯一、路径参数、Idempotency-Key、角色矩阵及模型请求防参数透传。
 - 外部检查：Redocly CLI 2.99.0 `lint openapi.yaml --extends=minimal` 验证通过，包含示例 schema 一致性；这不是业务实现测试，也不能替代后续端到端测试。
 - CI 与 PR 模板要求契约变更时重跑，未跑不等于通过。
 
@@ -26,4 +26,3 @@
 
 - 正面：接口讨论有可执行文件；测试可从契约生成/对照；安全边界明文化。
 - 代价：OpenAPI 手工维护需防漂移；实现期要增加路由/schema/权限/示例一致性测试，不能只依赖文档校验。
-

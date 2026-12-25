@@ -62,8 +62,8 @@
 | `forecasts` | `scheme_id`, `scheme_revision`, `snapshot_id`, `forecast_kind`, `priority`, `task_status`, `publish_status`, `replay_of_forecast_id?`, `idempotency_key?`, `requested_by`, `created_at`, `started_at?`, `finished_at?`, `attempt_count`, `worker_ref?`, `error_code?`, `error_message?`, `state_end_json?`, `duration_ms?` | `forecast_kind ∈ {historical_replay, operational}`；`priority ∈ {normal, urgent}`；`task_status ∈ {queued, running, succeeded, failed}`；`publish_status ∈ {draft, returned, issued}`；`replay_of_forecast_id` 自关联；`(requested_by,idempotency_key)` 唯一（键存在时）；错误文本脱敏且不含栈/令牌；执行器只可条件更新合法迁移的状态 |
 | `forecast_points` | `forecast_id`, `period_index`, `timestamp`, `rain_mm`, `evap_mm`, `sim_q_m3s`, `observed_q_m3s?`, `q_in_m3s`, `qs_m3s`, `qi_m3s`, `qg_m3s`, `r_mm`, `e_mm`, `w_mm`, `s_mm` | 主键 `(forecast_id, period_index)`；`period_index` 0 起始且连续；仅成功任务可有完整点集；模拟值有限非负；无实测则 `observed_q_m3s=NULL`，不填 0、不伪造 NA 数 |
 | `forecast_metrics` | `forecast_id`, `dc?`, `rmse?`, `kge?`, `peak_obs_m3s?`, `peak_sim_m3s?`, `peak_err_pct?`, `peak_time_err_h?`, `runoff_depth_obs_mm?`, `runoff_depth_sim_mm?`, `runoff_depth_err_pct?`, `na_reason?` | 主键/外键 `forecast_id`；历史回放按一期 `metrics.py` 定义算；未来/缺测不具备误差条件时指标为 `NULL`，API 为 `null` 且 `na_reason` 非空；派生值不改写原始过程 |
-| `products` | `forecast_id`, `content_json`, `content_sha256`, `issued_by`, `issued_at`, `opinion`, `supersedes_product_id?` | `forecast_id` 唯一且非空；`issued_by` 必须是 active `chief`；`opinion` 签发意见非空；`content_json` 冻结标题、流域、签发信息、方案/参数/模型版本、快照指纹、过程与指标；除通过新行 `supersedes_product_id` 建立更正链外无 UPDATE/DELETE；更正不覆盖旧产品 |
-| `audit_logs` | `occurred_at`, `actor_user_id?`, `actor_label`, `actor_role`, `action`, `entity_type`, `entity_id`, `from_state?`, `to_state?`, `reason?`, `details_json?`, `request_id`, `prev_hash?`, `entry_hash?` | `actor_user_id` 可空仅用于 `system`/调度；`action` 例：`SCHEME_ACTIVATED`, `SCHEME_DEACTIVATED`, `SCHEME_ROLLED_BACK`, `FORECAST_REQUESTED`, `FORECAST_SUCCEEDED`, `FORECAST_FAILED`, `FORECAST_REPLAYED`, `FORECAST_RETURNED`, `PRODUCT_ISSUED`, `QC_ALERT_ACKNOWLEDGED`；追加写，无业务更新/删除接口；与触发它的状态迁移同事务；多态 `entity_type/entity_id` 不设破坏历史的级联外键 |
+| `products` | `forecast_id`, `content_json`, `content_sha256`, `issued_by`, `issued_at`, `opinion`, `supersedes_product_id?` | `forecast_id` 唯一且非空；签发人为 active `chief`；`opinion` 非空（2–2000 字符）；`content_json` 冻结标题、流域、签发信息、`supersedes_product_id`、方案/参数/模型版本、快照指纹、过程与指标，`content_sha256` 覆盖整个 `content_json`；`supersedes_product_id` 为可空自引用，非空时目标须已签发、同流域、属于不同预报且尚未被替代；部分唯一索引使每个被更正产品至多有一个直接后继（只允许新行指向链尾）；无 UPDATE/DELETE 或“已更正”覆写，旧产品字节和哈希不变 |
+| `audit_logs` | `occurred_at`, `actor_user_id?`, `actor_label`, `actor_role`, `action`, `entity_type`, `entity_id`, `from_state?`, `to_state?`, `reason?`, `details_json?`, `request_id`, `prev_hash?`, `entry_hash?` | `actor_user_id` 可空仅用于 `system`/调度；`action` 例：`SCHEME_ACTIVATED`, `SCHEME_DEACTIVATED`, `SCHEME_ROLLED_BACK`, `FORECAST_REQUESTED`, `FORECAST_SUCCEEDED`, `FORECAST_FAILED`, `FORECAST_REPLAYED`, `FORECAST_RETURNED`, `PRODUCT_ISSUED`, `PRODUCT_CORRECTION_ISSUED`, `QC_ALERT_ACKNOWLEDGED`；更正审计的实体是新 `product_id`，`details_json` 记 `supersedes_product_id` 与原预报 ID；追加写，无业务更新/删除接口；与触发它的状态迁移同事务；多态 `entity_type/entity_id` 不设破坏历史的级联外键 |
 
 **支撑技术表（不计入核心领域，但实现需要）**：`idempotency_records(key,user_id,route,request_hash,response_status,response_body_json,created_at)` 保存幂等重放结果；`alert_deliveries(alert_id,channel,attempted_at,delivered_at,status)` 记录通知重试；`sessions` 或等价令牌撤销表满足 NFR-04。它们不得成为绕过领域约束的后门。
 
@@ -73,7 +73,7 @@
 - `param_sets 1─N schemes`、`model_versions 1─N schemes`：一个方案引用恰好一个参数集版本和一个模型版本；同一版本可供多个方案复用。
 - `schemes 1─N forecasts`、`input_snapshots 1─N forecasts`：预报每次只引用一个方案配置与一个输入快照；方案后续停用不改写历史预报的版本含义；重放也产生新的预报行，并 `replay_of_forecast_id` 指向原预报。
 - `forecasts 1─N forecast_points`、`forecasts 1─0..1 forecast_metrics`、`forecasts 1─0..1 products`：只有成功的预报可有完整点集/指标；只有签发后才有产品，未签发查询返回 409/404 或前端隐藏入口。
-- `products O─N users(issued_by)`；一个产品可 `supersedes_product_id` 指向同一被更正产品的上一版本，形成线性更正链。
+- `products O─N users(issued_by)`；一个新产品至多通过 `supersedes_product_id` 指向一个既有正式产品，一个被更正产品至多有一个直接后继，沿引用形成 `P1→P2→P3` 的线性更正链；首次签发与更正均保留各自行。
 - `audit_logs` 多态引用任意实体，不因业务删除而消失（事实上已签发产品/黄金观测/审计不删除）。
 
 ## 4. 核心业务不变式
@@ -81,7 +81,7 @@
 1. **I1 唯一溯源链。** 每个已签发产品 → 唯一预报 → 提交时唯一方案定义与其唯一 `param_set(name,version)`、`model_version(name,version)` → 唯一输入快照；签发内容保存这些标识与快照/内容哈希。任一环节不能指向“当前活动方案”之类的可变别名。
 2. **I2 快照与版本冻结。** 输入快照、冻结参数集、注册模型版本、方案定义与签发产品均不可原地修改；新需求产生新版本/新快照/新预报/新更正产品。回放必须用显式快照，不偷换当前活动方案。
 3. **I3 单活动方案。** 每个流域至多一个活动方案；激活、停用、回滚由同一事务更新状态+递增修订号+写审计，失败整体回滚。切换旧活动为 `inactive` 不删除。
-4. **I4 签发门槛。** 仅认证的值班长可签发；任务必须 `succeeded`、草稿未签发且输入/结果完整；草稿、失败、已退回或已签发对象不得产生第二份产品。预报员/巡检员尝试返回 403；不满足状态返回 409；重复同幂等请求返回原产品。
+4. **I4 签发门槛。** 仅认证的值班长可签发；任务必须 `succeeded`、草稿未签发且输入/结果完整；草稿、失败、已退回或已签发对象不得产生第二份产品。预报员/巡检员尝试返回 403；不满足状态返回 409；重复同幂等请求返回原产品。**更正**须由另一条 `succeeded` 草稿携带 `supersedes_product_id`，目标须存在且已签发、同流域、不是本预报且为链尾；不合法目标不产生任何产品、状态迁移或审计。只新增新产品与新预报的 `issued` 迁移，不能修改旧预报/产品。
 5. **I5 审计同源。** 关键动作与审计同事务追加；业务表未提交则无审计，审计失败则动作回滚。无修改/删除审计的应用路径；可选哈希链用于发现外部直改。
 6. **I6 原始观测不可污染。** 原始值/解析前字节可追溯；质控只标记与告警，不清洗原表；异常批次隔离且不得作为正式预报来源。以后若修订资料须新批次和新快照并留理由。
 7. **I7 可复现。** 相同规范输入数组、状态初值、冻结参数、模型版本的确定性计算得到相同结果；黄金回归以全精度冻结 DC 为参照，下降严格大于 0.01 即失败。
@@ -101,14 +101,16 @@ stateDiagram-v2
   issued --> [*]
 ```
 
-说明：`task_status` 与 `publish_status` 分列：任务成功时 `publish_status=draft`；`returned/issued` 属于签发生命周期，不反写任务执行状态。签发只进不出；更正建新预报（可引用原预报/原产品关系）。方案状态：`draft`（登记未启用）→`active`；`active`→`inactive`（停用/被切换）；`inactive`→`active`（回滚或重新启用，`first_activated_at` 非空时审计动作记回滚）。`draft` 方案定义不可编辑；需要改配置则新建方案。
+说明：`task_status` 与 `publish_status` 分列：任务成功时 `publish_status=draft`；`returned/issued` 属于签发生命周期，不反写任务执行状态。签发只进不出；更正必须由值班长对一条**新的**成功草稿调用签发入口并显式提交被更正产品 ID，自动生成或重放预报都不会沿用旧链接。提交后仅新预报的 `publish_status` 由 `draft→issued`，新产品 `supersedes_product_id` 指向旧链尾，并写 `PRODUCT_CORRECTION_ISSUED`；旧预报仍 `issued`、旧产品仍可读取且字节与哈希不变。之后更正须指向刚生成的新产品，不能分叉。方案状态：`draft`（登记未启用）→`active`；`active`→`inactive`（停用/被切换）；`inactive`→`active`（回滚或重新启用，`first_activated_at` 非空时审计动作记回滚）。`draft` 方案定义不可编辑；需要改配置则新建方案。
 
 ## 6. 关键不变量落到数据库/服务
 
-- 主键/唯一约束、`CHECK`、外键开启并配合服务层明确错误码；部分唯一索引保证单活动方案；`products.forecast_id UNIQUE` 防双签发。
+- 主键/唯一约束、`CHECK`、外键开启并配合服务层明确错误码；部分唯一索引保证单活动方案；`products.forecast_id UNIQUE` 防双签发。`products(supersedes_product_id)` 自引用外键配合 `UNIQUE(supersedes_product_id) WHERE supersedes_product_id IS NOT NULL` 防止一个目标被并发地直接更正两次；服务层先校验目标为同流域且属于不同预报的已签发链尾，再将约束冲突映射为稳定错误码。唯一索引只防重复直接后继，服务层禁止新建自环/历史指向；因目标须已存在且每行只插入不改写，引用方向始终指向更早签发的产品。
 - 启动迁移只建结构/登记静态版本，不自动改动黄金文件；状态迁移用条件 `UPDATE ... WHERE status=:expected`（乐观并发），受影响行数必须为 1。
 - 审计由领域命令在同一事务写；API 不暴露通用 SQL/审计写接口。若管理员直改数据库，哈希链/外部备份可发现，但本期不宣称能阻止数据库超级用户。
-- 查询未签发产品返回 409 `PRODUCT_NOT_ISSUED`；未知 ID 返回 404 `NOT_FOUND`。HTTP 码的完整约定见 [OpenAPI](../openapi.yaml)。
+- 查询未签发产品返回 409 `PRODUCT_NOT_ISSUED`；未知 ID 返回 404 `RESOURCE_NOT_FOUND`。签发时更正目标不存在或未签发返回 404 `RESOURCE_NOT_FOUND`；目标已被替代（含并发失败者）返回 409 `PRODUCT_ALREADY_SUPERSEDED`；目标跨流域或属于本预报返回 409 `CORRECTION_TARGET_INVALID`。HTTP 码的完整约定见 [OpenAPI](../openapi.yaml)。
+
+**更正实现验收（尚未实现，不得写成已通过）**：在服务/Repository 集成测试中验证普通首次签发、有效更正与连续更正；缺失/未签发/跨流域/同预报目标拒绝且无副作用；两连接并发更正同一链尾仅一条提交；原产品两字段与响应字节不变；更正哈希覆盖引用；相同幂等键同载荷返回首次结果不重复审计，同键异载荷 409；沿引用只能查到一条线性链且每个新预报恰有一个产品。OpenAPI 结构断言用于防契约回退，但不能代替这些运行时测试。
 
 ## 7. 图源：Mermaid ER 源码
 
@@ -132,7 +134,7 @@ erDiagram
   USERS ||--o{ FORECASTS : requests
   USERS ||--o{ SCHEMES : registers
   USERS ||--o{ PRODUCTS : issues
-  PRODUCTS ||--o{ PRODUCTS : supersedes
+  PRODUCTS |o--o| PRODUCTS : supersedes
   AUDIT_LOGS }o--o| USERS : actor
 ```
 

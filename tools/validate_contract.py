@@ -187,9 +187,35 @@ def check(doc: dict[str, Any]) -> list[str]:
     ok(set(schemas["TaskStatus"]["enum"]) == {"queued", "running", "succeeded", "failed"}, "任务状态枚举")
     ok(set(schemas["PublishStatus"]["enum"]) == {"draft", "returned", "issued"}, "发布状态枚举")
     ok(set(schemas["Role"]["enum"]) == set(ALL), "角色枚举")
-    ok(set(schemas["AuditAction"]["enum"]) >= {"PRODUCT_ISSUED", "FORECAST_RETURNED", "SCHEME_ROLLED_BACK", "QC_ALERT_ACKNOWLEDGED"}, "审计动作覆盖不足")
+    ok(set(schemas["AuditAction"]["enum"]) >= {"PRODUCT_ISSUED", "PRODUCT_CORRECTION_ISSUED", "FORECAST_RETURNED", "SCHEME_ROLLED_BACK", "QC_ALERT_ACKNOWLEDGED"}, "审计动作覆盖不足（含更正签发）")
+    # 更正的输入/输出/审计必须同时可见；只读响应里声明 supersedes_product_id 不等于可提交。
+    issue = doc["paths"]["/api/v1/forecasts/{forecast_id}/issue"]["post"]
+    issue_body = issue["requestBody"]["content"]["application/json"]["schema"]
+    ok(issue_body.get("$ref") == "#/components/schemas/IssueProductRequest", "签发入参必须引用 IssueProductRequest（ReviewRequest 仅用于退回）")
+    review = schemas["ReviewRequest"]
+    ok(review.get("additionalProperties") is False and set(review.get("properties", {})) == {"opinion"}, "ReviewRequest 仅允许退回意见，不得夹带更正引用")
+    product_issue = schemas["IssueProductRequest"]
+    ok(product_issue.get("type") == "object" and product_issue.get("additionalProperties") is False, "IssueProductRequest 必须为封闭对象")
+    ok(product_issue.get("required") == ["opinion"], "IssueProductRequest 仅 opinion 必填，首次签发可省略更正引用")
+    ok(set(product_issue.get("properties", {})) == {"opinion", "supersedes_product_id"}, "IssueProductRequest 字段集合不符")
+    opinion = product_issue["properties"]["opinion"]
+    ok(opinion.get("type") == "string" and opinion.get("minLength") == 2 and opinion.get("maxLength") == 2000, "签发/更正意见长度约束不符")
+    supersedes_in = product_issue["properties"]["supersedes_product_id"]
+    ok(supersedes_in.get("type") == "string" and supersedes_in.get("minLength") == 1, "更正引用输入必须为非空字符串；首次签发应省略而非传 null")
+    product = schemas["Product"]
+    content = schemas["ProductContent"]
+    ok("supersedes_product_id" in product.get("required", []), "Product 响应必须始终声明 supersedes_product_id")
+    ok("supersedes_product_id" in content.get("required", []), "冻结 content 必须包含更正链引用，才能被内容哈希覆盖")
+    for owner, name in ((product, "Product"), (content, "ProductContent")):
+        prop = owner["properties"]["supersedes_product_id"]
+        ok(prop.get("type") == ["string", "null"], f"{name}.supersedes_product_id 必须为 string|null（首次签发为 null）")
     ok(doc["paths"]["/api/v1/forecasts/{forecast_id}/product"]["get"]["responses"]["409"]["content"]["application/json"]["examples"]["notIssued"]["value"]["error"]["code"] == "PRODUCT_NOT_ISSUED", "未签发产品必须 409 PRODUCT_NOT_ISSUED")
-    ok(doc["paths"]["/api/v1/forecasts/{forecast_id}/issue"]["post"]["responses"]["409"]["content"]["application/json"]["examples"]["alreadyIssued"]["value"]["error"]["code"] == "PRODUCT_ALREADY_EXISTS", "重复签发必须 409 PRODUCT_ALREADY_EXISTS")
+    issue_409 = issue["responses"]["409"]["content"]["application/json"]["examples"]
+    ok(issue_409["alreadyIssued"]["value"]["error"]["code"] == "PRODUCT_ALREADY_EXISTS", "重复签发必须 409 PRODUCT_ALREADY_EXISTS")
+    ok(issue_409["alreadySuperseded"]["value"]["error"]["code"] == "PRODUCT_ALREADY_SUPERSEDED", "更正目标已替代必须 409 PRODUCT_ALREADY_SUPERSEDED")
+    ok(issue_409["correctionTargetInvalid"]["value"]["error"]["code"] == "CORRECTION_TARGET_INVALID", "更正目标范围不符必须 409 CORRECTION_TARGET_INVALID")
+    ok(issue_409["idempotencyReuse"]["value"]["error"]["code"] == "IDEMPOTENCY_KEY_REUSED", "同键异载荷必须 409 IDEMPOTENCY_KEY_REUSED")
+    ok("404" in issue["responses"] and "supersedes_product_id" in " ".join(issue_409["alreadySuperseded"]["value"]["error"]["details"]), "更正拒错的 404 与链尾信息缺失")
     issue_403 = doc["paths"]["/api/v1/forecasts/{forecast_id}/issue"]["post"]["responses"]["403"]
     if "$ref" in issue_403:
         issue_403 = resolve(doc, issue_403["$ref"])
