@@ -1,89 +1,137 @@
 # 青河流域洪水预报系统（二期）
 
-> **2026-12-25 夜间工作包 · v0.1 设计与基线冻结**
->
-> 本次实际完成的是：一期新安江数值内核只读固化、黄金资料与默认参数版本、回归门禁、需求/领域/架构设计图、OpenAPI 3.1 契约、ADR、工程协作入口，以及总报告骨架和第 1–2 章。
->
-> **没有把目标设计写成上线事实。** FastAPI 服务、认证/RBAC、SQLite 持久化与事务审计、异步任务执行器、前端页面、独立模型服务进程均未实现/未部署；本次也没有重新率定参数、没有增加实测资料。二期后续开发以本仓库契约为起点。
+> **内部讨论稿 · v0.2 · 2026-12-26**
+> 在青河流域虚拟教学场景中，把一期的新安江模型研究交付推进为可查询、可预报、可复核、可追溯的工程系统。
 
-## 1. 真实可运行的能力
+本仓库是**青河流域洪水预报系统（二期）**独立工作包。一期成果与黄金数据作为冻结输入保留；二期在不改变一期数值口径的前提下，分阶段建立需求与领域模型、软件实现、测试证据和总结报告。
 
-| 维度 | 状态 | 可核验产出 |
+## 当前可交付范围
+
+| 工作线 | 12/26 可核验成果 | 边界 |
 |---|---|---|
-| 数值内核 | ✅ 从一期复制并冻结，非重写 | `src/xaj/`；上游 `xaj-calibration` commit `afc0351`；模块 SHA-256 记于 `data/golden/baseline.json` |
-| 参数与初始状态 | ✅ 显式、只读、版本化 | `configs/params/qinghe/calib-2023A.yaml`、`initial-v0.yaml`；`src/qinghe/config.py` |
-| 黄金资料 | ✅ 只读快照 + 哈希清单 | `data/golden/`：四场雨量/蒸发/出口序列、一期输出、情景；`manifest.json` |
-| 回归门禁 | ✅ 通过 | `tests/regression.py`；四场 DC 相对冻结基线下降均 `+0.000e+00`，阈值 0.01 |
-| 单元测试 | ✅ 实跑 | 数值内核/配置/黄金哈希/门禁/原一期 QC；见 `_evidence/2026-12-25/` 环境说明 |
-| 设计文档 | ✅ 阶段基线（待评审） | `docs/SRS.md` QH-SRS-001 v0.1、`docs/domain-model.md` QH-DM-001 v0.1、`docs/architecture.md` QH-ARC-001 v0.1；已按独立评审意见修订 |
-| 设计图 | ✅ 三张 PNG，已目检 | `docs/diagrams/architecture.png`、`business-flow.png`、`er.png`；源脚本 `tools/generate_diagrams.py` |
-| 接口契约 | ✅ 已写并校验；尚未实现 | `openapi.yaml` QH-API-001 v0.1.0；28 operations / 61 schemas；Redocly CLI 2.99.0 验证通过且无警告 |
-| ADR / 协作 | ✅ 文档与配置 | `docs/adr/0001…0004`、`CONTRIBUTING.md`、`.github/pull_request_template.md`、`.github/workflows/ci.yml`；独立评审与处置见 `docs/reviews/2026-12-25-independent-review.md` |
-| 总结报告 | ✅ 骨架 + 第 1–2 章草稿 | `report/青河流域洪水预报系统（二期）总结报告_草稿.docx` 与同名 `.pdf`；第 3 章以后标注 `【待后续工作补充】` |
-| 应用/前端/生产 | ⛔ 未开始，不在本次虚构范围 | 报告第 7 章“未完成工作与二期后续路线” |
+| 需求规格 | [第3章 需求规格说明](docs/SRS.md) | 目标需求，不等于均已实现 |
+| 领域模型 | [领域模型初稿](docs/domain-model.md) 与 [ER 图](docs/er.png) | 逻辑模型，不等于已建全量表 |
+| 数据与质控 | 四场黄金资料入库、带批次留痕的离线质控、结构化 P1 告警 | 不修补原始观测；不出报表或自动通知 |
+| 模型服务 | 独立 FastAPI 服务，真实 xaj 内核，版本引用、异步作业、结果持久化 | 未接入消息队列或生产部署 |
+| 应用基础 | 应用独立进程、SQLite、登录/角色、只读资料与作业查询 API、最小工作台 | 未完成方案审批、预报签发、更正与审计全流程 |
+| 报告 | [总结报告（草稿）v0.2](report/青河流域洪水预报系统（二期）总结报告_草稿.pdf)（27 页）及 [DOCX](report/青河流域洪水预报系统（二期）总结报告_草稿.docx) | 第 3–4 章成稿；第 5–7 章为明确待补骨架 |
+| 留痕 | [2026-12-26 证据索引](_evidence/2026-12-26/README.md) 与原始日志 | 实跑记录，不将跳过用例算作通过 |
 
-### 冻结基线（`calib-2023A`，一期率定结果，二期未重调）
+一期 12/25 的契约/设计基线与黄金数据未改写；首夜记录见 [_evidence/2026-12-25/README.md](_evidence/2026-12-25/README.md)。本文档与报告均不表示系统已经整体验收或部署。
 
-| 事件 | 一期用途 | DC | RMSE (m³/s) | KGE | 洪峰误差 | 峰现时差 (h) | 相对基线 DC 下降 | 门禁 |
-|---|---|---:|---:|---:|---:|---:|---:|---|
-| event1 | 率定 1 | 0.999738 | 1.215 | 0.995759 | −1.40% | 0.0 | 0.000e+00 | PASS |
-| event2 | 率定 2 | 0.998388 | 9.159 | 0.996969 | +1.92% | 0.0 | 0.000e+00 | PASS |
-| event3 | 率定 3 | 0.999730 | 3.012 | 0.998195 | +0.54% | 0.0 | 0.000e+00 | PASS |
-| event4 | 独立检验 | 0.999056 | 3.497 | 0.986095 | +1.63% | 6.0 | 0.000e+00 | PASS |
+## 数值和合规边界
 
-口径提示：高 DC 只说明引擎对四场历史资料与一期参数的复现，不等于对未知洪水的泛化保证；率定期只有 3 场、检验期 1 场，样本量小。event4 的峰现时差 6 h 也应如实呈现，不能用高 DC 掩盖。完整精度与其它误差口径见 `data/golden/baseline.json` 和原一期报告；不要将本文件的四舍五入值用于计算。
+- 青河流域为虚拟教学流域（F=2000 km²、Δt=6 h）；观测与率定资料为冻结教学数据，不是真实防汛依据。
+- `calib-2023A/1.0.0` 是冻结参数集，`xaj/1.0.0` 是一期内核版本；执行器只接受登记版本，不允许请求直接注入参数或自定义代码。
+- 黄金四场全量回归与一期基线 DC 逐位一致；总门限为任一场 DC 相对下降不得超过 `0.01`。
+- 数据入库与质控按规则报告异常，不擅自填补/更正原始值；被隔离批次不能作为正式预报输入。
+- 应用 API 是实现中的一个只读/认证子集，模型服务是独立进程；目标契约（含尚未实现部分）以仓库 [OpenAPI](openapi.yaml) 为基础，完整接口范围不在本阶段宣称已完成。
 
-## 2. 本地验证
+## 本次使用的环境
 
-推荐 Python 3.12+；本次实测环境为 Windows、Python 3.14.8、numpy 2.5.4、PyYAML 6.0.3。原一期 `validator.py` 另需 pandas。
+Windows；Python **3.14.8**（`python`，实际解释器可用 `sys.executable` 查看）；时区按 `Asia/Shanghai`；控制台建议 `$env:PYTHONUTF8='1'` 并给 Python 加 `-X utf8`。打包约束见 [requirements.txt](requirements.txt)，开发/测试约束见 [requirements-dev.txt](requirements-dev.txt)；库房版本的精确读数在 [证据索引](_evidence/2026-12-26/README.md)。
+
+## 快速开始
+
+在仓库根目录打开 PowerShell：
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe tests\regression.py --json _evidence\2026-12-25\regression-rerun.json
-.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
-.\.venv\Scripts\python.exe tools\validate_contract.py
-npx --yes @redocly/cli@2.99.0 lint openapi.yaml --extends=minimal
+$env:PYTHONUTF8='1'
+python -X utf8 -m pip install -r requirements-dev.txt
+$env:PYTHONPATH="$PWD\src"
+python -X utf8 -m qinghe.bootstrap
 ```
 
-- 若手边 Python 未装 pandas，原一期 QC 用例会显式 `skip`，其余数值/黄金/门禁用例仍可运行；不要将 `OK (skipped=…)` 说成全部用例已执行。本次分别用系统 Python 与内置 pandas 的 Python 环境交叉取证，详见 `_evidence/2026-12-25/README.md`。
-- 重新生成设计图（可选）：安装 Pillow 后运行 `python tools/generate_diagrams.py`；仅依赖微软雅黑字体与 Pillow，无需 graphviz。
-- 黄金资料与参数是冻结事实：不要为让测试变绿而改写基线或删除用例；确需升级时须走契约变更/ADR/评审并在报告披露。
+引导会创建 `var/qinghe-app.sqlite3` 与 `var/model-jobs/`，登记冻结参数/模型版本，幂等导入四场黄金数据并创建四个示例角色。`var/` 是运行时目录，不提交。若要启用真实登录，还需给应用和引导设置同一个非默认初始口令（至少 8 个字符；不复用仓库内的示例凭据）：
 
-## 3. 设计与契约阅读顺序
-
-1. **需求** `docs/SRS.md`：四类角色（forecaster 预报员、chief 值班长、admin 管理员、inspector 巡检员）、五个业务用例、状态机、非功能需求与设计假设。
-2. **领域** `docs/domain-model.md` + `docs/diagrams/er.png`：16 个目标核心实体，只读参数、不可变快照/产品、追加式审计；明确“已落地/目标”。
-3. **架构** `docs/architecture.md` + `architecture.png` + `business-flow.png`：五层依赖、异步预报、权限与审计边界、部署/备份目标的未完成项。
-4. **接口** `openapi.yaml`：应用 `http://app:8000` 与独立模型 `http://model:8001` 的唯一 HTTP/JSON 契约。应用 operation 的 `x-required-roles` 是角色矩阵的机器可读表达；模型请求 `ModelRunRequest` 仅传版本引用，`additionalProperties:false`，禁止参数真值透传。
-5. **决策** `docs/adr/`：模块化单体 + 独立模型服务；SQLite WAL + 同事务审计；契约先行 + 零信任边界；参数/资料冻结与可复现回放。
-6. **报告** `report/…_草稿.pdf`（便于阅读）/ `.docx`（可编辑）：已写背景、一期基础与二期目标；未写部分明确留白。
-
-## 4. 仓库导航
-
-```text
-qinghe-forecast/
-├─ src/xaj/                 一期数值内核（model.py / metrics.py / validator.py，原样冻结）
-├─ src/qinghe/             二期适配：只读参数 YAML、黄金资料与事件装载
-├─ configs/params/qinghe/  calib-2023A.yaml、initial-v0.yaml（冻结版本）
-├─ data/golden/            黄金 CSV、一期输出、baseline.json、manifest.json（只读事实）
-├─ scripts/                build_manifest.py、freeze_baseline.py（只有明确变更基线时才运行）
-├─ tests/                  引擎/配置/黄金/门禁/QC 测试 + 回归脚本 + 质控样本
-├─ docs/SRS.md, domain-model.md, architecture.md, adr/, diagrams/
-├─ openapi.yaml            二期唯一 HTTP 契约（设计基线、待评审；实现未开始）
-├─ tools/                  validate_contract.py、generate_diagrams.py
-├─ report/                 总报告草稿（docx/pdf）及报告用图
-├─ _evidence/2026-12-25/   本次真实命令输出、外部校验结果、合同校验记录
-├─ CONTRIBUTING.md         分支/提交/评审/合并约定
-└─ .github/                CI 工作流与 PR 模板
+```powershell
+$env:QINGHE_BOOTSTRAP_PASSWORD='<自行设置至少8位的引导口令>'
+$env:QINGHE_INTERNAL_TOKEN='<自行设置的内部服务令牌>'
+python -X utf8 -m qinghe.bootstrap
 ```
 
-## 5. 变更与责任边界
+引导口令只用于首次创建不存在的示例账号；已有账号不会被重置。默认值仅用于本地演示，不得用于公开环境。
 
-- **引擎不读业务权限**：数值内核只收参数对象、输入和初态；模型服务是内部依赖，不直接连接应用数据库。
-- **人能签发的只有 chief**：admin 不能越权签发；inspector 不发预报、不签发；forecaster 可发起但不签发。
-- **签发后不可变**：产品与审计只追加。首次签发 `supersedes_product_id=null`；更正由 chief 对新的成功草稿调用签发入口并显式给出链尾 `supersedes_product_id`，新预报生成新产品，原预报/产品不改。目标缺失/未签发为 404，已替代、跨流域或同预报为 409；同事务写 `PRODUCT_CORRECTION_ISSUED` 审计，并发由部分唯一索引约束。当前是契约与验收要求，尚未实现或运行验证。
-- **独立评审不是人工审批**：夜间工作包由非作者的独立 AI 评审代理做了只读检查并提出一条阻断与四项非阻断意见，已修订并在评审记录中如实标注；没有声称人工复核、正式验收或 GitHub 远端 CI。
-- **计划不是保障**：CI 文件已写但未在远端 GitHub 实跑；SQLite 约束、任务恢复、JWT、触发器、备份恢复等均是二期实现验收项，不能靠本夜文档宣称已验证。
+### 两个进程：只读工作台 + 独立模型服务
 
-变更流程与评审记录要求见 `CONTRIBUTING.md`；二期已知差距与后续路线见报告第 7 章（待后续工作填充）及 `docs/architecture.md` 的边界说明。
+终端 A（应用端口示例 8000；不是本机已经常驻的服务）：
+
+```powershell
+$env:PYTHONPATH="$PWD\src"
+python -X utf8 -m uvicorn qinghe.api:create_app --factory --host 127.0.0.1 --port 8000 --app-dir src
+```
+
+终端 B（模型服务端口示例 8010，必须设置与调用方相同的内部令牌）：
+
+```powershell
+$env:PYTHONPATH="$PWD\src"
+$env:QINGHE_MODEL_SERVICE_PORT='8010'
+python -X utf8 -m uvicorn qinghe.model_service:create_app --factory --host 127.0.0.1 --port 8010 --app-dir src
+```
+
+浏览器访问 `http://127.0.0.1:8000/`，以引导账号登录，可查看四场资料状态、40 时段序列和质控告警，并从工作台提交一次使用冻结版本与全零冷启动初态的模型演示。该演示只证明链路可工作；其误差不是精度验收。应用端口、模型服务地址与令牌须与环境变量一致；示例账号和口令可在本地引导说明中查到，但不要提交自设口令或令牌。
+
+### 一条命令的可复现 HTTP 冒烟（推荐验收）
+
+```powershell
+python -X utf8 scripts/smoke_http.py --result-json _evidence/2026-12-26/model-event1-result.json
+```
+
+脚本自动分配空闲端口、在临时目录创建数据库、生成随机一次性的模型令牌，启动并清理**应用和模型服务两个独立子进程**，随后真实 HTTP 登录、读取四场并与黄金源值比对、检查 5 条质控告警、验证模型服务无令牌 401/有令牌 200，提交 event1 冷启动作业、轮询 `succeeded` 并读回 40 点结果与末态。它不覆盖 `var/` 或证据文件之外的路径；`--result-json` 仅写调用方显式指定的结果快照。运行前后端代码均在同一 `src/` 中，但作为两个进程分别监听。
+
+## 复现测试与数值回归
+
+```powershell
+# 后端、黄金数据、内核、校验器等真实 unittest
+python -X utf8 -m unittest discover -s tests -v
+
+# 定向后端验收（17 项）
+python -X utf8 -m unittest tests.test_backend -v
+
+# 一期冻结回归；不会拟合或改变参数
+python -X utf8 tests/regression.py
+```
+
+12/26 记录的完整套件结果为 **36 项：31 通过、5 个原一期 pandas 用例因当前系统 Python 未装 pandas 显式跳过**。5 个跳过不是通过，也未关闭；如环境安装 pandas 可重新运行。`scripts/smoke_http.py` 不依赖 pytest；`unittest` 是仓库验证入口。
+
+## 目录导引
+
+| 路径 | 职责 |
+|---|---|
+| `src/xaj/`、`configs/params/`、`data/golden/` | 一期内核、冻结参数、四场黄金资料；不被二期改写 |
+| `src/qinghe/golden.py` | 黄金资料只读加载、观测序列与值比对 |
+| `src/qinghe/storage.py` | 应用/模型库表、黄金幂等入库、批次隔离、质控规则评估与告警 |
+| `src/qinghe/security.py` | 口令散列、会话、角色权限、服务令牌、引导初始化 |
+| `src/qinghe/settings.py` | 应用、模型作业库、监听地址与端口等环境配置 |
+| `src/qinghe/errors.py` | 统一错误信封与领域错误 |
+| `src/qinghe/model_service.py` | 独立模型 HTTP 服务：令牌、版本解析、真实内核适配、异步作业、结果 |
+| `src/qinghe/api.py` | 应用认证/会话/只读 API 适配层，不把模型作业写成同步计算 |
+| `web/index.html` | 原生 HTML/CSS/JS 最小工作台，调用应用 API |
+| `scripts/smoke_http.py` | 自起双进程的完整演示/验收脚本 |
+| `scripts/validate_contract.py` 与 `tests/` | 原一期/首夜契约回归、后端验收、黄金与数值门禁 |
+| `configs/qc/rules.yaml` | 可审计的质控规则与严重度配置 |
+| `tools/build_report.py`、`tools/check_report.py` | 报告 DOCX 构建与渲染 PDF 的页图/内容检查 |
+| `report/build/v02-pages.json` | v0.2 静态目录的 PDF 核对页图 |
+| `_evidence/2026-12-25/`、`_evidence/2026-12-26/` | 两夜交付的取证；不代表后续阶段工作 |
+
+## 数据、质控和模型服务的实现语义
+
+- **原始值可追溯。** 导入保存来源名、SHA-256、批次状态、行数和原始观测；同一黄金源重复导入会命中既有批次，不生造新观测。原始资料被隔离时，告警和批次关系仍保留。
+- **质控是离线门禁。** 已覆盖必填空值、`-999` 缺测、负雨量/蒸发/流量、时间回退、观测间隔违规；告警带规则、位置、严重度和时间。事件 1 冻结资料有 5 条结构化 P1 告警，不修改原始值；模块不发送短信或自动通知。
+- **版本解析在服务端。** 模型作业只接受参数集 `name/version` 与模型版本 `name/version`，服务读取冻结 YAML 并调用真实 xaj 引擎。请求无效或版本非法在入队前拒绝；失败作业与成功结果均持久化，错误不含令牌。
+- **最小工作台只做已接入的只读与演示流程。** 未实现的业务（方案激活/回滚、签发/更正、审计检索、告警确认等）不伪装成可用按钮或成功结果。
+
+## 报告成稿与复核
+
+```powershell
+python -X utf8 tools/build_report.py --out report/青河流域洪水预报系统（二期）总结报告_草稿.docx --pages report/build/v02-pages.json
+python -X utf8 tools/check_report.py --pdf report/青河流域洪水预报系统（二期）总结报告_草稿.pdf --expect report/build/v02-pages.json
+```
+
+报告以 `docx` 为可编辑源，PDF 为交付渲染件；DOCX 需在目标环境渲染/更新分页，PDF 目录使用核验过的静态页码。第 1–2 章为一期事实，第 3 章依据 [docs/SRS.md](docs/SRS.md)，第 4 章依据 [docs/domain-model.md](docs/domain-model.md)；第 5–7 章仍是骨架并在标题标明待补。`check_report.py` 需 `pypdf`；环境未装时可使用已记录的报告核查日志，不能把未复查写成通过。
+
+## 留痕、基线与后续
+
+- 每夜证据独立保存；[12/25 索引](_evidence/2026-12-25/README.md) 记录一期交付，[12/26 索引](_evidence/2026-12-26/README.md) 给出 12/26 的实跑结果、解释边界和原始日志入口。测试结果、数值回归和报告检查均以这些可复现命令与留存日志为准。
+- 所有二期目标需求与领域约束的权威来源仍是 `docs/SRS.md`、`docs/domain-model.md` 和已冻结的接口契约；本报告没有将目标条款升格为验收事实。
+- 未完成：完整业务闭环（方案管理、签发更正、审计检索、通知调度）、生产部署、并发与容量测试、真实设备接入、以及对未知洪水的精度保证。后续迭代应补上这些能力并新增独立证据，不追溯修改本阶段日志。

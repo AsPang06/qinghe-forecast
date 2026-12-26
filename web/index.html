@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>青河流域洪水预报 · 工作台骨架</title>
+  <style>
+    :root{--ink:#15313d;--teal:#0b6270;--deep:#123b4a;--gold:#b8892f;--muted:#607983;--line:#d7e3e5;--paper:#f6faf9;--white:#fff;--warn:#a65b16}
+    *{box-sizing:border-box} body{margin:0;font-family:"Microsoft YaHei","Segoe UI",sans-serif;color:var(--ink);background:var(--paper);font-size:14px}
+    button,input,select{font:inherit} button{cursor:pointer} [hidden]{display:none!important}
+    .login{min-height:100vh;display:grid;place-items:center;background:linear-gradient(135deg,#0c3d4a,#0b6270 58%,#164955);padding:24px}
+    .login-card{width:min(940px,100%);display:grid;grid-template-columns:1.08fr .92fr;border-radius:18px;overflow:hidden;background:var(--white);box-shadow:0 24px 70px #001c2470}
+    .brand{padding:42px 40px;color:#eef8f6;background:radial-gradient(circle at 90% 8%,#1c8390,transparent 42%)}
+    .eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#91cfca;font-weight:700}
+    .brand h1{font-size:30px;line-height:1.3;margin:15px 0 12px;font-weight:700}.brand p{line-height:1.8;color:#c5e1df;margin:0 0 26px}
+    .scope{border-top:1px solid #ffffff26;padding-top:16px;display:grid;gap:11px}.scope div{display:flex;gap:10px;align-items:center;color:#d8efec}.dot{width:7px;height:7px;border-radius:50%;background:#75d6c9}.dot.gold{background:#e8bb67}
+    form.login-form{padding:42px 36px;display:flex;flex-direction:column;justify-content:center}.login-form h2{margin:0 0 5px;font-size:21px;color:var(--deep)}.hint{color:var(--muted);font-size:12px;line-height:1.65;margin:0 0 22px}
+    label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:0 0 6px} input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:#fbfdfd;color:var(--ink);margin-bottom:15px;outline:none} input:focus,select:focus{border-color:var(--teal);box-shadow:0 0 0 3px #0b627015}
+    .primary{border:0;border-radius:8px;background:var(--teal);color:white;padding:11px 18px;font-weight:700}.primary:hover{background:#084f5a}.primary:disabled{opacity:.55;cursor:wait}.error{color:#a3312e;background:#fff1ef;border-radius:8px;padding:9px 11px;font-size:12px;line-height:1.55;margin:2px 0 13px;white-space:pre-wrap}
+    .shell{display:grid;grid-template-columns:224px 1fr;min-height:100vh}.side{background:var(--deep);color:#d8e8e8;padding:25px 16px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}.logo{font-size:17px;font-weight:700;padding:0 10px 4px}.logo-sub{font-size:11px;color:#8fb2b7;padding:0 10px 24px;letter-spacing:.08em}
+    .nav-label{font-size:10px;letter-spacing:.14em;color:#7fa3a9;padding:13px 11px 7px}.nav{display:block;width:100%;text-align:left;color:#d5e5e5;background:transparent;border:0;padding:10px 11px;border-radius:7px;margin-bottom:3px}.nav:hover{background:#ffffff12}.nav.active{background:#ffffff1c;color:#fff;font-weight:700}.nav .ico{display:inline-block;width:22px;color:#7bbfc0}
+    .side-foot{margin-top:auto;padding:16px 10px 0;border-top:1px solid #ffffff1a;font-size:11px;color:#9ebbc0;line-height:1.7}.userbox{padding:11px;border-radius:8px;background:#ffffff0d;margin-bottom:9px}.userbox b{color:#fff;display:block}.userbox span{color:#90ccc5;font-size:11px}.logout{border:1px solid #ffffff30;color:#d6e9e8;background:transparent;border-radius:7px;padding:6px 11px;font-size:12px}
+    main{padding:30px 38px 48px;max-width:1450px;width:100%;margin:0 auto}.top{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;margin-bottom:25px}.top h2{font-size:26px;margin:0 0 6px;color:var(--deep);letter-spacing:-.02em}.top p{margin:0;color:var(--muted);font-size:13px}.badge{white-space:nowrap;border:1px solid #d9e5e4;border-radius:99px;padding:6px 11px;background:#fff;color:var(--muted);font-size:11px}.badge b{color:var(--teal)}
+    .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}.card{border:1px solid var(--line);border-radius:11px;background:var(--white);padding:17px 18px;box-shadow:0 3px 10px #123b4a08}.card .k{color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.06em}.card .v{font-size:23px;color:var(--deep);font-weight:700;margin:8px 0 4px}.card .s{font-size:11px;color:var(--muted)}
+    .panel{border:1px solid var(--line);border-radius:12px;background:var(--white);margin-bottom:18px;overflow:hidden}.panel-head{padding:15px 19px;border-bottom:1px solid #e6eeee;display:flex;justify-content:space-between;align-items:center;gap:12px}.panel-head h3{font-size:15px;margin:0;color:var(--deep)}.panel-head p{margin:4px 0 0;font-size:12px;color:var(--muted)}.panel-body{padding:18px 19px}.muted{color:var(--muted)}.small{font-size:12px;line-height:1.7}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row select{width:auto;min-width:130px;margin:0}.pill{border:1px solid var(--line);background:#f8fbfb;border-radius:99px;color:var(--muted);padding:5px 10px;font-size:11px}.pill:hover{border-color:#74b3b5;color:var(--teal)}.pill.on{background:#e6f3f2;border-color:#79b6b8;color:#075763;font-weight:700}
+    table{width:100%;border-collapse:collapse}th{text-align:left;font-size:10px;letter-spacing:.08em;color:var(--muted);font-weight:700;padding:0 10px 9px;border-bottom:1px solid var(--line)}td{font-size:12px;padding:11px 10px;border-bottom:1px solid #edf2f2;vertical-align:top}tr:last-child td{border-bottom:0}td b{color:var(--deep)}
+    .chartbox{padding:20px 20px 12px;overflow:hidden}.chart{display:block;width:100%;height:auto;min-height:210px}.chart .gridline{stroke:#e1ebeb;stroke-width:1}.chart .axis{font-size:10px;fill:#6d858d}.chart .rain{fill:#72aeb6}.chart .qline{fill:none;stroke:#0b6270;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}.legend{display:flex;gap:16px;font-size:11px;color:var(--muted);padding:0 20px 16px}.swatch{display:inline-block;width:12px;height:3px;background:#0b6270;vertical-align:middle;margin-right:5px}.swatch.rain{width:8px;height:10px;background:#72aeb6}
+    .empty{padding:35px 20px;text-align:center;color:var(--muted);line-height:1.8}.notice{background:#fbf6ec;border-left:3px solid var(--gold);padding:12px 14px;border-radius:5px;color:#70551f;font-size:12px;line-height:1.75}.notice b{color:#513b0e}.steps{counter-reset:s;display:grid;gap:12px}.step{display:flex;gap:13px;align-items:flex-start}.num{counter-increment:s;flex:none;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#e8f3f2;color:var(--teal);font-size:11px;font-weight:700}.num::before{content:counter(s)}.step b{display:block;margin-bottom:3px;color:var(--deep)}.loading{color:var(--muted);font-size:12px;padding:10px 0}.tag{display:inline-block;border-radius:4px;padding:2px 6px;font-size:10px;background:#edf4f3;color:#47656c}.tag.ok{background:#e6f4ee;color:#176d4d}.tag.warning{background:#fdf1df;color:#8a551b}.tag.rejected{background:#fdecea;color:#9e3732}.foot{margin-top:24px;color:#7a9299;font-size:11px;line-height:1.7}.linkbtn{border:0;background:none;color:var(--teal);padding:0;font-weight:700;font-size:12px}
+    @media(max-width:900px){.shell{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;gap:4px;padding:13px}.logo-sub,.nav-label,.side-foot{margin:0;padding:0;border:0}.side-foot{display:flex;align-items:center;gap:8px;margin-left:auto}.userbox{padding:4px 8px;margin:0}.nav{width:auto;margin:0}.nav .ico{display:none}main{padding:24px 18px}.cards{grid-template-columns:repeat(2,1fr)}.login-card{grid-template-columns:1fr}.brand{padding:28px}.login-form{padding:26px}.top{flex-wrap:wrap}}
+    @media(max-width:560px){.cards{grid-template-columns:1fr 1fr}.brand h1{font-size:24px}.top h2{font-size:22px}}
+  </style>
+</head>
+<body>
+  <section id="login-view" class="login">
+    <div class="login-card">
+      <div class="brand">
+        <div class="eyebrow">Qinghe Flood Forecast · II</div>
+        <h1>青河流域<br>洪水预报系统</h1>
+        <p>面向预报、审核、巡检与管理的可追溯工作台。当前为阶段 26 的可运行骨架，不用设计稿冒充已上线功能。</p>
+        <div class="scope">
+          <div><span class="dot"></span>已接入：登录会话、场次与站点观测、质控告警、参数只读</div>
+          <div><span class="dot"></span>已接入：新安江模型内部服务（独立进程）与异步作业</div>
+          <div><span class="dot gold"></span>后续阶段：预报编制与签发、审计回放、完整监控大屏</div>
+        </div>
+      </div>
+      <form id="login-form" class="login-form">
+        <h2>登录工作台</h2>
+        <p class="hint">四类演示角色的用户名分别为 forecaster、chief、admin、inspector；口令由部署环境 <code>QINGHE_BOOTSTRAP_PASSWORD</code> 注入，不在页面或仓库保存。</p>
+        <label for="username">演示角色</label>
+        <select id="username" autocomplete="username">
+          <option value="forecaster">forecaster · 预报员</option>
+          <option value="chief">chief · 值班长</option>
+          <option value="admin">admin · 管理员</option>
+          <option value="inspector">inspector · 巡检员</option>
+        </select>
+        <label for="password">口令</label>
+        <input id="password" type="password" required autocomplete="current-password" placeholder="请输入部署时设置的口令">
+        <div id="login-error" class="error" hidden role="alert"></div>
+        <button id="login-button" class="primary" type="submit">进入工作台</button>
+        <p class="hint" style="margin:17px 0 0">内部系统 · 仅用于授权人员。登录会话默认 30 分钟失效。</p>
+      </form>
+    </div>
+  </section>
+
+  <div id="app-view" class="shell" hidden>
+    <aside class="side">
+      <div class="logo">青河 · 洪水预报</div>
+      <div class="logo-sub">QH-API-001 · 工作台骨架</div>
+      <div class="nav-label">工作空间</div>
+      <button class="nav active" data-page="overview"><span class="ico">◈</span>总览</button>
+      <button class="nav" data-page="data"><span class="ico">≋</span>场次与观测</button>
+      <button class="nav" data-page="qc"><span class="ico">◇</span>质控告警</button>
+      <button class="nav" data-page="params"><span class="ico">≡</span>参数登记</button>
+      <div class="nav-label">后续阶段 · 骨架</div>
+      <button class="nav" data-page="forecast"><span class="ico">↗</span>预报编制 / 签发</button>
+      <div class="side-foot">
+        <div class="userbox"><b id="who"></b><span id="role-label"></span></div>
+        <button id="logout" class="logout">退出登录</button>
+      </div>
+    </aside>
+    <main>
+      <div class="top"><div><h2 id="page-title">总览</h2><p id="page-subtitle"></p></div><span class="badge">阶段 <b>26</b> · 2026-12-26</span></div>
+      <div id="flash" class="error" hidden role="alert"></div>
+
+      <section id="page-overview">
+        <div class="cards">
+          <div class="card"><div class="k">运行状态 · HEALTH</div><div class="v" id="stat-health">…</div><div class="s" id="stat-health-sub">正在检查依赖</div></div>
+          <div class="card"><div class="k">黄金场次 · EVENTS</div><div class="v" id="stat-events">…</div><div class="s">只读资料 · 四场历史洪水</div></div>
+          <div class="card"><div class="k">雨量观测 · RAIN OBSERVATIONS</div><div class="v" id="stat-observations">…</div><div class="s">四场黄金资料 · 缺测留空保留</div></div>
+          <div class="card"><div class="k">我的角色 · ROLE</div><div class="v" id="stat-role" style="font-size:19px">…</div><div class="s">接口服务端强制鉴权</div></div>
+        </div>
+        <div class="panel"><div class="panel-head"><div><h3>依赖健康</h3><p>应用只反映真实检查结果；模型服务未配置或离线时如实降级。</p></div><button class="linkbtn" id="refresh-health">重新检查</button></div><div class="panel-body" id="health-body"><div class="loading">检查中…</div></div></div>
+        <div class="panel"><div class="panel-head"><div><h3>本期已接通的范围</h3><p>以下能力有真实接口与测试，不以目标设计代替实现。</p></div></div><div class="panel-body">
+          <div class="steps">
+            <div class="step"><span class="num"></span><div><b>可用链路</b><span class="small muted">登录 / 当前用户 / 登出；场次查询；四站点的雨量、蒸发、出口流量序列；质控告警分页筛选；参数登记读取（仅管理员）。</span></div></div>
+            <div class="step"><span class="num"></span><div><b>模型服务（独立进程）</b><span class="small muted">仅接受内部令牌与版本化参数引用。提交后立即返回 202，轮询作业获得过程线与末状态；同请求键同载荷重放、异载荷冲突。</span></div></div>
+            <div class="step"><span class="num"></span><div><b>尚未做的部分</b><span class="small muted">工作台的预报编辑、人工修正、签发与更正、审计回放和监控告警处置页面属于后续阶段；当前入口只展示骨架与范围说明。</span></div></div>
+          </div>
+        </div></div>
+      </section>
+
+      <section id="page-data" hidden>
+        <div class="panel"><div class="panel-head"><div><h3>场次与站点</h3><p>选择黄金场次与站点，查看已入库的原始观测和质控位。</p></div></div><div class="panel-body">
+          <div class="row"><span class="small muted">场次</span><select id="event-select" aria-label="场次"></select><span class="small muted" id="event-meta"></span></div>
+          <div class="row" id="station-pills" style="margin-top:15px"></div>
+        </div></div>
+        <div class="panel"><div class="panel-head"><div><h3 id="series-title">观测序列</h3><p id="series-note">按时间顺序展示；缺测保留为空，不插值。</p></div></div>
+          <div id="series-loading" class="empty">选择一个站点查看观测。</div>
+          <div id="series-content" hidden><div class="chartbox"><svg id="chart" class="chart" viewBox="0 0 960 310" role="img" aria-label="观测过程线"></svg></div><div class="legend"><span><i class="swatch"></i>出口流量 Q (m³/s)</span><span><i class="swatch rain"></i>逐时段雨量 P (mm，顶部倒挂)</span></div>
+          <div style="overflow-x:auto;padding:0 19px 19px"><table><thead><tr><th>时段</th><th>时间</th><th>值</th><th>值状态</th><th>质控状态</th></tr></thead><tbody id="series-rows"></tbody></table></div></div>
+        </div>
+        <div class="panel"><div class="panel-head"><div><h3>质控状态计数</h3><p>服务端按所选站点与场次返回。</p></div></div><div class="panel-body"><div class="row" id="qc-counts"></div></div></div>
+      </section>
+
+      <section id="page-qc" hidden>
+        <div class="panel"><div class="panel-head"><div><h3>质控告警</h3><p>缺测 / 负值 / 乱序由原一期校验器识别，告警落入 SQLite 并可筛选。</p></div></div><div class="panel-body"><div class="row"><span class="small muted">状态</span><select id="alert-status"><option value="">全部</option><option value="open">待确认 open</option><option value="acknowledged">已确认</option><option value="closed">已关闭</option></select><span class="small muted">场次</span><select id="alert-event"><option value="">全部场次</option></select><span class="tag" id="alert-total">0 条</span></div></div>
+        <div id="alerts-body"><div class="loading">加载中…</div></div></div>
+        <div class="notice"><b>权限边界：</b>仅巡检员与管理员可读取告警。告警确认 / 关闭的写操作不在当前阶段接口范围内，本页只读。</div>
+      </section>
+
+      <section id="page-params" hidden>
+        <div class="panel"><div class="panel-head"><div><h3>参数集登记</h3><p>参数真值仅保存在只读 YAML；API 返回版本引用、摘要和校验信息，模型服务不接受调用方直接透传参数。</p></div></div><div id="params-body"><div class="loading">加载中…</div></div></div>
+      </section>
+
+      <section id="page-forecast" hidden>
+        <div class="panel"><div class="panel-head"><div><h3>预报编制与签发 · 页面骨架</h3><p>此处保留后续阶段的信息架构，不提供伪保存或伪签发。</p></div></div><div class="panel-body">
+          <div class="notice"><b>尚未实现：</b>此阶段仅完成基础数据读取、鉴权、模型服务与骨架。预报草案编辑、人工修正、签发、更正、PDF 导出和审计回放将在后续阶段接入；当前不向服务提交任何预报或签发请求。</div>
+          <div class="steps" style="margin-top:20px">
+            <div class="step"><span class="num"></span><div><b>模型计算（已可独立运行）</b><span class="small muted">在独立模型服务通过内部令牌提交版本化请求，得到异步结果；尚未封装为工作台编辑流程。</span></div></div>
+            <div class="step"><span class="num"></span><div><b>生成预报草案与人工修正（待后续）</b><span class="small muted">未来预报员查看过程线、调整结果并形成不可变草稿。</span></div></div>
+            <div class="step"><span class="num"></span><div><b>值班长签发、更正与审计（待后续）</b><span class="small muted">未来由 chief 签发，产品与审计仅追加不修改。</span></div></div>
+          </div>
+        </div></div>
+      </section>
+      <div class="foot">青河流域洪水预报系统（二期） · 阶段 26 工作台骨架 · 接口契约 QH-API-001 v0.1.0<br>本页面为零依赖静态资源，由应用服务同源托管于 /ui/；不直接访问数据库或模型进程。</div>
+    </main>
+  </div>
+  <script>
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const state = { token: sessionStorage.getItem('qh_token') || '', user: null, events: [], page: 'overview' };
+    const roleNames = {forecaster:'预报员', chief:'值班长', admin:'管理员', inspector:'巡检员'};
+    const qcNames = {passed:'通过', warning:'告警', rejected:'拒绝', pending:'待检查'};
+    const eventNames = {event1:'率定场 1',event2:'率定场 2',event3:'率定场 3',event4:'独立检验场'};
+    function eventLabel(ev){ return ev.event_id+' · '+(eventNames[ev.event_id]||(ev.purpose==='validation'?'检验场':'率定场')); }
+    const titles = {
+      overview:['总览','阶段 26 的可运行能力与依赖状态。'],
+      data:['场次与观测','只读黄金数据：面平均雨量、蒸发与出口流量。'],
+      qc:['质控告警','观测异常结构化留痕与筛选。'],
+      params:['参数登记','冻结参数集及其版本引用。'],
+      forecast:['预报编制 / 签发','后续阶段占位；不表述为已实现。']
+    };
+    function el(tag, cls, text){ const n=document.createElement(tag); if(cls) n.className=cls; if(text!==undefined) n.textContent=text; return n; }
+    async function api(path, options={}){
+      const headers = Object.assign({'Accept':'application/json'}, options.headers||{});
+      if(state.token) headers.Authorization='Bearer '+state.token;
+      if(options.body) headers['Content-Type']='application/json';
+      const res=await fetch(path, Object.assign({},options,{headers}));
+      if(res.status===204) return null;
+      let data=null; try{ data=await res.json(); }catch(_){}
+      if(!res.ok){ const err=new Error((data && data.error && (data.error.message || data.error.code)) || ('请求失败（HTTP '+res.status+'）')); err.status=res.status; throw err; }
+      return data;
+    }
+    function showLogin(message){ $('app-view').hidden=true; $('login-view').hidden=false; $('password').value=''; if(message){ $('login-error').textContent=message; $('login-error').hidden=false; } else $('login-error').hidden=true; }
+    function flash(message){ $('flash').textContent=message; $('flash').hidden=!message; }
+    $('login-form').addEventListener('submit', async event=>{
+      event.preventDefault(); $('login-button').disabled=true; $('login-error').hidden=true;
+      try{
+        const data=await api('/api/v1/auth/login',{method:'POST',body:JSON.stringify({username:$('username').value,password:$('password').value})});
+        state.token=data.access_token; state.user=data.user; sessionStorage.setItem('qh_token',state.token); $('password').value=''; await enterApp();
+      }catch(error){ $('login-error').textContent=error.message; $('login-error').hidden=false; }finally{ $('login-button').disabled=false; }
+    });
+    $('logout').addEventListener('click', async()=>{ try{ await api('/api/v1/auth/logout',{method:'POST'}); }catch(_){} state.token=''; state.user=null; sessionStorage.removeItem('qh_token'); showLogin(''); });
+    document.querySelectorAll('.nav').forEach(btn=>btn.addEventListener('click',()=>go(btn.dataset.page)));
+    async function enterApp(){
+      state.user=await api('/api/v1/auth/me'); $('login-view').hidden=true; $('app-view').hidden=false;
+      $('who').textContent=state.user.display_name || state.user.username; $('role-label').textContent=(roleNames[state.user.role]||state.user.role)+' · '+state.user.username;
+      document.querySelectorAll('.nav').forEach(b=>b.hidden=['qc','params'].includes(b.dataset.page) && !hasRole(b.dataset.page));
+      state.events=(await api('/api/v1/events')).items;
+      await go('overview');
+    }
+    function hasRole(page){ if(!state.user) return false; if(page==='qc') return ['inspector','admin'].includes(state.user.role); if(page==='params') return state.user.role==='admin'; return true; }
+    async function go(page){
+      if((page==='qc' && !['inspector','admin'].includes(state.user.role)) || (page==='params' && state.user.role!=='admin')) return;
+      state.page=page; document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+      for(const key of Object.keys(titles)) $('page-'+key).hidden=key!==page; $('page-title').textContent=titles[page][0]; $('page-subtitle').textContent=titles[page][1]; flash('');
+      try{ if(page==='overview') await loadOverview(); if(page==='data') await loadData(); if(page==='qc') await loadAlerts(); if(page==='params') await loadParams(); }
+      catch(error){ if(error.status===401){ state.token=''; sessionStorage.removeItem('qh_token'); showLogin('会话已过期，请重新登录。'); return; } flash(error.message); }
+    }
+    async function loadOverview(){
+      $('stat-role').textContent=roleNames[state.user.role]||state.user.role; $('stat-events').textContent=String(state.events.length);
+      let observations=0; for(const ev of state.events){ const series=await api('/api/v1/series/QH-AREA?event_id='+encodeURIComponent(ev.event_id)); observations+=series.points.length; }
+      if(state.page!=='overview') return; $('stat-observations').textContent=String(observations);
+      const health=await refreshHealth(); if(!health || state.page!=='overview') return;
+      const box=$('health-body'); box.replaceChildren();
+      const labels={database:'数据库',param_registry:'参数登记校验和',model_service:'模型服务'};
+      const table=el('table'); const head=el('thead'); const hr=el('tr'); ['依赖','状态','延迟','说明'].forEach(t=>hr.append(el('th','',t))); head.append(hr); table.append(head); const body=el('tbody');
+      for(const [key,item] of Object.entries(health.checks)){ const tr=el('tr'); tr.append(el('td','',labels[key]||key)); const s=el('td'); s.append(el('span','tag '+(item.status==='ok'?'ok':'warning'),item.status)); tr.append(s); tr.append(el('td',item.latency_ms!==undefined?item.latency_ms+' ms':'—')); tr.append(el('td',item.message||'正常')); body.append(tr); }
+      table.append(body); box.append(table);
+    }
+    async function refreshHealth(){
+      $('stat-health').textContent='检查中'; $('stat-health-sub').textContent='正在请求 /health';
+      try{ const h=await api('/health'); $('stat-health').textContent=h.status==='ok'?'正常':'已降级'; $('stat-health').style.color=h.status==='ok'?'#176d4d':'#a65b16'; $('stat-health-sub').textContent=h.status==='ok'?'数据库、参数与模型均可用':'部分依赖不可用 · 详见下方'; return h; }catch(error){ $('stat-health').textContent='不可达'; $('stat-health').style.color='#a3332e'; $('stat-health-sub').textContent=error.message; return null; }
+    }
+    $('refresh-health').addEventListener('click',()=>refreshHealth().catch(error=>flash(error.message)));
+    async function loadData(){
+      const select=$('event-select'); const previous=select.value; select.replaceChildren(); for(const ev of state.events){ const o=el('option','',eventLabel(ev)); o.value=ev.event_id; select.append(o); }
+      if(previous && state.events.some(e=>e.event_id===previous)) select.value=previous;
+      const ev=state.events.find(e=>e.event_id===select.value) || state.events[0]; if(!ev) return; $('event-meta').textContent='时段 '+ev.start_at+' → '+ev.end_at+' · '+ev.n_periods+' 个时段'+(ev.is_holdout?' · 独立检验场':'');
+      const stations=[['QH-AREA','面平均雨量','mm'],['QH-EVAP','蒸发观测','mm'],['QH-OUTLET','出口流量','m³/s']];
+      const pills=$('station-pills'); pills.replaceChildren(); for(const [code,label] of stations){ const b=el('button','pill',label+' · '+code); b.dataset.station=code; b.classList.toggle('on',b.dataset.station===state.station); b.addEventListener('click',()=>{ state.station=code; loadData().catch(error=>flash(error.message)); }); pills.append(b); }
+      if(!state.station) state.station='QH-AREA'; pills.querySelectorAll('.pill').forEach(b=>b.classList.toggle('on',b.dataset.station===state.station));
+      $('series-loading').textContent='正在读取 '+state.station+' …'; $('series-loading').hidden=false; $('series-content').hidden=true;
+      const data=await api('/api/v1/series/'+encodeURIComponent(state.station)+'?event_id='+encodeURIComponent(select.value));
+      if(state.page!=='data') return;
+      $('series-title').textContent=data.station_name+' · '+data.station_code+' · '+data.unit; $('series-note').textContent='场次 '+data.event_id+' · 共 '+data.points.length+' 时段。缺测保留为空，不插值；曲线按原始值绘制。';
+      $('series-loading').hidden=true; $('series-content').hidden=false; drawChart($('chart'),data.points,data.station_code); renderRows($('series-rows'),data.points);
+      const counts=$('qc-counts'); counts.replaceChildren(); for(const [key,n] of Object.entries(data.qc_summary)){ const t=el('span','tag '+key); t.textContent=(qcNames[key]||key)+' · '+n; counts.append(t); }
+    }
+    $('event-select').addEventListener('change',()=>loadData().catch(error=>flash(error.message)));
+    function renderRows(tbody,points){ tbody.replaceChildren(); for(let i=0;i<points.length;i++){ const p=points[i]; const tr=el('tr'); tr.append(el('td','',String(i+1).padStart(2,'0'))); tr.append(el('td','',p.timestamp)); tr.append(el('td','',p.value===null||p.value===undefined?'—（缺测）':String(p.value))); tr.append(el('td','',p.value_status)); const s=el('td'); s.append(el('span','tag '+(p.qc_status==='passed'?'ok':p.qc_status),qcNames[p.qc_status]||p.qc_status)); tr.append(s); tbody.append(tr); } }
+    function drawChart(svg,points,station){
+      const NS='http://www.w3.org/2000/svg'; while(svg.firstChild) svg.firstChild.remove();
+      const add=(tag,attrs,text)=>{ const n=document.createElementNS(NS,tag); for(const [k,v] of Object.entries(attrs||{})) n.setAttribute(k,String(v)); if(text!==undefined) n.textContent=text; svg.append(n); return n; };
+      const W=960,H=310,L=55,R=24,T=18,B=40; const plotW=W-L-R, plotH=H-T-B;
+      if(!points.length){ add('text',{x:W/2,y:H/2,'text-anchor':'middle',class:'axis'},'该场次暂无观测'); return; }
+      const numeric=points.map(p=>p.value).filter(v=>typeof v==='number'&&Number.isFinite(v)); const isFlow=station==='QH-OUTLET', isRain=station==='QH-AREA';
+      const max=Math.max(...(numeric.length?numeric:[1]),isFlow?1:0.1); const rainMax=isRain?max:0; const upper=isFlow?Math.max(...numeric,1)*1.15:(isRain?max*1.15:(numeric.length?Math.max(...numeric)*1.15:1)); const bottom=isFlow?0:0;
+      for(let i=0;i<=4;i++){ const y=T+plotH*i/4; add('line',{x1:L,x2:W-R,y1:y,y2:y,class:'gridline'}); const val=upper*(1-i/4); add('text',{x:L-9,y:y+3,'text-anchor':'end',class:'axis'},isFlow||isRain?val.toFixed(1):val.toFixed(2)); }
+      const x=i=>L+plotW*i/Math.max(points.length-1,1); const yQ=v=>T+plotH*(1-v/upper);
+      if(isRain){ const bw=Math.max(2,Math.min(12,plotW/Math.max(points.length,1)*0.55)); points.forEach((p,i)=>{ if(typeof p.value==='number'&&p.value>0){ const h=Math.max(1,plotH*0.32*p.value/max); add('rect',{x:x(i)-bw/2,y:T,width:bw,height:h,class:'rain',rx:0.5}); } }); }
+      else { let d=''; let pen=false; points.forEach((p,i)=>{ if(typeof p.value==='number'&&Number.isFinite(p.value)){ d+=(pen?'L':'M')+x(i).toFixed(1)+' '+yQ(p.value).toFixed(1)+' '; pen=true; } else pen=false; }); if(points.length===1&&numeric.length){ add('circle',{cx:x(0),cy:yQ(points[0].value),r:3.5,fill:'#0b6270'}); } else add('path',{d,class:'qline'}); }
+      const n=points.length; const stride=Math.max(1,Math.ceil(n/6)); for(let i=0;i<n;i+=stride){ const label=points[i].timestamp.replace('T',' ').slice(5,16); add('text',{x:x(i),y:H-16,'text-anchor':'middle',class:'axis'},label); } if((n-1)%stride!==0&&n>1) add('text',{x:x(n-1),y:H-16,'text-anchor':'end',class:'axis'},points[n-1].timestamp.replace('T',' ').slice(5,16));
+      add('line',{x1:L,x2:W-R,y1:T+plotH,y2:T+plotH,stroke:'#9bb9bd','stroke-width':1});
+    }
+    async function loadAlerts(){
+      const eventSelect=$('alert-event'); const old=eventSelect.value; eventSelect.replaceChildren(); const all=el('option','','全部场次'); all.value=''; eventSelect.append(all); for(const ev of state.events){ const o=el('option','',eventLabel(ev)); o.value=ev.event_id; eventSelect.append(o); } eventSelect.value=old;
+      const query=new URLSearchParams({limit:'100'}); if($('alert-status').value) query.set('status',$('alert-status').value); if(eventSelect.value) query.set('event_id',eventSelect.value);
+      const data=await api('/api/v1/qc/alerts?'+query.toString()); if(state.page!=='qc') return; $('alert-total').textContent=data.total+' 条（当前显示 '+data.items.length+'）'; const box=$('alerts-body');
+      if(!data.items.length){ box.replaceChildren(el('div','empty','当前筛选条件下没有质控告警。')); return; }
+      const table=el('table'); const thead=el('thead'); const hr=el('tr'); ['场次','告警时间','站点 / 列','规则','级别','状态','说明'].forEach(t=>hr.append(el('th','',t))); thead.append(hr); table.append(thead); const tbody=el('tbody');
+      for(const a of data.items){ const tr=el('tr'); [a.event_id,a.obs_time.replace('T',' '),a.station_code+' / '+a.column_name,a.rule_code,a.severity,a.status,a.message].forEach((v,i)=>{ const td=el('td'); if(i===3||i===0) td.append(el('b','',String(v))); else td.textContent=String(v); tr.append(td); }); tbody.append(tr); }
+      table.append(tbody); box.replaceChildren(table);
+    }
+    $('alert-status').addEventListener('change',()=>loadAlerts().catch(error=>flash(error.message))); $('alert-event').addEventListener('change',()=>loadAlerts().catch(error=>flash(error.message)));
+    async function loadParams(){
+      const data=await api('/api/v1/param-sets'); if(state.page!=='params') return; const box=$('params-body');
+      const table=el('table'); const thead=el('thead'); const hr=el('tr'); ['名称','版本','参数来源 / 说明','YAML SHA-256'].forEach(t=>hr.append(el('th','',t))); thead.append(hr); table.append(thead); const tbody=el('tbody');
+      for(const p of data.items){ const provenance=typeof p.provenance==='string'?p.provenance:JSON.stringify(p.provenance); const tr=el('tr'); [p.name,p.version,provenance||'—',p.yaml_sha256||'—'].forEach((v,i)=>{ const td=el('td'); if(i===3) td.style.fontFamily='Consolas, monospace'; td.textContent=String(v); tr.append(td); }); tbody.append(tr); }
+      table.append(tbody); box.replaceChildren(table);
+      box.append(el('p','small muted','共 '+data.total+' 个冻结参数集。参数登记只读；校验由 /health 的 param_registry 检查项报告。'));
+    }
+    (async()=>{ if(!state.token){ showLogin(''); return; } try{ await enterApp(); }catch(error){ state.token=''; sessionStorage.removeItem('qh_token'); showLogin(error.status===401?'会话已失效，请重新登录。':error.message); } })();
+  </script>
+</body>
+</html>

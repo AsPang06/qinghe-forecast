@@ -1,0 +1,32 @@
+schema_version: 1
+name: qinghe-golden-qc
+description: >-
+  青河二期入库质控规则。这里的阈值与严重级别是数据配置，不在服务代码中
+  写死；当前所有异常均登记为 P1，表示相关批次不得进入正式模型计算。
+expected_interval_hours: 6.0
+missing_sentinels:
+  - -999.0
+required_columns:
+  - 时间
+  - P_青岭(mm)
+  - P_石林(mm)
+  - P_溪口(mm)
+  - P_龙潭(mm)
+  - P_白沙(mm)
+  - P_梅溪(mm)
+  - 面雨量P(mm)
+  - 蒸发皿EM(mm)
+  - 实测流量Q(m3/s)
+rules:
+  missing_value:
+    severity: P1
+  negative_value:
+    severity: P1
+  time_regression:
+    severity: P1
+  interval_violation:
+    severity: P1
+  schema_violation:
+    severity: P1
+  range_violation:
+    severity: P1

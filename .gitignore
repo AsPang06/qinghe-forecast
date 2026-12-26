@@ -5,6 +5,7 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 *.egg-info/
+var/
 
 # Local secrets and runtime databases (never commit credentials or live data)
 .env
