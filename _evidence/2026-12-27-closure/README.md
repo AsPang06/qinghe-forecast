@@ -6,11 +6,13 @@
 
 | 补强项 | 本次结果 | 能说明什么 | 不能说明什么 |
 |---|---|---|---|
-| 最终增量容器的 Dockerfile 全新联网构建 | **失败，退出非 0**。拉取 `docker/dockerfile:1` 元数据时连接被拒绝，原始输出见 [`compose-build-up.log`](compose-build-up.log) | 本机到 Docker Hub 的该次构建路径不通 | 不宣称干净机器或 CI 联网全新构建已通过 |
+| 本机最终增量容器的 Dockerfile 全新联网构建 | **失败，退出非 0**。拉取 `docker/dockerfile:1` 元数据时连接被拒绝，原始输出见 [`compose-build-up.log`](compose-build-up.log) | 本机 Windows 到 Docker Hub 的该次构建路径不通 | 不能把本机此次构建或离线增量替代写成联网全量成功；托管 CI 的独立实测见本表后两行及第 6 节 |
 | 最终增量容器实跑 | **通过**。`--network=none` 离线增量构建成功，隔离 Compose 双服务 `healthy`；真实回环 HTTP E2E `pass=true`，4.004 s | 最终增量代码在容器内、双服务 HTTP 闭环可用 | 不是联网全量重建、生产容量、压力或高可用测试 |
 | 备份恢复与故障演练 | **通过**。正式独立轮次 `pass=true`，11.457 s | 独立目录恢复后可读历史、新增预报/签发/通知、重启后保留，并再次通过完整性与审计链核验 | 仅单机 SQLite 备份/恢复/重启；不是自动定时备份、异地灾备、RPO/RTO 或高可用承诺 |
+| GitHub 托管 runner 上的干净联网构建与容器 HTTP | **通过**。run `52116585695` 在移除同名本地镜像后执行 `docker compose build --no-cache`，从 Docker Hub 拉取固定摘要基镜像；双服务 `healthy`，真实 HTTP E2E `pass=true`，5.884 s | 公开源码与部署定义可在全新的 GitHub 托管 Linux runner 联网重建并走通回环 HTTP | 不改变本机 Windows 构建失败；不是生产部署、容量、压力或高可用测试 |
+| 纳入 CI `verify` 的隔离备份恢复演练 | **通过**。同一 run 的 `verify` 实际执行原生来源冒烟及独立恢复/重启演练，`BACKUP_RESTORE_DRILL_OK`、`pass=true`，6.982 s | 每次 CI 验证可自动复跑该隔离脚本，审计 15→18 条、通知 8 行且重启后新预报/产品仍在 | 不是生产自动定时备份、异地灾备、并发写入一致性、RPO/RTO 或高可用证明 |
 
-本地环境为 Windows 11、Docker Desktop 29.10.2（linux）、Python 3.14.8。所有容器端口只发布到 `127.0.0.1`。旧项目栈及其旧镜像 ID 未被删除；补强验证在独立 Compose 项目 `qinghe-final-check`、独立命名卷和临时随机演示凭据中执行。验证结束只删除本任务创建的隔离项目/卷；补强提交还触发了 GitHub 托管的远端质量门禁，见第 5 节。
+本地环境为 Windows 11、Docker Desktop 29.10.2（linux）、Python 3.14.8。所有容器端口只发布到 `127.0.0.1`。旧项目栈及其旧镜像 ID 未被删除；补强验证在独立 Compose 项目 `qinghe-final-check`、独立命名卷和临时随机演示凭据中执行。验证结束只删除本任务创建的隔离项目/卷；补强提交还触发了 GitHub 托管的远端质量门禁，并在后续 CI 提交中完成干净构建、容器 HTTP 与隔离恢复演练，见第 5、6 节。
 
 ## 2. 容器增量构建与隔离运行
 
@@ -54,7 +56,7 @@ python -X utf8 scripts/backup_restore_drill.py `
 
 - 保持 `_evidence/2026-12-30`、报告 DOCX/PDF、标签 `v2.0-final` 不动；本目录是交付后新增证据。若要在同机再次正式演练，改用新的空目标并保留新 `--result-json`，不要覆盖本目录原件。
 - 本机到 Docker Hub 的失败不能通过删除错误日志“修绿”；若网络修复，应直接复跑仓库原 `compose.yaml` 的 `up -d --build --wait` 再把新日志另存。当前阶段只能声明“最终增量容器离线构建与实跑通过、联网全新构建未通过”。
-- 自动定时备份、恢复演练纳入 CI、外部告警通道联调、多节点高可用/生产容量与安全测试仍未完成；本次工作不改变这些残余边界。
+- 生产自动定时备份、备份保留与失败告警、外部告警通道联调、多节点高可用/生产容量与安全测试仍未完成。隔离恢复演练已加入按提交触发的 CI `verify`（见第 6 节），但这不是生产备份调度；本次工作不改变上述残余边界。
 
 ## 5. 补强后的回归门禁
 
@@ -67,3 +69,17 @@ python -X utf8 scripts/backup_restore_drill.py `
 | 轻量契约 | operations 29、app_writes 10、schemas 61、refs 226；RBAC/信任边界 PASS，exit 0 | [`contract-closure.log`](contract-closure.log) |
 | 四场冻结回归 | 4/4 PASS；event1 DC 0.99973309、event2 0.99838818、event3 0.99971539、event4 0.99906088，全部远小于 0.01 降幅门限 | [`regression-closure.log`](regression-closure.log) |
 | 远端 GitHub Actions `phase2-quality-gates` | 补强提交 `35891ff` 的 [run 52115917202](https://github.com/AsPang06/qinghe-forecast/actions/runs/52115917202) `completed/success`；`verify` 作业的依赖安装、冻结回归、pytest、覆盖率门限、Ruff、契约、报告检查、Redocly 外部 lint 与清理步骤全部 `success`。远端运行不替代上述本机原始证据，自动备份调度/演练定时任务仍未加入该工作流 | [GitHub Actions 运行页](https://github.com/AsPang06/qinghe-forecast/actions/runs/52115917202) |
+
+## 6. CI 端到端补强：干净联网构建、容器 HTTP 与隔离恢复演练
+
+第 5 节记录的是前一次仅含 `verify` 的远端质量门禁。其后提交 `0b7340d553790d977c15cc4d5f040910cf732d81` 在同一工作流补入两个实际执行面，并推送至 `origin/main`；对应 [run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695) 为 `push`、`completed/success`，从 `2026-12-27T13:36:17Z` 到 `13:37:42Z`。本节新增实测收窄第 1、4 节中原先的“远端干净构建／CI 恢复演练未完成”口径，但**不改写本机 Windows 联网构建失败的原始记录**。
+
+| 作业 | 步骤/结果 | 关键原始读数 | 归档 |
+|---|---|---|---|
+| `container-build-and-http`（GitHub `ubuntu-latest`，独立新 runner） | 移除同名 `qinghe-forecast:day28-local` 镜像后 `docker compose build --no-cache`；Compose `up -d --wait`；真实回环 HTTP；状态/日志；上传；`down -v`；全部成功 | 公开日志显示登录 Docker Hub、拉取 `python:3.14.8-slim-bookworm` 固定 digest、按 `requirements.lock` 安装、导出两层镜像并 `Built`；两个服务 `healthy`；`HTTP_E2E_OK elapsed=5.884s`，JSON `pass=true`、健康计数 `delivered=7/pending=0/failed=0` | [`remote-ci/container-http-e2e.json`](remote-ci/container-http-e2e.json)、[`container-compose-ps.txt`](remote-ci/container-compose-ps.txt)、[`container-compose.log`](remote-ci/container-compose.log)、[日志节选](remote-ci/run-52116585695-excerpt.log) |
+| `verify` 的隔离恢复步骤 | 原生 HTTP 生成来源快照后运行 `backup_restore_drill.py`，上传 artifact；全部成功 | `HTTP_E2E_OK elapsed=5.776s`；`BACKUP_RESTORE_DRILL_OK`；JSON `pass=true`、6.982 s；源审计 15 条→最终 18 条，两库完整性/外键/哈希链通过，通知 8 行，重启后新预报/签发产品仍在 | [`remote-ci/backup-restore-result.json`](remote-ci/backup-restore-result.json)、[`remote-ci/backup-source-http-e2e.json`](remote-ci/backup-source-http-e2e.json)、[日志节选](remote-ci/run-52116585695-excerpt.log) |
+| `verify` 既有质量闸门 | 依赖安装、冻结回归、pytest、覆盖率、Ruff、契约、报告检查、Redocly 与清理全部成功 | pytest 73 passed / 35 subtests（14.93 s）；覆盖率运行 14.72 s，TOTAL 83%（2893/406/732/155）；Ruff `All checks passed!`；契约 `operations=29 app_writes=10 schemas=61 refs=226` | [`remote-ci/run-52116585695-summary.json`](remote-ci/run-52116585695-summary.json)、[日志节选](remote-ci/run-52116585695-excerpt.log) |
+
+完整证据映射、两个 artifact 的 ID/大小/GitHub 摘要/到期时间、原样文件及 SHA-256 清单见 [`remote-ci/README.md`](remote-ci/README.md)。构建、HTTP 与恢复的原始 JSON 已归档，Actions 的 zip archive 到期后仍可复核；完整日志含临时演示口令环境回显，因此只归档剔除了敏感内容的代表行节选，不把节选冒充全量日志。
+
+状态边界：GitHub 托管 Linux runner 的**在线全新构建已通过**，因此不再列作未验证项；本机 Windows 到 Docker Hub 的失败日志仍是本机事实。恢复演练已进入**按提交触发**的 CI，不是生产自动定时备份；无头 Edge UI、容量/压力、跨浏览器/安全、真实第三方通知、生产反向代理/多节点灾备仍不在本轮范围。Actions 对旧主版本的 Node 运行时提示属于非阻断警告，未改变工作流动作版本。

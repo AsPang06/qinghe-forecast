@@ -1,0 +1,148 @@
+{
+  "date": "2026-12-27",
+  "kind": "docker-compose-http-e2e",
+  "target": "http://127.0.0.1:18000",
+  "started_at": "2026-12-27T13:37:18.952540+00:00",
+  "pass": true,
+  "scheme_switch": {
+    "before": [
+      "calib-2023A",
+      2
+    ],
+    "switched": [
+      "initial-v0",
+      2
+    ],
+    "after_rollback": [
+      "calib-2023A",
+      4
+    ],
+    "previous_active_scheme_id": "sch_4b46d2abd76e"
+  },
+  "product": {
+    "product_id": "prd_2038f69b80734063",
+    "sha256": "7b81703a017d4d7545ce32470198163ab1ff1fa0fed1234613ae5a1a7c814635",
+    "forecast_id": "fc_c797fd0c171d42b1",
+    "issued_by": "usr_chief_01"
+  },
+  "replay": {
+    "source": "fc_c797fd0c171d42b1",
+    "replay": "fc_a581b45228234fca",
+    "points_identical": true,
+    "metrics_identical": true,
+    "correction_product_id": "prd_4861df06f9ca4bdd"
+  },
+  "alert": {
+    "alert_id": "QA-20261227-B8E9D6322BE0",
+    "rule_code": "missing_value",
+    "severity": "P1",
+    "open_before": 5,
+    "acknowledged_by": "usr_inspector_01"
+  },
+  "monitoring": {
+    "date": "2026-12-27",
+    "timezone": "Asia/Shanghai",
+    "data_arrival_rate": null,
+    "missing_count": 0,
+    "forecast_total": 3,
+    "forecast_succeeded": 3,
+    "forecast_success_rate": 1.0,
+    "avg_duration_ms": 100.41833333333334,
+    "rolling_dc": 0.9997330895237561,
+    "generated_at": "2026-12-27T13:37:19.948Z"
+  },
+  "audit": {
+    "SCHEME_CREATED": 2,
+    "SCHEME_ACTIVATED": 2,
+    "SCHEME_ROLLED_BACK": 1,
+    "FORECAST_REQUESTED": 2,
+    "FORECAST_SUCCEEDED": 3,
+    "FORECAST_REPLAYED": 1,
+    "FORECAST_RETURNED": 1,
+    "PRODUCT_ISSUED": 1,
+    "PRODUCT_CORRECTION_ISSUED": 1,
+    "QC_ALERT_ACKNOWLEDGED": 1
+  },
+  "health": {
+    "status": "ok",
+    "service": "qinghe-forecast-api",
+    "contract_version": "0.1.0",
+    "checked_at": "2026-12-27T13:37:24.835Z",
+    "checks": {
+      "database": {
+        "status": "ok",
+        "latency_ms": 0.865
+      },
+      "param_registry": {
+        "status": "ok",
+        "latency_ms": 5.457
+      },
+      "model_service": {
+        "status": "ok",
+        "latency_ms": 25.767
+      },
+      "notification_delivery": {
+        "status": "ok",
+        "pending": 0,
+        "delivered": 7,
+        "failed": 0,
+        "oldest_undelivered_at": null
+      },
+      "runtime": {
+        "status": "ok",
+        "pid": 7,
+        "uptime_seconds": 10.133,
+        "active_threads": 5,
+        "app_db_bytes": 1024000,
+        "disk_free_bytes": 91326840832
+      },
+      "http_requests": {
+        "status": "ok",
+        "total_requests": 86,
+        "status_classes": {
+          "2xx": 81,
+          "4xx": 5
+        },
+        "avg_duration_ms": 21.694,
+        "p95_duration_ms": 65.233,
+        "max_duration_ms": 77.155
+      }
+    }
+  },
+  "notification_log": {
+    "delivered": 7,
+    "failed": 0,
+    "pending": 0,
+    "events": [],
+    "lines": 0,
+    "jsonl_checked_by_script": false
+  },
+  "rbac_403_exercised": [
+    {
+      "method": "POST",
+      "path": "/api/v1/forecasts/fc_b45deef29c5c4130/issue",
+      "role": "forecaster",
+      "code": "ROLE_NOT_ALLOWED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/qc/alerts/QA-20261227-B8E9D6322BE0/acknowledge",
+      "role": "admin",
+      "code": "ROLE_NOT_ALLOWED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/monitoring/daily?date=2026-12-27",
+      "role": "forecaster",
+      "code": "ROLE_NOT_ALLOWED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/audit-logs",
+      "role": "inspector",
+      "code": "ROLE_NOT_ALLOWED"
+    }
+  ],
+  "finished_at": "2026-12-27T13:37:24.836749+00:00",
+  "elapsed_seconds": 5.884
+}

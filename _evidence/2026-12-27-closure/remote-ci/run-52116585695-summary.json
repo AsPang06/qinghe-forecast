@@ -1,0 +1,246 @@
+{
+  "captured_at_utc": "2026-12-27T13:40:10.108433+00:00",
+  "source": "GitHub REST API / gh run view for public repository AsPang06/qinghe-forecast; raw logs and archives retained locally outside Git",
+  "run": {
+    "databaseId": 52116585695,
+    "name": "phase2-quality-gates",
+    "workflowName": "phase2-quality-gates",
+    "event": "push",
+    "headSha": "0b7340d553790d977c15cc4d5f040910cf732d81",
+    "status": "completed",
+    "conclusion": "success",
+    "createdAt": "2026-12-27T13:36:17Z",
+    "updatedAt": "2026-12-27T13:37:42Z",
+    "url": "https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695"
+  },
+  "jobs": [
+    {
+      "id": 161151487496,
+      "name": "container-build-and-http",
+      "status": "completed",
+      "conclusion": "success",
+      "startedAt": "2026-12-27T13:36:25Z",
+      "completedAt": "2026-12-27T13:37:30Z",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Install verified HTTP acceptance dependencies",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Build final images from source without a pre-existing application image",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 6,
+          "name": "Start the two-service stack and wait for health",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 7,
+          "name": "Real HTTP golden path against the built Compose stack",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 8,
+          "name": "Capture container health and diagnostics",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 9,
+          "name": "Upload container acceptance results",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Stop and remove the ephemeral Compose stack",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 19,
+          "name": "Post Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 20,
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 21,
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 161151487874,
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success",
+      "startedAt": "2026-12-27T13:36:25Z",
+      "completedAt": "2026-12-27T13:37:41Z",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Install verified dependencies",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Numerical kernel and golden-data regression gate",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 6,
+          "name": "Full automated tests (backend, forecast, quality, deploy assets)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 7,
+          "name": "Branch coverage on src (measured baseline 83%; require at least 80%)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 8,
+          "name": "Ruff static checks (E4, E7, E9, F)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 9,
+          "name": "Contract structure, RBAC and trust boundary checks",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Isolated backup, restore, and restart drill on loopback",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Upload backup and restore drill results",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 12,
+          "name": "Final report TOC, page map and text-quality anchors",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 13,
+          "name": "Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 14,
+          "name": "External OpenAPI 3.1 lint (Redocly CLI 2.99.0)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 26,
+          "name": "Post Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 27,
+          "name": "Post Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 28,
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 29,
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 17979007902,
+      "name": "ci-backup-restore-0b7340d553790d977c15cc4d5f040910cf732d81",
+      "size_in_bytes": 4467,
+      "digest": "sha256:1594a0b89912d66ce25d9f3824076dd492b9231bc6bc8e72c88d4306e402785d",
+      "created_at": "2026-12-27T13:37:34Z",
+      "expires_at": "2027-03-27T13:36:17Z",
+      "expired": false,
+      "archive_download_url": "https://api.github.com/repos/AsPang06/qinghe-forecast/actions/artifacts/17979007902/zip"
+    },
+    {
+      "id": 17978354353,
+      "name": "ci-container-http-0b7340d553790d977c15cc4d5f040910cf732d81",
+      "size_in_bytes": 3059,
+      "digest": "sha256:d260e269ac9764dd07cb813d8f695f6ce198e2f0dbc7e7f14942bd438a4280e6",
+      "created_at": "2026-12-27T13:37:25Z",
+      "expires_at": "2027-03-27T13:36:17Z",
+      "expired": false,
+      "archive_download_url": "https://api.github.com/repos/AsPang06/qinghe-forecast/actions/artifacts/17978354353/zip"
+    }
+  ]
+}

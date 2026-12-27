@@ -105,3 +105,12 @@ qinghe-forecast/
 ```
 
 后续阶段在冻结契约下填充 L2–L5 和前端，不改变本文件的依赖方向；确有架构变化必须新增/修订 ADR 并更新 OpenAPI 版本。基线日期、已验证命令与未做事项见 [README](../README.md)。
+
+## 交付后执行状态注记（2026-12-27 追加）
+
+> 本文是冻结的 v0.1 架构基线，以上“尚未配置/运行远端 CI”“最终实现与演练结果另存证据”等是当时状态，原文保留作历史。以下仅追加 v2.0 交付后的实际执行，不改变分层、数据所有权、服务边界或任何设计决策。
+
+- **远端 CI 已运行并扩展为两类作业。** `.github/workflows/ci.yml` 在 GitHub 托管 Linux runner 上执行 `verify`（既有质量门禁，加隔离备份恢复演练）和新作业 `container-build-and-http`。提交 `0b7340d…` 的 [run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695) `completed/success`；此前仅 `verify` 的远端质量门禁也已通过。该事实收窄第 5 节表中“尚未运行远端 CI”的旧口径，不改写 v2.0 验收当时未引用远端 CI 的历史。
+- **容器干净构建的边界已由托管 runner 补强。** `container-build-and-http` 在全新托管 runner 中先移除同名镜像，再执行 `docker compose build --no-cache`，实际从 Docker Hub 拉取固定摘要的 Python 基镜像并构建两服务；Compose 两服务 `healthy`，真实回环 HTTP E2E `pass=true`，5.884 s。此前本机 Windows Docker Desktop 到 Docker Hub 失败、随后以本地旧镜像离线增量实跑的记录各自保留；托管 Linux runner 成功不等于本机联网构建成功，也不是生产容量/高可用验证。
+- **备份恢复由脚本走向可重复 CI 演练。** `verify` 先以原生双进程生成来源快照，再运行单机隔离脚本：双 SQLite 备份、独立目录恢复、读历史、新增业务、停止并重启复核。run `52116585695` 实测 `pass=true`、6.982 s，审计 15→18 条、最终完整性/外键/哈希链 OK、通知 8 行。它验证所实现的恢复路径，不是自动定时生产备份、跨资产同步事务、异地灾备、RPO/RTO 或高可用。
+- **仍保留的架构边界。** 单机 SQLite 单实例、单写者、进程内健康快照、有界模型重试均未改变；生产 TLS/反向代理、容量与长稳、多节点灾备、跨浏览器/安全测试、外部通知通道尚未验收。无头 Edge UI 未在此次 CI 重跑。完整命令、原始 JSON、日志节选与哈希见[闭环补强记录](../_evidence/2026-12-27-closure/README.md)和[远端 CI 归档](../_evidence/2026-12-27-closure/remote-ci/README.md)。

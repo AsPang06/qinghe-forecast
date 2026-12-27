@@ -4,7 +4,7 @@
 
 > **验证边界：** v2.0 最终验收在本机 Windows 11、Python 3.14.8、两个独立 uvicorn 与真实回环 HTTP、无头 Microsoft Edge 上完成。实测：pytest 73 passed、35 subtests passed；分支覆盖率 83%（阈值 80%）；Ruff PASS；冻结回归 4/4 PASS；轻量契约 PASS；HTTP 黄金路径 PASS（6.871 s）；浏览器 42/42、9 张截图（约 18.8 s）；报告经本机 Microsoft Word 渲染为 PDF。v2.0 最终验收本身未重跑 Docker Compose、未把远端 CI 纳入最终验收、未执行备份恢复演练；不给出生产容量、灾备、渗透测试或外部 webhook 结论。
 >
-> **交付后的独立补强（不改写 `v2.0-final` 及 v2.0 报告）：** 最终增量在 Docker Desktop 上以本地旧镜像进行**离线**增量构建并启动隔离双服务，`healthy` 后真实回环 HTTP E2E `pass=true`（4.004 s）；仓库原 Dockerfile 的**全新联网构建未通过**（本机无法连接 Docker Hub），因此不宣称干净环境重建成功。SQLite 备份恢复/重启演练 `pass=true`（11.457 s）：历史 15 条审计与产品指纹可读，恢复后新增预报/签发/通知，重启后审计 18 条、完整性/外键/链 OK。两项均由新增脚本与原始证据复核，详见[闭环补强证据](_evidence/2026-12-27-closure/README.md)。补强提交的远端 [GitHub Actions 质量门禁](https://github.com/AsPang06/qinghe-forecast/actions/runs/52115917202) 全部步骤通过；仍不声称自动定时备份、异地灾备、高可用、生产容量/安全或外部 webhook 已验收。
+> **交付后的独立补强（不改写 `v2.0-final` 及 v2.0 报告）：** 本机最终增量在 Docker Desktop 上以本地旧镜像进行**离线**增量构建并启动隔离双服务，`healthy` 后真实回环 HTTP E2E `pass=true`（4.004 s）；仓库原 Dockerfile 的在线全新构建在本机 Windows 未通过（无法连接 Docker Hub），失败记录保留。SQLite 备份恢复/重启演练在本机 `pass=true`（11.457 s）：历史 15 条审计与产品指纹可读，恢复后新增预报/签发/通知，重启后审计 18 条、完整性/外键/链 OK；该隔离演练随后已纳入 CI `verify`。后续 [GitHub Actions run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695)（提交 `0b7340d…`）两作业全成功：独立容器作业在全新 GitHub 托管 Linux runner 在线干净构建，双服务 `healthy` 且真实回环 HTTP E2E `pass=true`（5.884 s）；`verify` 既有质量门禁与隔离恢复演练通过（6.982 s，审计 15→18、通知 8 行）。托管 runner 成功不消除本机联网失败，也不是生产部署验收；仍不声称自动定时备份、异地灾备、高可用、生产容量/安全或外部 webhook 已验收。详见[闭环补强证据](_evidence/2026-12-27-closure/README.md)及[远端 CI 原始归档](_evidence/2026-12-27-closure/remote-ci/README.md)。
 
 ## 1. 系统组成与阶段进展
 
@@ -30,7 +30,7 @@
 | 阶段四 | 产品治理与质控闭环 | 预报退回/签发/更正/撤回、质检告警确认、监控日统计与审计、通知落盘接入；部署配置检查通过。unittest 59/59，HTTP 黄金路径 7.267 s，浏览器 42/42、9 张截图。 | [阶段四证据](_evidence/2026-12-28/README.md) |
 | 阶段五 | 质量收口与 v1.0 | 修正模型水量平衡与冻结源码指纹；接入可观测性与 JSONL 运行日志；预报失败实现有界退避重试。pytest 73 项与 35 subtests 通过、分支覆盖 83%、Ruff PASS；报告 v1.0 共 49 页。 | [阶段五证据](_evidence/2026-12-29/README.md) |
 | 阶段六 | 最终交付与 v2.0 | 全文统稿，统一正文、图注、SRS、测试报告与 RUNBOOK 口径；复跑全部质量门禁、真实 HTTP 黄金路径与无头 Edge 验收；报告经 Microsoft Word 渲染为 53 页 PDF；建立本地发布标签 `v2.0-final` 与工作区外备份。 | [阶段六证据](_evidence/2026-12-30/README.md) |
-| 交付后补强 | 最终增量容器与备份恢复演练 | 在 `v2.0-final` 之后独立复验最终增量容器（离线增量构建、隔离双服务、真实 HTTP E2E）和单机多库备份恢复/重启；保留联网全新构建失败与灾备等残余边界。补强提交随后经远端 GitHub Actions 质量门禁验证，全部步骤通过。 | [闭环补强证据](_evidence/2026-12-27-closure/README.md) |
+| 交付后补强 | 最终容器、备份恢复与 CI 实跑 | 在 `v2.0-final` 之后先在本机复验最终增量容器（离线增量构建、隔离双服务、真实 HTTP E2E）和单机多库备份恢复/重启；随后将隔离恢复演练加入 CI，并在 GitHub 托管 Linux runner 实测干净联网构建与最终容器 HTTP。本机 Windows 联网失败、无头 Edge 未在 CI 重跑及灾备等残余边界仍保留。 | [闭环补强证据](_evidence/2026-12-27-closure/README.md)、[远端 CI 归档](_evidence/2026-12-27-closure/remote-ci/README.md) |
 
 ### 1.3 最终交付物
 
@@ -39,8 +39,8 @@
 | 可运行业务纵切 | FastAPI 为两个独立进程：应用服务 `app` 与独立模型服务 `model-service`；显式启用真实模型服务，不是静默 fallback。场景、参数治理、起报、模型作业、回放、签发、更正撤回、质控告警、监控、审计与通知沿 HTTP 联通。 | [应用代码](src/qinghe/)、[最终阶段 HTTP 黄金路径](_evidence/2026-12-30/http-e2e.json)、[最终阶段 UI 验收](_evidence/2026-12-30/ui-e2e.json) |
 | 水文数值内核 | 二期修复模型水量平衡；在冻结参数集 `calib-2023A` 上，4 场黄金事件全部通过回归门禁，详见第 2.1 节。 | [模型内核](src/xaj/)、[最终阶段回归 JSON](_evidence/2026-12-30/logs/regression.json)、[总结报告](report/青河流域洪水预报系统（二期）总结报告_v2.0.pdf)第 6 章 |
 | 总报告 | 《青河流域洪水预报系统（二期）总结报告》v2.0：摘要、8 章、参考文献，共 53 页。 | [PDF 交付稿](report/青河流域洪水预报系统（二期）总结报告_v2.0.pdf)、[DOCX 可编辑稿](report/青河流域洪水预报系统（二期）总结报告_v2.0.docx)、[最终报告核验日志](_evidence/2026-12-30/logs/report-check.log) |
-| 工程文档 | [软件需求规格说明（QH-SRS-001）](docs/SRS.md)：v0.1 冻结需求正文，附质量收口阶段回注的附录 A 与最终交付阶段回注的附录 B；[测试与验收报告 v2.0](docs/测试报告.md)、[运维与交付手册 v2.0](docs/RUNBOOK.md) 与本 README。 | [docs/](docs/) |
-| 代码与部署 | 本地 Git 发布标签 `v2.0-final` 指向最终交付提交；GitHub 仓库保留 CI 配置与容器部署基线。最终验收采用原生双进程；容器证据保持其所属阶段的口径。 | [CI 配置](.github/workflows/ci.yml)、[compose.yaml](compose.yaml)、[Dockerfile](Dockerfile)、[最终阶段证据](_evidence/2026-12-30/README.md) |
+| 工程文档 | [软件需求规格说明（QH-SRS-001）](docs/SRS.md)：v0.1 冻结需求正文，附质量收口阶段回注的附录 A、最终交付阶段回注的附录 B，以及交付后补强回注的附录 C；[测试与验收报告 v2.0](docs/测试报告.md)、[运维与交付手册 v2.0](docs/RUNBOOK.md) 与本 README 均在文末或补记中区分冻结结论与后续实测。 | [docs/](docs/) |
+| 代码与部署 | 本地 Git 发布标签 `v2.0-final` 指向最终交付提交且未移动；GitHub 仓库的 CI 现含 `verify`（质量门禁与隔离恢复演练）和 `container-build-and-http`（托管 runner 干净构建、Compose 健康与真实 HTTP）。v2.0 最终验收仍采用本机原生双进程，后续结果单列。 | [CI 配置](.github/workflows/ci.yml)、[compose.yaml](compose.yaml)、[Dockerfile](Dockerfile)、[远端 CI 实测](_evidence/2026-12-27-closure/remote-ci/README.md)、[最终阶段证据](_evidence/2026-12-30/README.md) |
 | 本地备份 | 工作区外本地备份目录保存完整 Git bundle、报告 DOCX/PDF 副本与 SHA-256 校验清单，可独立复核。备份是本地资产，不随 GitHub 仓库发布。 | 备份校验清单（SHA-256）见工作区外本地备份目录 |
 
 ## 2. 最终验证结果
@@ -75,7 +75,7 @@
 
 较早阶段的证据索引（[容器路线阶段记录](_evidence/2026-12-26/README.md) 第 5 节与[产品治理阶段记录](_evidence/2026-12-28/README.md)）记录了当时在 Windows 11 + Docker Desktop（WSL2）下实际构建并启动 Compose、两个服务 healthy，以及 Compose 下的 HTTP 黄金路径通过；容器路线未驱动无头 Edge。此后代码、文档与报告继续演进，因此该证据只证明容器化路线在所属阶段可运行，不代替最终版本的原生双进程与 Edge 实测，也不宣称最终容器镜像已重验。
 
-交付后补强见[最终增量容器与备份恢复实测](_evidence/2026-12-27-closure/README.md)：最终代码经本地旧镜像**离线**增量重建后在隔离 Compose 中通过回环 HTTP E2E，容器内 26 个代码/配置/前端文件与宿主最终树 SHA-256 全部一致；这不是联网全新构建，仓库 `compose.yaml` 的原 `--build` 在本机拉取元数据失败，失败日志亦保留。补强提交的远端 GitHub Actions 质量门禁全部步骤通过；该补强没有重跑无头 Edge UI 或压力/安全测试。
+交付后补强见[最终增量容器与备份恢复实测](_evidence/2026-12-27-closure/README.md)：最终代码先经本机旧镜像**离线**增量重建，在隔离 Compose 中通过回环 HTTP E2E，容器内 26 个代码/配置/前端文件与宿主最终树 SHA-256 全部一致；仓库 `compose.yaml` 的原 `--build` 在本机 Windows 拉取元数据失败，失败日志保留，离线成功不冒充该次联网成功。随后 [GitHub Actions run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695) 的独立容器作业在全新 GitHub 托管 Linux runner 上在线执行 `docker compose build --no-cache`，实际拉取固定摘要基镜像、构建两服务并将容器启至 `healthy`，真实回环 HTTP E2E `pass=true`（5.884 s）；`verify` 的既有质量门禁与隔离备份恢复/重启演练也通过（`pass=true`、6.982 s，审计 15→18、通知 8 行）。这补齐了托管 Linux runner 的在线干净构建与 CI 恢复演练证据，但不改写本机 Windows 失败；本轮没有在 CI 重跑无头 Edge UI，也不构成压力、安全或生产验收。原始文件、日志节选与哈希见[远端 CI 归档](_evidence/2026-12-27-closure/remote-ci/README.md)。
 
 ## 3. 复现与增量复核
 
@@ -95,16 +95,16 @@ $py = 'C:\Users\33917\AppData\Local\Python\pythoncore-3.14-64\python.exe'
 
 总结报告同时提供可编辑的 Word 稿与交付 PDF。若需从数据重建，`tools/build_report.py --pages report/build/v20-pages-actual.json` 按已有页码映射生成同页码口径的 DOCX，随后在本机 Microsoft Word 中导出或另存为 PDF（Word COM `SaveAs2` 返回后仍须等待文件实际落盘）；之后再运行 `tools/check_report.py`。最终定稿 PDF 经 Microsoft Word 渲染并已留存核验日志；重建会改变时间戳与哈希，不应冒充冻结件。
 
-真实服务的黄金路径见 [HTTP 端到端取证脚本](scripts/smoke_day28.py) 与 [无头 Edge 验收脚本](scripts/ui_smoke_day28.mjs)。较早阶段的基础冒烟 [基础 HTTP 冒烟脚本](scripts/smoke_http.py) 不是最终证据的生产脚本。UI 脚本默认把输出写到较早阶段的证据目录；复跑时请用 `QINGHE_EVIDENCE_DIR`、`QINGHE_UI_WORK_DIR` 指向独立目录。脚本固定使用本机 Edge 路径，换机器需调整浏览器路径。运维检查、参数快照、导出与备份恢复步骤见 [RUNBOOK](docs/RUNBOOK.md)。部署定义保留于 [compose.yaml](compose.yaml) 与 [Dockerfile](Dockerfile)，是容器路线的可复现定义；v2.0 最终验收时未重跑镜像构建与启动门禁，交付后的离线增量构建/隔离运行与联网构建失败记录见[闭环补强证据](_evidence/2026-12-27-closure/README.md)。
+真实服务的黄金路径见 [HTTP 端到端取证脚本](scripts/smoke_day28.py) 与 [无头 Edge 验收脚本](scripts/ui_smoke_day28.mjs)。较早阶段的基础冒烟 [基础 HTTP 冒烟脚本](scripts/smoke_http.py) 不是最终证据的生产脚本。UI 脚本默认把输出写到较早阶段的证据目录；复跑时请用 `QINGHE_EVIDENCE_DIR`、`QINGHE_UI_WORK_DIR` 指向独立目录。脚本固定使用本机 Edge 路径，换机器需调整浏览器路径。运维检查、参数快照、导出与备份恢复步骤见 [RUNBOOK](docs/RUNBOOK.md)。部署定义保留于 [compose.yaml](compose.yaml) 与 [Dockerfile](Dockerfile)，是容器路线的可复现定义；v2.0 最终验收时未重跑镜像构建与启动门禁，后续已分别记录本机离线增量运行与失败的本机 Windows 联网构建（[闭环补强证据](_evidence/2026-12-27-closure/README.md)），以及 GitHub 托管 Linux runner 的在线干净构建与最终容器 HTTP 实测（[远端 CI 归档](_evidence/2026-12-27-closure/remote-ci/README.md)、run `52116585695`）。
 
-单机备份恢复演练可直接复跑 [备份恢复演练脚本](scripts/backup_restore_drill.py)：它会以 SQLite 在线备份 API 备份两个数据库，在独立目录/随机回环端口恢复并核对业务指纹，增加一次预报/签发/通知后重启复核完整性与审计链。命令、参数与实测读数见 [RUNBOOK 第 7 节](docs/RUNBOOK.md#7-备份恢复与重启已演练的单机脚本)。请使用新的空目标目录与新的结果文件，不要覆盖原始证据。
+单机备份恢复演练可直接复跑 [备份恢复演练脚本](scripts/backup_restore_drill.py)：它会以 SQLite 在线备份 API 备份两个数据库，在独立目录/随机回环端口恢复并核对业务指纹，增加一次预报/签发/通知后重启复核完整性与审计链。命令、参数与实测读数见 [RUNBOOK 第 7 节](docs/RUNBOOK.md#7-备份恢复与重启已演练的单机脚本)。请使用新的空目标目录与新的结果文件，不要覆盖原始证据。该脚本已纳入 CI `verify`，[run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695) 实际演练 `pass=true`、6.982 s，原始结果在[远端 CI 归档](_evidence/2026-12-27-closure/remote-ci/README.md)；它按代码提交触发，不是生产环境的自动定时备份或灾备。
 
 ## 4. 仓库导航与发布基线
 
 ```text
 qinghe-forecast/
   README.md                         本页：系统组成、阶段路线与复核入口
-  docs/                             需求规格（含附录 A/B）、测试与验收报告、RUNBOOK
+  docs/                             需求规格（含附录 A/B/C）、测试与验收报告、RUNBOOK
   report/                           总结报告 v2.0 DOCX/PDF；report/build/ 页码映射等渲染证据
   src/xaj/                          新安江内核、数据验证与指标
   src/qinghe/                       模型服务、应用 API、RBAC、领域服务、存储、可观测性
@@ -116,10 +116,10 @@ qinghe-forecast/
   scripts/                          HTTP / 无头 Edge 端到端取证
   tools/                            契约、报告构建与检查
   _evidence/                        各阶段运行证据（只追加，不改写历史）
-  Dockerfile, compose.yaml          容器部署定义；.github/ 为 CI 配置
+  Dockerfile, compose.yaml          容器部署定义；.github/ 为 CI（verify + 容器验收）
 ```
 
 - **最终运行证据：** [最终阶段证据索引](_evidence/2026-12-30/README.md)。其他阶段证据目录按阶段保留，只代表各自阶段；旧报告 v0.x/v1.0、旧 SRS 正文和旧日志不追溯改写，也不替代最终实测。
 - **最终发布件：** 本地标签 `v2.0-final` 指向包含代码、SRS、报告 DOCX/PDF、证据索引与备份说明的最终交付提交。最终校验覆盖层的 SHA-256 清单与独立复核结论保存在本地备份目录；GitHub 仓库保留完整的发布提交历史。
-- **验证边界：** v2.0 最终报告的门禁与端到端验收均为本地实测，当时未引用远端 CI；交付后补强另行记录远端 GitHub Actions 结果，不把它写回 v2.0 原始验收。工作区外备份仍是本地资产，不随 GitHub 仓库发布。
-- **后续事项：** 真实生产部署、容量与长稳、多浏览器与安全测试、外部通知实际 webhook 通道、自动定时备份调度与异地灾备/高可用、干净环境联网全量镜像构建等仍在报告第 7 章列为后续事项；已补强的单机离线演练与离线增量容器不等同于这些事项完成。
+- **验证边界：** v2.0 最终报告的门禁与端到端验收均为本地实测，当时未引用远端 CI；交付后补强另行记录 GitHub Actions 的实测，不把它写回 v2.0 原始验收。后续 [run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695) 已分别验证托管 Linux runner 的在线干净构建/容器 HTTP 与 CI 隔离恢复演练；本机 Windows 联网失败记录仍保留，两者环境与结论不能混写。工作区外备份仍是本地资产，不随 GitHub 仓库发布。
+- **后续事项：** 真实生产部署与 TLS 反向代理、参考资源容量/并发/长稳、多节点高可用与异地灾备、跨浏览器与安全渗透、真实第三方通知通道、生产自动定时备份及失败告警等仍待完成。原报告 v2.0 第 7 章保留冻结时点的清单；此后已完成且仅限各自范围的事项——本地离线增量容器、本机单机恢复演练、托管 runner 在线干净构建与容器 HTTP、把隔离恢复演练纳入 CI——不再列作未验证，但都不等同于上述生产验收。原清单中的“干净环境在线重建未验证”仅在本节补强的托管 Linux runner 范围内关闭，本机 Windows 仍未通过。
