@@ -10,7 +10,7 @@
 | 最终增量容器实跑 | **通过**。`--network=none` 离线增量构建成功，隔离 Compose 双服务 `healthy`；真实回环 HTTP E2E `pass=true`，4.004 s | 最终增量代码在容器内、双服务 HTTP 闭环可用 | 不是联网全量重建、生产容量、压力或高可用测试 |
 | 备份恢复与故障演练 | **通过**。正式独立轮次 `pass=true`，11.457 s | 独立目录恢复后可读历史、新增预报/签发/通知、重启后保留，并再次通过完整性与审计链核验 | 仅单机 SQLite 备份/恢复/重启；不是自动定时备份、异地灾备、RPO/RTO 或高可用承诺 |
 
-环境为 Windows 11、Docker Desktop 29.10.2（linux）、Python 3.14.8。所有容器端口只发布到 `127.0.0.1`。旧项目栈及其旧镜像 ID 未被删除；补强验证在独立 Compose 项目 `qinghe-final-check`、独立命名卷和临时随机演示凭据中执行。
+本地环境为 Windows 11、Docker Desktop 29.10.2（linux）、Python 3.14.8。所有容器端口只发布到 `127.0.0.1`。旧项目栈及其旧镜像 ID 未被删除；补强验证在独立 Compose 项目 `qinghe-final-check`、独立命名卷和临时随机演示凭据中执行。验证结束只删除本任务创建的隔离项目/卷；补强提交还触发了 GitHub 托管的远端质量门禁，见第 5 节。
 
 ## 2. 容器增量构建与隔离运行
 
@@ -58,7 +58,7 @@ python -X utf8 scripts/backup_restore_drill.py `
 
 ## 5. 补强后的回归门禁
 
-在加入演练脚本、更新交付/运维文档后重跑；本节是补强回归，不替换 12/30 最终阶段的原始日志或覆盖率结果。业务源码未改，因此本次没有重新计算覆盖率，也没有重跑无头 Edge/远端 CI。
+在加入演练脚本、更新交付/运维文档后重跑本地门禁；本节不替换 12/30 最终阶段的原始日志或覆盖率结果。业务源码未改，因此本地没有重新计算覆盖率，也没有重跑无头 Edge。补强提交推送后另触发了 GitHub 托管的远端质量门禁，它独立于上述本地读数。
 
 | 门禁 | 实测 | 原始日志 |
 |---|---|---|
@@ -66,3 +66,4 @@ python -X utf8 scripts/backup_restore_drill.py `
 | Ruff 0.17.8 全仓 | `All checks passed!`，exit 0；新备份脚本单独检查亦通过 | [`ruff-closure.log`](ruff-closure.log)、[`ruff-backup-drill.log`](ruff-backup-drill.log) |
 | 轻量契约 | operations 29、app_writes 10、schemas 61、refs 226；RBAC/信任边界 PASS，exit 0 | [`contract-closure.log`](contract-closure.log) |
 | 四场冻结回归 | 4/4 PASS；event1 DC 0.99973309、event2 0.99838818、event3 0.99971539、event4 0.99906088，全部远小于 0.01 降幅门限 | [`regression-closure.log`](regression-closure.log) |
+| 远端 GitHub Actions `phase2-quality-gates` | 补强提交 `35891ff` 的 [run 52115917202](https://github.com/AsPang06/qinghe-forecast/actions/runs/52115917202) `completed/success`；`verify` 作业的依赖安装、冻结回归、pytest、覆盖率门限、Ruff、契约、报告检查、Redocly 外部 lint 与清理步骤全部 `success`。远端运行不替代上述本机原始证据，自动备份调度/演练定时任务仍未加入该工作流 | [GitHub Actions 运行页](https://github.com/AsPang06/qinghe-forecast/actions/runs/52115917202) |
