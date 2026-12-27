@@ -22,15 +22,22 @@
 ## 3. 提交前验证
 
 ```powershell
-python tests/regression.py
-python -m unittest discover -s tests -p "test_*.py" -v
-python tools/validate_contract.py
+$env:PYTHONUTF8 = '1'
+$env:PYTHONPATH = 'src'  # 若外部测试库不在当前环境，再将其目录加在此变量中
+python -X utf8 tests/regression.py
+python -X utf8 -m pytest tests -q -p no:cacheprovider
+python -X utf8 -m coverage run --branch --source=src -m pytest tests -q -p no:cacheprovider
+python -X utf8 -m coverage report -m --fail-under=80
+python -X utf8 -m ruff check .
+python -X utf8 tools/validate_contract.py
+python -X utf8 tools/check_docs.py
+python -X utf8 tools/check_report.py
 npx --yes @redocly/cli@2.99.0 lint openapi.yaml --extends=minimal
 ```
 
-- 若环境缺 pandas 导致 QC 用例 skip，请在 PR 和证据里如实写明覆盖范围；完整依赖可 `pip install -r requirements-dev.txt`。
+- 先安装运行与测试依赖；完整依赖清单见 `requirements.txt`、`requirements-dev.txt`。若环境缺 pandas 导致 QC 用例 skip，请在 PR 和证据里如实写明覆盖范围。
 - 数值/资料改动：贴出四场 DC/RMSE 与门禁结果，说明与基线差异。
-- 仅文档改动：至少跑契约检查（若动了契约）和必要的链接/渲染检查；视觉设计图需自检并保存命令证据。
+- 仅文档改动：至少运行 `tools/check_docs.py`；动了契约还需跑契约检查，涉及报告内容还需跑 `tools/check_report.py` 或必要渲染检查。视觉设计图需自检并保存命令证据。
 - 契约变更：重跑 `validate_contract.py`、Redocly lint 和单元测试，并把最终输出更新到证据索引；外部 lint 通过不代表运行时行为已实现，更正等业务规则仍需实现阶段集成测试。
 - 真实证据写到 `_evidence/<日期>/`，附环境、命令、结果和限制；截图/图应以仓库内实际文件为准，不伪造终端或通过记录。
 
@@ -55,4 +62,4 @@ npx --yes @redocly/cli@2.99.0 lint openapi.yaml --extends=minimal
 - 区分“实测/已运行”“设计/建议”“目标/未实现”；图题、页脚与 README 同步。
 - 报告引用真实指标，保留位数与口径；不把示意图中的示例数当作新的计算结果。
 - 中文标点一致；数据文件名大小写敏感；图片/表格有编号、标题与来源。
-- 提交前检查 Markdown 编码 UTF-8、无多余本地绝对路径和机器专属凭据。
+- 提交前运行 `python -X utf8 tools/check_docs.py`，检查已跟踪 Markdown 的本地链接、标题锚点与当前文档可移植性，并确认编码 UTF-8、无机器专属凭据；`_evidence/` 中的历史现场记录按当时环境保留，不改写原始读数。

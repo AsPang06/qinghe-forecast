@@ -7,7 +7,7 @@
 - **本地实测通过：** Windows 11 / Python 3.14.8，原生两独立 uvicorn 进程（app 与真实 model-service），临时端口、临时 SQLite；真实回环 HTTP 与无头 Edge（CDP）。冻结回归 4/4；`pytest` 73 passed、35 subtests passed，39.47 s；分支覆盖率 83%（阈值 80%）；Ruff `All checks passed!`；轻量契约 PASS；真实 HTTP 黄金路径 PASS，6.871 s；浏览器 42/42、9 张截图，约 18.760 s。报告 **v2.0** 由 Microsoft Word 渲染为 53 页 PDF，目录 47/47 匹配，68 组文本锚点通过，53/53 页可抽取文本。
 - **门槛与条件：** 测试通过工作区 `_probe/pylibs` 的 `PYTHONPATH` 使用已安装的测试/检查库；运行时以 `requirements.lock` 为准。UI 用固定路径 Microsoft Edge；HTTP 与 UI 都只走回环地址，不是容量、压力、安全、多浏览器或高可用测试。
 - **没有在最终版本重跑：** Docker Compose 最终增量、远端 GitHub Actions、Redocly 在线 lint、备份恢复/重建或故障演练、生产部署、外部 webhook。历史 [`2026-12-26`](../2026-12-26/README.md) 第 5 节与 12/28 工作包记录的是当时 Docker Desktop/WSL2 实际构建并启动 Compose、两服务 healthy 和 Compose HTTP 通过；那是容器路线历史证据，不代替原始双进程 + Edge 的最终验收，也不作最终镜像已重验的声明。12/30 只做本地最终门禁。
-- **最终成稿：** [总结报告 PDF v2.0](../../report/青河流域洪水预报系统（二期）总结报告_v2.0.pdf) · [DOCX v2.0](../../report/青河流域洪水预报系统（二期）总结报告_v2.0.docx)；文控 [SRS QH-SRS-001](../../docs/SRS.md)（v0.1 冻结需求原文 + 12/29 附录 A + 12/30 最终回注附录 B）、[测试与验收报告 v2.0](../../docs/测试报告.md)、[RUNBOOK v2.0](../../docs/RUNBOOK.md)、[根 README v2.0](../../README.md)。本地发布标签 `v2.0-final`；离线备份位于工作区外 [`../../../backup/2026-12-30`](../../../backup/2026-12-30/SHA256SUMS.txt)。
+- **最终成稿：** [总结报告 PDF v2.0](../../report/青河流域洪水预报系统（二期）总结报告_v2.0.pdf) · [DOCX v2.0](../../report/青河流域洪水预报系统（二期）总结报告_v2.0.docx)；文控 [SRS QH-SRS-001](../../docs/SRS.md)（v0.1 冻结需求原文 + 12/29 附录 A + 12/30 最终回注附录 B）、[测试与验收报告 v2.0](../../docs/测试报告.md)、[RUNBOOK v2.0](../../docs/RUNBOOK.md)、[根 README v2.0](../../README.md)。本地发布标签 `v2.0-final`；离线备份位于工作区外本地目录 `..\backup\2026-12-30\`（不随仓库发布）。
 
 ## 2. 质量门禁原始结果
 
@@ -66,6 +66,6 @@
 
 - [`environment.txt`](environment.txt)：实际主机、Python/包版本、浏览器/Word、最终验收路线和不做事项。机器时间见上，工作包标签为 12/30。
 - [`../../docs/测试报告.md`](../../docs/测试报告.md)、[`../../docs/RUNBOOK.md`](../../docs/RUNBOOK.md)、[`../../README.md`](../../README.md)：最终口径的易读说明和操作/复核入口。
-- 本地备份与哈希见工作区外 [`../../../backup/2026-12-30/SHA256SUMS.txt`](../../../backup/2026-12-30/SHA256SUMS.txt)；备份清单与工作区副本分离校验，Git bundle 解包后核对标签和文件。备份是可读离线副本，不等于已完成灾备恢复演练。
+- 本地备份与哈希见工作区外本地文件 `..\backup\2026-12-30\SHA256SUMS.txt`（不随仓库发布）；备份清单与工作区副本分离校验，Git bundle 解包后核对标签和文件。备份是可读离线副本，不等于已完成灾备恢复演练。
 
 复跑入口是根 README 第 3 节；报告核验为 `python -X utf8 tools/check_report.py`。复跑会改写临时数据库/端口与当前日志，原始最终证据请以本目录现有冻结文件为准，不覆盖原件。

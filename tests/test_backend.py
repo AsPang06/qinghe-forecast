@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
+from qinghe import __version__ as QINGHE_VERSION  # noqa: E402
 from qinghe.api import create_app  # noqa: E402
 from qinghe.model_service import create_app as create_model_app  # noqa: E402
 from qinghe.security import hash_password, verify_password  # noqa: E402
@@ -250,6 +251,9 @@ class BackendContractTests(unittest.TestCase):
         self.assertEqual(result.status_code, 200)
         body = result.json()
         self.assertEqual(body["status"], "degraded")
+        self.assertEqual(QINGHE_VERSION, "0.2.0")
+        self.assertEqual(body["contract_version"], QINGHE_VERSION)
+        self.assertEqual(self.client.app.version, QINGHE_VERSION)
         self.assertEqual(body["checks"]["database"]["status"], "ok")
         self.assertEqual(body["checks"]["param_registry"]["status"], "ok")
         self.assertEqual(body["checks"]["model_service"]["status"], "unavailable")

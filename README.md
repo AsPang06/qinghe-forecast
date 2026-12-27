@@ -6,7 +6,7 @@
 >
 > **交付后的独立补强（不改写 `v2.0-final` 及 v2.0 报告）：** 本机最终增量在 Docker Desktop 上以本地旧镜像进行**离线**增量构建并启动隔离双服务，`healthy` 后真实回环 HTTP E2E `pass=true`（4.004 s）；仓库原 Dockerfile 的在线全新构建在本机 Windows 未通过（无法连接 Docker Hub），失败记录保留。SQLite 备份恢复/重启演练在本机 `pass=true`（11.457 s）：历史 15 条审计与产品指纹可读，恢复后新增预报/签发/通知，重启后审计 18 条、完整性/外键/链 OK；该隔离演练随后已纳入 CI `verify`。后续 [GitHub Actions run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695)（提交 `0b7340d…`）两作业全成功：独立容器作业在全新 GitHub 托管 Linux runner 在线干净构建，双服务 `healthy` 且真实回环 HTTP E2E `pass=true`（5.884 s）；`verify` 既有质量门禁与隔离恢复演练通过（6.982 s，审计 15→18、通知 8 行）。托管 runner 成功不消除本机联网失败，也不是生产部署验收；仍不声称自动定时备份、异地灾备、高可用、生产容量/安全或外部 webhook 已验收。详见[闭环补强证据](_evidence/2026-12-27-closure/README.md)及[远端 CI 原始归档](_evidence/2026-12-27-closure/remote-ci/README.md)。
 >
-> **交付后功能增量 v0.2.0（本地工作区，不改写上述 v2.0 冻结报告、标签与证据）：** 在二期冻结代码上补齐了原先仅停留在需求/契约的自动调度（manual 之外的 `daily`、`flood_season`，持久化游标、前序成功约束、失败阻断与终态通知）、定时任务的源场次与前置输入传递，以及值班长对**尚在排队、未被模型认领**预报的初始状态校正（新不可变快照、前后值、版本、原因与审计）。OpenAPI 与 `contract_version` 升至 `0.2.0`，工作台方案登记可选择定时调度、可查看调度游标，预报详情显示当前初态与校正记录，值班长可对排队任务校正。新增本地质量门禁读数见第 2.0 节；本次**没有**新增真实双进程 HTTP 或浏览器端到端验收，也没有重跑 Docker/CI、重新生成 Word/PDF 报告或移动 `v2.0-final`。自动调度仍是单机 worker 的本地实现，不等于生产调度平台。
+> **交付后功能增量 v0.2.0（独立于上述 v2.0 冻结报告、标签与证据）：** 在二期冻结代码上补齐了原先仅停留在需求/契约的自动调度（manual 之外的 `daily`、`flood_season`，持久化游标、前序成功约束、失败阻断与终态通知）、定时任务的源场次与前置输入传递，以及值班长对**尚在排队、未被模型认领**预报的初始状态校正（新不可变快照、前后值、版本、原因与审计）。OpenAPI 与 `contract_version` 升至 `0.2.0`，工作台方案登记可选择定时调度、可查看调度游标，预报详情显示当前初态与校正记录，值班长可对排队任务校正。初版本地质量门禁读数见第 2.0 节；原增量提交 `ee757b9` 的 [GitHub Actions run 52124737887](https://github.com/AsPang06/qinghe-forecast/actions/runs/52124737887) 已两作业全成功，其中容器作业覆盖既有的真实 HTTP 黄金路径。增量**没有**新增针对新表单、初态校正或调度游标的真实浏览器端到端验收，没有重新生成 Word/PDF 报告或移动 `v2.0-final`。交付后规范化修复统一了健康检查契约版本并加入文档链接/锚点/可移植性检查，详见第 2.0 节及[v0.2.0 增量与复验记录](_evidence/2026-12-27-v020/README.md)。自动调度仍是单机 worker 的本地实现，不等于生产调度平台。
 
 ## 1. 系统组成与阶段进展
 
@@ -33,7 +33,7 @@
 | 阶段五 | 质量收口与 v1.0 | 修正模型水量平衡与冻结源码指纹；接入可观测性与 JSONL 运行日志；预报失败实现有界退避重试。pytest 73 项与 35 subtests 通过、分支覆盖 83%、Ruff PASS；报告 v1.0 共 49 页。 | [阶段五证据](_evidence/2026-12-29/README.md) |
 | 阶段六 | 最终交付与 v2.0 | 全文统稿，统一正文、图注、SRS、测试报告与 RUNBOOK 口径；复跑全部质量门禁、真实 HTTP 黄金路径与无头 Edge 验收；报告经 Microsoft Word 渲染为 53 页 PDF；建立本地发布标签 `v2.0-final` 与工作区外备份。 | [阶段六证据](_evidence/2026-12-30/README.md) |
 | 交付后补强 | 最终容器、备份恢复与 CI 实跑 | 在 `v2.0-final` 之后先在本机复验最终增量容器（离线增量构建、隔离双服务、真实 HTTP E2E）和单机多库备份恢复/重启；随后将隔离恢复演练加入 CI，并在 GitHub 托管 Linux runner 实测干净联网构建与最终容器 HTTP。本机 Windows 联网失败、无头 Edge 未在 CI 重跑及灾备等残余边界仍保留。 | [闭环补强证据](_evidence/2026-12-27-closure/README.md)、[远端 CI 归档](_evidence/2026-12-27-closure/remote-ci/README.md) |
-| v0.2.0 功能增量 | 定时滚动补强与初态校正 | 自动调度配置/游标/runner、终态失败通知、queued 初始状态校正、OpenAPI v0.2.0 与工作台入口。仅做本机自动化验证（79 passed、43 subtests、分支覆盖 84%、Ruff、契约）；未新增真实 HTTP/浏览器 E2E，未重发容器/报告。 | [本次本地增量记录](_evidence/2026-12-27-v020/README.md) |
+| v0.2.0 功能增量 | 定时滚动补强与初态校正 | 自动调度配置/游标/runner、终态失败通知、queued 初始状态校正、OpenAPI v0.2.0 与工作台入口；初版本地自动化 79 passed、43 subtests、分支覆盖 84%；原增量提交 `ee757b9` 的远端 CI 两作业成功，规范化修复另加契约版本与文档检查。未新增新 UI 的真实浏览器 E2E，未重发 Word/PDF 报告。 | [增量与交付后复验记录](_evidence/2026-12-27-v020/README.md)、[原增量远端 CI](https://github.com/AsPang06/qinghe-forecast/actions/runs/52124737887) |
 
 ### 1.3 最终交付物
 
@@ -42,7 +42,7 @@
 | 可运行业务纵切 | FastAPI 为两个独立进程：应用服务 `app` 与独立模型服务 `model-service`；显式启用真实模型服务，不是静默 fallback。场景、参数治理、起报、模型作业、回放、签发、更正撤回、质控告警、监控、审计与通知沿 HTTP 联通。 | [应用代码](src/qinghe/)、[最终阶段 HTTP 黄金路径](_evidence/2026-12-30/http-e2e.json)、[最终阶段 UI 验收](_evidence/2026-12-30/ui-e2e.json) |
 | 水文数值内核 | 二期修复模型水量平衡；在冻结参数集 `calib-2023A` 上，4 场黄金事件全部通过回归门禁，详见第 2.1 节。 | [模型内核](src/xaj/)、[最终阶段回归 JSON](_evidence/2026-12-30/logs/regression.json)、[总结报告](report/青河流域洪水预报系统（二期）总结报告_v2.0.pdf)第 6 章 |
 | 总报告 | 《青河流域洪水预报系统（二期）总结报告》v2.0：摘要、8 章、参考文献，共 53 页。 | [PDF 交付稿](report/青河流域洪水预报系统（二期）总结报告_v2.0.pdf)、[DOCX 可编辑稿](report/青河流域洪水预报系统（二期）总结报告_v2.0.docx)、[最终报告核验日志](_evidence/2026-12-30/logs/report-check.log) |
-| 工程文档 | [软件需求规格说明（QH-SRS-001）](docs/SRS.md)：v0.1 冻结需求正文，附质量收口阶段回注的附录 A、最终交付阶段回注的附录 B，以及交付后补强回注的附录 C；[测试与验收报告 v2.0](docs/测试报告.md)、[运维与交付手册 v2.0](docs/RUNBOOK.md) 与本 README 均在文末或补记中区分冻结结论与后续实测。 | [docs/](docs/) |
+| 工程文档 | [软件需求规格说明（QH-SRS-001）](docs/SRS.md)：v0.1 冻结需求正文，附质量收口阶段回注的附录 A、最终交付阶段回注的附录 B、交付后补强回注的附录 C，以及 v0.2.0 功能增量附录 D；[测试与验收报告 v2.0](docs/测试报告.md)、[运维与交付手册 v2.0](docs/RUNBOOK.md) 与本 README 均在文末或补记中区分冻结结论与后续实测。 | [docs/](docs/) |
 | 代码与部署 | 本地 Git 发布标签 `v2.0-final` 指向最终交付提交且未移动；GitHub 仓库的 CI 现含 `verify`（质量门禁与隔离恢复演练）和 `container-build-and-http`（托管 runner 干净构建、Compose 健康与真实 HTTP）。v2.0 最终验收仍采用本机原生双进程，后续结果单列。 | [CI 配置](.github/workflows/ci.yml)、[compose.yaml](compose.yaml)、[Dockerfile](Dockerfile)、[远端 CI 实测](_evidence/2026-12-27-closure/remote-ci/README.md)、[最终阶段证据](_evidence/2026-12-30/README.md) |
 | 本地备份 | 工作区外本地备份目录保存完整 Git bundle、报告 DOCX/PDF 副本与 SHA-256 校验清单，可独立复核。备份是本地资产，不随 GitHub 仓库发布。 | 备份校验清单（SHA-256）见工作区外本地备份目录 |
 
@@ -63,17 +63,19 @@
 
 环境与版本快照见[最终阶段环境记录](_evidence/2026-12-30/environment.txt)。本工作区使用 Python 3.14.8；测试库位于 `_probe/pylibs` 并通过 PYTHONPATH 注入，不混入运行时依赖；运行依赖以 `requirements.lock` 和 `requirements.txt` 为准。
 
-### 2.0 交付后 v0.2.0 功能增量（本机自动化验证，独立于 v2.0 冻结读数）
+### 2.0 交付后 v0.2.0 功能增量（自动化与规范化复验，独立于 v2.0 冻结读数）
 
-以下为当前工作区新增后端与工作台入口后的本地实测，不改写 2 节表中 v2.0 的历史读数，也不代表完整生产验收：
+以下为新增后端与工作台入口后的本地自动化读数及交付后的规范化复验；不改写 2 节表中 v2.0 的历史读数，也不代表完整生产验收：
 
 | 检查 | 命令 / 对象 | 本次读数 | 边界 |
 |------|-------------|----------|------|
-| 全量自动化测试 | `python -X utf8 -m pytest tests -q -p no:cacheprovider` | **79 passed, 43 subtests passed**，0 failed / 0 skipped | 新增 6 项 `tests/test_phase2.py` 集成用例（含 8 subtests），走进程内 FastAPI TestClient，并非新增真实网络服务 E2E |
-| 分支覆盖率 | `python -X utf8 -m coverage run --branch --source=src -m pytest tests -q -p no:cacheprovider`；`coverage report -m --fail-under=80` | **84%**（3224 statements / 432 missed / 842 branches / 170 partial），阈值通过 | 仅 Python 进程内覆盖率，不含工作台 JS |
+| 全量自动化测试 | `python -X utf8 -m coverage run --branch --source=src -m pytest tests -q -p no:cacheprovider`（规范化复验实际执行入口） | **79 passed, 43 subtests passed**，0 failed / 0 skipped，用时 62.35 s | 新增 6 项 `tests/test_phase2.py` 集成用例（含 8 subtests），走进程内 FastAPI TestClient，并非新增真实网络服务 E2E |
+| 分支覆盖率 | `python -X utf8 -m coverage report -m --fail-under=80` | **84%**（3225 statements / 432 missed / 842 branches / 170 partial），阈值通过 | 仅 Python 进程内覆盖率，不含工作台 JS |
 | 静态检查 | `python -X utf8 -m ruff check .` | `All checks passed!` | 不检查静态前端脚本语义；本次另行以 `node --check` 验证 `web/index.html` 内联脚本语法通过 |
-| 轻量契约 | `python -X utf8 tools/validate_contract.py` | **PASS**；31 operations / 11 app_writes / 71 schemas / 255 refs | 静态一致性/覆盖检查，不是性能或真实 HTTP 测试 |
-| 容器/HTTP/浏览器 | 未重跑 | 无 v0.2.0 新结论 | 上文 v2.0 与闭环 CI 的旧实测不自动覆盖本增量；无头 Edge 新按钮、初态弹窗与调度游标展示未做浏览器端到端验收 |
+| 轻量契约 | `python -X utf8 tools/validate_contract.py` | **PASS**；31 operations / 11 app_writes / 71 schemas / 255 refs | 静态一致性/覆盖检查；规范化修复后另断言 Health 的 `contract_version` 常量、示例与 `info.version` 一致，不是性能或真实 HTTP 测试 |
+| 文档规范 | `python -X utf8 tools/check_docs.py` | `DOCS_CHECK_OK markdown=23 local_links=354 anchors=11 portable_current_docs=PASS` | 静态检查已跟踪 Markdown 的本地链接、标题锚点与当前文档的可移植性；不替代 Word/PDF 渲染审阅 |
+| 冻结回归与报告静态核验 | `python -X utf8 tests/regression.py`；`python -X utf8 tools/check_report.py` | 四场回归 **4/4 PASS**、门禁通过；报告 53 页、68 个文本锚点、53/53 页可抽取文本 | 规范化修复未改数值/报告内容；未重新渲染 Word/PDF，报告仍是 v2.0 冻结件 |
+| 容器/真实 HTTP（远端 CI） | 原增量提交 `ee757b9` 的 GitHub Actions run `52124737887` | `verify` 与 `container-build-and-http` 均成功 | 托管 runner 的容器作业走既有 HTTP 黄金路径，不执行新增调度/校正 UI 的浏览器点击；本地规范化修复未重发 Word/PDF 报告，浏览器新入口仍未新增 E2E |
 
 新增自动化覆盖重点：数据库从旧表结构迁移/幂等建表；手工/每日/汛期方案登记与调度游标；到期创建、前序成功后下一窗口、失败阻断与 exhausted 终态通知；值班长校正 queued 初态、旧快照保留、新快照冻结与审计、RBAC、幂等、参数/状态冲突防护以及 worker 持久化边界。工作台仅为静态语法通过，后端单元测试通过不等同于 UI 人工或自动化验收通过。
 
@@ -96,17 +98,19 @@
 
 ## 3. 复现与增量复核
 
-以下命令均在本机实际执行并通过。普通环境可去掉 `_probe/pylibs` 前缀，先安装测试依赖。脚本使用工作区或临时 SQLite 及临时端口；重跑会改写指定的输出或截图。要追溯最终阶段原始结果，请读取[最终阶段证据](_evidence/2026-12-30/README.md)，不要覆盖原始证据。
+以下为可移植的复跑命令；普通环境先安装 `requirements-dev.txt`，需要外部测试库时再将对应目录加到 `PYTHONPATH`。脚本使用工作区或临时 SQLite 及临时端口；重跑会改写指定的输出或截图。要追溯最终阶段原始结果，请读取[最终阶段证据](_evidence/2026-12-30/README.md)，不要覆盖原始证据。
 
 ```powershell
-$env:PYTHONPATH = 'D:\新安江模型\_probe\pylibs;D:\新安江模型\qinghe-forecast\src'
-$py = 'C:\Users\33917\AppData\Local\Python\pythoncore-3.14-64\python.exe'
+$env:PYTHONUTF8 = '1'
+$env:PYTHONPATH = 'src'
+$py = 'python'
 & $py -X utf8 tests/regression.py
 & $py -X utf8 -m pytest tests -q -p no:cacheprovider
 & $py -X utf8 -m coverage run --branch --source=src -m pytest tests -q -p no:cacheprovider
 & $py -X utf8 -m coverage report -m --fail-under=80
 & $py -X utf8 -m ruff check .
 & $py -X utf8 tools/validate_contract.py
+& $py -X utf8 tools/check_docs.py
 & $py -X utf8 tools/check_report.py
 ```
 
@@ -121,7 +125,7 @@ $py = 'C:\Users\33917\AppData\Local\Python\pythoncore-3.14-64\python.exe'
 ```text
 qinghe-forecast/
   README.md                         本页：系统组成、阶段路线与复核入口
-  docs/                             需求规格（含附录 A/B/C）、测试与验收报告、RUNBOOK
+  docs/                             需求规格（含附录 A/B/C/D）、测试与验收报告、RUNBOOK
   report/                           总结报告 v2.0 DOCX/PDF；report/build/ 页码映射等渲染证据
   src/xaj/                          新安江内核、数据验证与指标
   src/qinghe/                       模型服务、应用 API、RBAC、领域服务、存储、可观测性
@@ -131,12 +135,12 @@ qinghe-forecast/
   data/golden/                      冻结黄金资料与指纹
   tests/                            单元、集成、契约、回归
   scripts/                          HTTP / 无头 Edge 端到端取证
-  tools/                            契约、报告构建与检查
+  tools/                            契约、报告构建与检查、文档链接/锚点/可移植性检查
   _evidence/                        各阶段运行证据（只追加，不改写历史）
   Dockerfile, compose.yaml          容器部署定义；.github/ 为 CI（verify + 容器验收）
 ```
 
 - **最终运行证据：** [最终阶段证据索引](_evidence/2026-12-30/README.md)。其他阶段证据目录按阶段保留，只代表各自阶段；旧报告 v0.x/v1.0、旧 SRS 正文和旧日志不追溯改写，也不替代最终实测。
 - **最终发布件：** 本地标签 `v2.0-final` 指向包含代码、SRS、报告 DOCX/PDF、证据索引与备份说明的最终交付提交。最终校验覆盖层的 SHA-256 清单与独立复核结论保存在本地备份目录；GitHub 仓库保留完整的发布提交历史。
-- **验证边界：** v2.0 最终报告的门禁与端到端验收均为本地实测，当时未引用远端 CI；交付后补强另行记录 GitHub Actions 的实测，不把它写回 v2.0 原始验收。后续 [run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695) 已分别验证托管 Linux runner 的在线干净构建/容器 HTTP 与 CI 隔离恢复演练；本机 Windows 联网失败记录仍保留，两者环境与结论不能混写。工作区外备份仍是本地资产，不随 GitHub 仓库发布。
+- **验证边界：** v2.0 最终报告的门禁与端到端验收均为本地实测，当时未引用远端 CI；交付后补强另行记录 GitHub Actions 的实测，不把它写回 v2.0 原始验收。后续 [run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695) 已分别验证托管 Linux runner 的在线干净构建/容器 HTTP 与 CI 隔离恢复演练；带入 v0.2.0 增量的 [run 52124737887](https://github.com/AsPang06/qinghe-forecast/actions/runs/52124737887) 两作业也已成功，详见[v0.2.0 增量记录](_evidence/2026-12-27-v020/README.md)。本机 Windows 联网失败记录仍保留，不同环境与结论不能混写。工作区外备份仍是本地资产，不随 GitHub 仓库发布。
 - **后续事项：** 真实生产部署与 TLS 反向代理、参考资源容量/并发/长稳、多节点高可用与异地灾备、跨浏览器与安全渗透、真实第三方通知通道、生产自动定时备份及失败告警等仍待完成。原报告 v2.0 第 7 章保留冻结时点的清单；此后已完成且仅限各自范围的事项——本地离线增量容器、本机单机恢复演练、托管 runner 在线干净构建与容器 HTTP、把隔离恢复演练纳入 CI——不再列作未验证，但都不等同于上述生产验收。原清单中的“干净环境在线重建未验证”仅在本节补强的托管 Linux runner 范围内关闭，本机 Windows 仍未通过。

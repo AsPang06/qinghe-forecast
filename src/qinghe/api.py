@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response as FastAp
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
+from . import __version__ as APP_VERSION
 from .adjustments import adjust_initial_state
 from .config import load_named_param_set
 from .errors import ApiError, install_error_handlers
@@ -254,7 +255,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             operations.stop()
             worker.stop()
 
-    app = FastAPI(title="Qinghe Flood Forecast API", version="0.2.0", lifespan=lifespan)
+    app = FastAPI(title="Qinghe Flood Forecast API", version=APP_VERSION, lifespan=lifespan)
     app.state.settings = settings
     app.state.forecast_worker = worker
     app.state.operations_worker = operations
@@ -634,7 +635,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             checks["runtime"] = {"status": "ok", "message": "运行态指标暂不可得"}
         checks["http_requests"] = {"status": "ok", **app.state.http_metrics.snapshot()}
         overall = "ok" if all(item["status"] == "ok" for item in checks.values()) else "degraded"
-        return {"status": overall, "service": "qinghe-forecast-api", "contract_version": "0.2.0", "checked_at": now_utc(), "checks": checks}
+        return {"status": overall, "service": "qinghe-forecast-api", "contract_version": APP_VERSION, "checked_at": now_utc(), "checks": checks}
 
     # 零构建的静态工作台骨架；业务数据只通过 /api/v1/* 接口获取。
     web_dir = Path(__file__).resolve().parents[2] / "web"

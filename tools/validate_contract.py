@@ -91,7 +91,17 @@ def check(doc: dict[str, Any]) -> list[str]:
             errors.append(msg)
 
     ok(doc.get("openapi") == "3.1.0", "openapi 必须为 3.1.0")
-    ok(doc.get("info", {}).get("version") == "0.2.0", "info.version 必须为 0.2.0")
+    version = doc.get("info", {}).get("version")
+    ok(version == "0.2.0", "info.version 必须为 0.2.0")
+    health_schema = doc.get("components", {}).get("schemas", {}).get("Health", {})
+    health_version = health_schema.get("properties", {}).get("contract_version", {})
+    ok(health_version.get("const") == version, "Health.contract_version.const 必须与 info.version 一致")
+    health_ok = (
+        doc.get("paths", {}).get("/health", {}).get("get", {}).get("responses", {})
+        .get("200", {}).get("content", {}).get("application/json", {})
+        .get("examples", {}).get("ok", {}).get("value", {})
+    )
+    ok(health_ok.get("contract_version") == version, "/health 的 ok 示例 contract_version 必须与 info.version 一致")
     servers = [s.get("url") for s in doc.get("servers", [])]
     ok(servers == ["http://app:8000"], "顶层 servers 仅应指向应用服务 http://app:8000")
     schemes = doc.get("components", {}).get("securitySchemes", {})

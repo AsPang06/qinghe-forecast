@@ -48,7 +48,7 @@ UI 运行实际监控显示：业务日 2026-12-27、3/3 成功、缺测 0、到
 
 - **RIM 守恒修复：** `src/xaj/model.py` 蓄水式减去 `RIM`；`tests/test_water_balance.py` 9 项覆盖四场闭合、超容初值归一化、全零/干旱/暴雨及不透水径流不造水；`tests/test_regression_gate.py` 4 项与 `tests/regression.py` 实测四场。重算并刷新 `data/golden/baseline.json`、`manifest.json` 的源码指纹，未改冻结数据/参数/参考指标。
 - **可观测与重试：** `tests/test_day29.py` 5 项验证请求 JSONL 关联与敏感信息省略、`/health` 运行与 HTTP 快照、两次瞬态失败退避后成功、不可重试不重试、预算耗尽后失败且人工重放恢复。实际运行的 `logs/access*.jsonl`、`logs/model-calls*.jsonl` 为原生 HTTP/UI 冒烟产生；重试专项主要由隔离自动化测试覆盖，不能把本次黄金路径冒称发生了真实故障注入。
-- **报告与文档：** 最终报告位于 `report/青河流域洪水预报系统（二期）总结报告_v1.0.docx`（2,694,954 bytes）与同名 `.pdf`（5,112,909 bytes，49 页）；页码映射见 [`report/build/v10-pages-verified.json`](../../report/build/v10-pages-verified.json)。过程数量与脚本细节见 [`docs/测试报告.md`](../../docs/测试报告.md)、[`docs/RUNBOOK.md`](../../docs/RUNBOOK.md)、[`docs/adr/0005-observability-retry-and-quality-gates.md`](../../docs/adr/0005-observability-retry-and-quality-gates.md)。
+- **报告与文档：** 最终报告位于 `report/青河流域洪水预报系统（二期）总结报告_v1.0.docx`（2,694,954 bytes）与同名 `.pdf`（5,112,909 bytes，49 页）；当时使用的页码映射 `report/build/v10-pages-verified.json` 未随仓库跟踪（保留的历史文件名，不是当前可点击入口）。过程数量与脚本细节见 [`docs/测试报告.md`](../../docs/测试报告.md)、[`docs/RUNBOOK.md`](../../docs/RUNBOOK.md)、[`docs/adr/0005-observability-retry-and-quality-gates.md`](../../docs/adr/0005-observability-retry-and-quality-gates.md)。
 
 ## 复现命令
 
@@ -67,3 +67,5 @@ python -X utf8 tools\check_report.py --expect report\build\v10-pages-verified.js
 ```
 
 重跑会刷新一次性回环数据、截图、请求 ID、时间、日志与报告构建产物；保留当前交付记录用于追溯。本机平台的测试工具安装与临时目录 ACL 处理只是执行细节（见 `environment.txt`），不要求普通环境照搬探针路径。最终原始文件不因复现命令而重写为“示例输出”。历史 12/26–12/28 目录仍保留当时证据与报告版本说明，不把历史值当成本次最终门禁。
+
+> 上述代码块是 12/29 当时执行的原始命令记录，其中 `report\build\v10-pages-verified.json` 未随仓库跟踪，不能按该历史命令直接复跑报告核验；当前可复跑的报告核验入口见根 [README 第 3 节](../../README.md#3-复现与增量复核)及 [v2.0 最终阶段证据](../2026-12-30/README.md)。

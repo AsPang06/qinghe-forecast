@@ -65,8 +65,8 @@ paths:
                   value:
                     status: ok
                     service: qinghe-forecast-api
-                    contract_version: 0.1.0
-                    checked_at: '2026-12-25T22:30:00+08:00'
+                    contract_version: 0.2.0
+                    checked_at: '2026-12-27T22:30:00+08:00'
                     checks:
                       database:
                         status: ok
@@ -1619,7 +1619,7 @@ components:
           const: qinghe-forecast-api
         contract_version:
           type: string
-          const: 0.1.0
+          const: 0.2.0
         checked_at:
           type: string
           format: date-time

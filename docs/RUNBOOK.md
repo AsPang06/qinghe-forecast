@@ -2,7 +2,7 @@
 
 > 文档编号 QH-OPS-029　|　版本 **v2.0**　|　最终工作包 2026-12-30
 >
-> 适用：单机、单实例 SQLite 的演示/教学纵切（本机原生双进程，或既有的 Windows Docker Desktop 路线）。本手册说明实际实现的运行、健康、日志与重试行为，不把建议步骤写成已演练结果。v2.0 最终验收口径与证据见 [`测试报告.md`](测试报告.md)、[`报告 v2.0`](../report/青河流域洪水预报系统（二期）总结报告_v2.0.pdf) 第 6–7 章及 [`_evidence/2026-12-30`](../_evidence/2026-12-30/README.md)；12/26–12/29 记录为历史快照。交付后另做的最终增量容器与备份恢复实测见[闭环补强证据](../_evidence/2026-12-27-closure/README.md)，不改写 v2.0 冻结件及其当时边界；随后隔离恢复演练已纳入 CI，GitHub 托管 runner 也实测在线干净构建与最终容器 HTTP（[run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695)），详见[远端 CI 归档](../_evidence/2026-12-27-closure/remote-ci/README.md)。
+> 适用：单机、单实例 SQLite 的演示/教学纵切（本机原生双进程，或既有的 Windows Docker Desktop 路线）。本手册说明实际实现的运行、健康、日志与重试行为，不把建议步骤写成已演练结果。v2.0 最终验收口径与证据见 [`测试报告.md`](测试报告.md)、[`报告 v2.0`](../report/青河流域洪水预报系统（二期）总结报告_v2.0.pdf) 第 6–7 章及 [`_evidence/2026-12-30`](../_evidence/2026-12-30/README.md)；12/26–12/29 记录为历史快照。交付后另做的最终增量容器与备份恢复实测见[闭环补强证据](../_evidence/2026-12-27-closure/README.md)，不改写 v2.0 冻结件及其当时边界；随后隔离恢复演练已纳入 CI，GitHub 托管 runner 也实测在线干净构建与最终容器 HTTP（[run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695)），详见[远端 CI 归档](../_evidence/2026-12-27-closure/remote-ci/README.md)。带入 v0.2.0 增量的 [run 52124737887](https://github.com/AsPang06/qinghe-forecast/actions/runs/52124737887) 两作业亦成功，见[v0.2.0 增量与复验记录](../_evidence/2026-12-27-v020/README.md)。
 
 ## 1. 组成与状态
 
@@ -24,14 +24,14 @@
 
 ```powershell
 # 终端 A：模型服务
-Set-Location D:\新安江模型\qinghe-forecast
+Set-Location '<仓库根目录>'
 $env:PYTHONPATH = 'src'
 $env:QINGHE_INTERNAL_TOKEN = '<本地生成的高熵内部令牌>'
 $env:QINGHE_BOOTSTRAP_PASSWORD = '<至少 8 字符的本地演示口令>'
 python -X utf8 -m qinghe.model_service
 
 # 终端 B：App
-Set-Location D:\新安江模型\qinghe-forecast
+Set-Location '<仓库根目录>'
 $env:PYTHONPATH = 'src'
 $env:QINGHE_INTERNAL_TOKEN = '<与模型服务相同的值>'
 $env:QINGHE_BOOTSTRAP_PASSWORD = '<至少 8 字符的本地演示口令>'
@@ -102,9 +102,9 @@ python -X utf8 -m qinghe.api
 1. 先用独立工作目录和结果文件生成一份停止后的 HTTP 演示快照。`smoke_day28.py` 自行启动并停止两个隔离 uvicorn，留下 App/模型库、通知日志及冒烟结果；不要用正在承载其他数据的生产卷。下列脚本默认使用代码内的公开演示口令，仅适用于本机一次性隔离环境：
 
    ```powershell
-   Set-Location D:\新安江模型\qinghe-forecast
+   Set-Location '<仓库根目录>'
    $env:PYTHONUTF8 = '1'
-   $py = 'C:\Users\33917\AppData\Local\Python\pythoncore-3.14-64\python.exe'
+   $py = 'python'
    & $py -X utf8 scripts/smoke_day28.py --work-dir _probe\closure_source --result-json _probe\closure_source\http-e2e.json
    if ($LASTEXITCODE -ne 0) { throw 'smoke_day28 failed' }
    ```
@@ -130,11 +130,11 @@ python -X utf8 -m qinghe.api
 
 ## 8. 发版前验证清单
 
-在 `qinghe-forecast` 根按 [`测试报告.md`](测试报告.md) 第 3 节执行 pytest、分支覆盖率、Ruff、四场冻结回归、轻量契约、真实 HTTP/UI 冒烟与报告核验；v2.0 最终本地结果参考 **pytest 73 passed / 35 subtests、分支覆盖率 83%、Ruff 全过、回归 4/4 PASS、契约 PASS、HTTP 6.871 s、UI 42/42（9 张截图）、报告 53 页 / 目录 47 项 / 68 个锚点 / 53 页可抽取文本**，原始读数见 [`_evidence/2026-12-30`](../_evidence/2026-12-30/README.md)。交付后补强的当前结果另见[闭环补强记录](../_evidence/2026-12-27-closure/README.md)及其[远端 CI 归档](../_evidence/2026-12-27-closure/remote-ci/README.md)：本机完成容器离线增量 + 回环 E2E、备份恢复/重启演练，此前的[远端质量门禁 run 52115917202](https://github.com/AsPang06/qinghe-forecast/actions/runs/52115917202) 全部步骤通过；后续 [run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695)（提交 `0b7340d…`）两作业全成功：`verify` 质量闸门及隔离恢复演练通过（6.982 s），独立容器作业在全新 GitHub 托管 Linux runner 在线联网构建通过、双服务 `healthy`、真实回环 HTTP E2E `pass=true`（5.884 s）。托管 runner 的成功不消除本机 Windows 联网失败记录；这些都不是生产灾备、自动定时备份或容量验收。任何失败先定位再发布，不修改原始证据日志；数据/参数变更必须走版本治理与重算指纹，不能通过放宽 DC 门限或篡改冻结参考值“修绿”。最终报告和发布标签不会把未重跑项算作通过，补强结果单独记账。
+在 `qinghe-forecast` 根按 [`测试报告.md`](测试报告.md) 第 3 节执行 pytest、分支覆盖率、Ruff、四场冻结回归、轻量契约、文档检查、真实 HTTP/UI 冒烟与报告核验；v2.0 最终本地结果参考 **pytest 73 passed / 35 subtests、分支覆盖率 83%、Ruff 全过、回归 4/4 PASS、契约 PASS、HTTP 6.871 s、UI 42/42（9 张截图）、报告 53 页 / 目录 47 项 / 68 个锚点 / 53 页可抽取文本**，原始读数见 [`_evidence/2026-12-30`](../_evidence/2026-12-30/README.md)。交付后补强的结果另见[闭环补强记录](../_evidence/2026-12-27-closure/README.md)及其[远端 CI 归档](../_evidence/2026-12-27-closure/remote-ci/README.md)：本机完成容器离线增量 + 回环 E2E、备份恢复/重启演练，此前的[远端质量门禁 run 52115917202](https://github.com/AsPang06/qinghe-forecast/actions/runs/52115917202) 全部步骤通过；后续 [run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695)（提交 `0b7340d…`）两作业全成功：`verify` 质量闸门及隔离恢复演练通过（6.982 s），独立容器作业在全新 GitHub 托管 Linux runner 在线联网构建通过、双服务 `healthy`、真实回环 HTTP E2E `pass=true`（5.884 s）。带入 v0.2.0 增量的 [run 52124737887](https://github.com/AsPang06/qinghe-forecast/actions/runs/52124737887) 两作业亦成功；托管 runner 的成功不消除本机 Windows 联网失败记录，也不是生产灾备、自动定时备份或容量验收。任何失败先定位再发布，不修改原始证据日志；数据/参数变更必须走版本治理与重算指纹，不能通过放宽 DC 门限或篡改冻结参考值“修绿”。最终报告和发布标签不会把未重跑项算作通过，补强结果单独记账。
 
-## 9. v0.2.0 本地增量：自动调度与排队期初态校正
+## 9. v0.2.0 功能增量：自动调度与排队期初态校正
 
-> 第 1–8 节及 v2.0 冻结标签/证据继续有效。本节是当前本地工作区的运行说明；未新增生产部署、真实外部调度器、第三方通知、容量或高可用保证。新增本地自动化读数和限制见[测试报告第 9 节](测试报告.md#9-交付后-v020-本地功能增量验证不改写-v20-与前节冻结读数)与[v0.2.0 证据摘录](../_evidence/2026-12-27-v020/README.md)。
+> 第 1–8 节及 v2.0 冻结标签/证据继续有效。本节是 v0.2.0 功能增量的运行说明；未新增生产部署、真实外部调度器、第三方通知、容量或高可用保证。新增本地自动化读数和限制见[测试报告第 9 节](测试报告.md#9-交付后-v020-功能增量验证与规范化复验不改写-v20-与前节冻结读数)与[v0.2.0 增量与复验记录](../_evidence/2026-12-27-v020/README.md)。
 
 ### 9.1 启动依赖与配置
 
@@ -159,5 +159,5 @@ python -X utf8 -m qinghe.api
 
 ### 9.4 本增量验证与未覆盖
 
-- 本地自动化通过：全量 pytest **79 passed、43 subtests**；分支覆盖率 **84%**；Ruff 全过；轻量契约 PASS；内联脚本仅 `node --check` 语法通过。命令与限制见[测试报告第 9 节](测试报告.md#9-交付后-v020-本地功能增量验证不改写-v20-与前节冻结读数)。
-- 本次未重跑真实双进程 HTTP E2E、Docker/Compose、GitHub Actions、无头 Edge UI、压力/安全或 Word/PDF 报告；不要把 v2.0 旧通过数视为新增量已验证。调度测试用构造时刻与临时单机 SQLite；时区固定 `Asia/Shanghai`，未验证夏令时（上海无夏令时但其他时区不在范围）、分布式时钟、多个 worker 实例、高可用或生产 SLA。
+- 本地自动化通过：规范化修改后复验的全量测试 **79 passed、43 subtests**（62.35 s）；分支覆盖率 **84%**（3225 statements）；Ruff 全过；轻量契约 PASS（含健康检查版本常量与示例一致性）；冻结回归 **4/4 PASS**；报告静态核验通过（53 页、68 个锚点、53/53 页可抽取文本）；`tools/check_docs.py` 输出 `DOCS_CHECK_OK markdown=23 local_links=354 anchors=11 portable_current_docs=PASS`；内联脚本仅 `node --check` 语法通过。命令与限制见[测试报告第 9 节](测试报告.md#9-交付后-v020-功能增量验证与规范化复验不改写-v20-与前节冻结读数)。
+- 初版本地验收未重跑真实双进程 HTTP E2E、Docker/Compose、GitHub Actions、无头 Edge UI、压力/安全或 Word/PDF 报告；原增量提交 `ee757b9` 随后已由远端 CI 两作业通过（其中容器作业走既有真实 HTTP 黄金路径），但不执行新增调度/校正 UI 的浏览器点击，也不重新生成报告。不要把 v2.0 旧通过数视为新增 UI 已验证。调度测试用构造时刻与临时单机 SQLite；时区固定 `Asia/Shanghai`，未验证夏令时（上海无夏令时但其他时区不在范围）、分布式时钟、多个 worker 实例、高可用或生产 SLA。
