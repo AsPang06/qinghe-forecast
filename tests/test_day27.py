@@ -188,7 +188,7 @@ class SchemeGovernanceTests(Day27Http):
 
         # 语义校验：仅支持 manual/青河/已登记且哈希一致的参数集。
         for field, value, reason in (
-            ("schedule_mode", "daily", "only_manual_supported"),
+            ("schedule_mode", "daily", "required_for_scheduled_mode"),
             ("basin_id", "other", "unsupported_basin"),
             ("name", "   ", "blank"),
             ("param_set_version", "9.9.9", "unknown_param_set_version"),

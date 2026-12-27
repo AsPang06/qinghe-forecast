@@ -134,6 +134,50 @@ CREATE TABLE IF NOT EXISTS scheme_revisions (
   source_action TEXT NOT NULL,
   PRIMARY KEY(scheme_id, revision)
 );
+-- 二期补强：非手工方案的调度定义与冻结来源。定义随方案创建，调度游标单独持久化。
+CREATE TABLE IF NOT EXISTS scheme_schedules (
+  scheme_id TEXT PRIMARY KEY REFERENCES schemes(scheme_id),
+  schedule_mode TEXT NOT NULL CHECK(schedule_mode IN ('daily','flood_season')),
+  local_time TEXT NOT NULL,
+  flood_start TEXT,
+  flood_end TEXT,
+  source_event_id TEXT NOT NULL REFERENCES events(event_id),
+  lead_periods INTEGER NOT NULL CHECK(lead_periods >= 1),
+  next_offset INTEGER NOT NULL DEFAULT 0 CHECK(next_offset >= 0),
+  next_due_at TEXT,
+  state TEXT NOT NULL DEFAULT 'waiting' CHECK(state IN ('waiting','exhausted','blocked')),
+  terminal_reason TEXT,
+  created_by TEXT NOT NULL REFERENCES users(user_id),
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS schedule_runs (
+  run_id TEXT PRIMARY KEY,
+  scheme_id TEXT NOT NULL REFERENCES scheme_schedules(scheme_id),
+  scheduled_for TEXT NOT NULL,
+  forecast_id TEXT REFERENCES forecasts(forecast_id),
+  input_offset INTEGER NOT NULL CHECK(input_offset >= 0),
+  status TEXT NOT NULL CHECK(status IN ('created','skipped')),
+  reason TEXT,
+  created_at TEXT NOT NULL,
+  UNIQUE(scheme_id, scheduled_for)
+);
+CREATE INDEX IF NOT EXISTS ix_schedule_runs_scheme ON schedule_runs(scheme_id, input_offset);
+CREATE TABLE IF NOT EXISTS initial_state_adjustments (
+  adjustment_id TEXT PRIMARY KEY,
+  forecast_id TEXT NOT NULL REFERENCES forecasts(forecast_id),
+  version INTEGER NOT NULL CHECK(version >= 1),
+  previous_snapshot_id TEXT NOT NULL REFERENCES input_snapshots(snapshot_id),
+  new_snapshot_id TEXT NOT NULL REFERENCES input_snapshots(snapshot_id),
+  before_json TEXT NOT NULL,
+  after_json TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  approved_by TEXT NOT NULL REFERENCES users(user_id),
+  approved_role TEXT NOT NULL,
+  adjusted_at TEXT NOT NULL,
+  request_id TEXT NOT NULL,
+  UNIQUE(forecast_id, version)
+);
+CREATE INDEX IF NOT EXISTS ix_initial_state_adjustments_forecast ON initial_state_adjustments(forecast_id, version);
 CREATE TABLE IF NOT EXISTS input_snapshots (
   snapshot_id TEXT PRIMARY KEY,
   event_id TEXT,
@@ -230,7 +274,7 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   actor_role TEXT,
   action TEXT NOT NULL CHECK(action IN (
     'SCHEME_CREATED','SCHEME_ACTIVATED','SCHEME_DEACTIVATED','SCHEME_ROLLED_BACK',
-    'FORECAST_REQUESTED','FORECAST_SUCCEEDED','FORECAST_FAILED','FORECAST_REPLAYED',
+    'FORECAST_REQUESTED','FORECAST_SUCCEEDED','FORECAST_FAILED','FORECAST_REPLAYED','FORECAST_INITIAL_STATE_ADJUSTED',
     'FORECAST_RETURNED','PRODUCT_ISSUED','PRODUCT_CORRECTION_ISSUED','QC_ALERT_ACKNOWLEDGED'
   )),
   entity_type TEXT NOT NULL,
@@ -266,7 +310,7 @@ CREATE INDEX IF NOT EXISTS ix_products_lineage ON products(product_id, supersede
 -- 12/28 C5：通知先入箱后投递；失败保留重试时间与最近错误，不伪造已送达。
 CREATE TABLE IF NOT EXISTS notifications (
   notification_id TEXT PRIMARY KEY,
-  event_type TEXT NOT NULL CHECK(event_type IN ('product_issued','qc_alert')),
+  event_type TEXT NOT NULL CHECK(event_type IN ('product_issued','qc_alert','forecast_failed')),
   entity_type TEXT NOT NULL,
   entity_id TEXT NOT NULL,
   payload_json TEXT NOT NULL,
@@ -359,6 +403,87 @@ def connect(db_path: Path | str) -> sqlite3.Connection:
 def initialize_app_database(db_path: Path | str) -> None:
     with closing(connect(db_path)) as conn:
         conn.executescript(SCHEMA)
+        # SQLite 不支持修改 CHECK 约束。旧版本库保留原数据，按新定义重建这两张
+        # 表；审计序号、哈希链和通知投递证据逐列复制，不重算、不清空。
+        audit_sql = conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='audit_logs'"
+        ).fetchone()["sql"]
+        if "FORECAST_INITIAL_STATE_ADJUSTED" not in audit_sql:
+            conn.executescript(
+                """
+                CREATE TABLE audit_logs__migrating (
+                  seq INTEGER PRIMARY KEY AUTOINCREMENT,
+                  audit_id TEXT NOT NULL UNIQUE,
+                  occurred_at TEXT NOT NULL,
+                  actor_user_id TEXT REFERENCES users(user_id),
+                  actor_label TEXT NOT NULL,
+                  actor_role TEXT,
+                  action TEXT NOT NULL CHECK(action IN (
+                    'SCHEME_CREATED','SCHEME_ACTIVATED','SCHEME_DEACTIVATED','SCHEME_ROLLED_BACK',
+                    'FORECAST_REQUESTED','FORECAST_SUCCEEDED','FORECAST_FAILED','FORECAST_REPLAYED',
+                    'FORECAST_INITIAL_STATE_ADJUSTED',
+                    'FORECAST_RETURNED','PRODUCT_ISSUED','PRODUCT_CORRECTION_ISSUED','QC_ALERT_ACKNOWLEDGED'
+                  )),
+                  entity_type TEXT NOT NULL,
+                  entity_id TEXT NOT NULL,
+                  from_state TEXT,
+                  to_state TEXT,
+                  reason TEXT,
+                  details_json TEXT,
+                  request_id TEXT NOT NULL,
+                  prev_hash TEXT,
+                  entry_hash TEXT NOT NULL
+                );
+                INSERT INTO audit_logs__migrating(
+                  seq,audit_id,occurred_at,actor_user_id,actor_label,actor_role,action,entity_type,entity_id,
+                  from_state,to_state,reason,details_json,request_id,prev_hash,entry_hash
+                ) SELECT seq,audit_id,occurred_at,actor_user_id,actor_label,actor_role,action,entity_type,entity_id,
+                  from_state,to_state,reason,details_json,request_id,prev_hash,entry_hash FROM audit_logs;
+                DROP TABLE audit_logs;
+                ALTER TABLE audit_logs__migrating RENAME TO audit_logs;
+                CREATE INDEX ix_audit_occurred ON audit_logs(occurred_at DESC, seq DESC);
+                CREATE INDEX ix_audit_entity ON audit_logs(entity_type, entity_id, occurred_at);
+                CREATE INDEX ix_audit_actor ON audit_logs(actor_user_id, occurred_at);
+                CREATE INDEX ix_audit_action ON audit_logs(action, occurred_at);
+                CREATE TRIGGER audit_logs_no_update BEFORE UPDATE ON audit_logs
+                BEGIN SELECT RAISE(ABORT, 'audit logs are append-only'); END;
+                CREATE TRIGGER audit_logs_no_delete BEFORE DELETE ON audit_logs
+                BEGIN SELECT RAISE(ABORT, 'audit logs are retained'); END;
+                """
+            )
+        notification_sql = conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='notifications'"
+        ).fetchone()["sql"]
+        if "forecast_failed" not in notification_sql:
+            conn.executescript(
+                """
+                CREATE TABLE notifications__migrating (
+                  notification_id TEXT PRIMARY KEY,
+                  event_type TEXT NOT NULL CHECK(event_type IN ('product_issued','qc_alert','forecast_failed')),
+                  entity_type TEXT NOT NULL,
+                  entity_id TEXT NOT NULL,
+                  payload_json TEXT NOT NULL,
+                  created_at TEXT NOT NULL,
+                  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','delivered','failed')),
+                  attempts INTEGER NOT NULL DEFAULT 0,
+                  last_attempt_at TEXT,
+                  delivered_at TEXT,
+                  next_attempt_at TEXT,
+                  last_error TEXT,
+                  delivered_channels_json TEXT NOT NULL DEFAULT '[]',
+                  UNIQUE(event_type,entity_id)
+                );
+                INSERT INTO notifications__migrating(
+                  notification_id,event_type,entity_type,entity_id,payload_json,created_at,status,attempts,
+                  last_attempt_at,delivered_at,next_attempt_at,last_error,delivered_channels_json
+                ) SELECT notification_id,event_type,entity_type,entity_id,payload_json,created_at,status,attempts,
+                  last_attempt_at,delivered_at,next_attempt_at,last_error,delivered_channels_json FROM notifications;
+                DROP TABLE notifications;
+                ALTER TABLE notifications__migrating RENAME TO notifications;
+                CREATE INDEX ix_notifications_due ON notifications(status, next_attempt_at);
+                CREATE INDEX ix_notifications_entity ON notifications(entity_type, entity_id);
+                """
+            )
         conn.commit()
 
 

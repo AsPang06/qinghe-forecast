@@ -57,6 +57,23 @@ def enqueue_product_notification(conn: Any, product: dict[str, Any], created_at:
     )
 
 
+def enqueue_forecast_failed_notification(
+    conn: Any, forecast_id: str, scheme_id: str, error_code: str, error_message: str,
+    retryable: bool, attempts: int, duration_ms: float, failed_at: str,
+) -> None:
+    """由终失败事务调用：重试耗尽或不可重试错误必须进入通知箱，与失败状态同提交。"""
+    payload = {
+        "event": "forecast_failed", "forecast_id": forecast_id, "scheme_id": scheme_id,
+        "error_code": error_code, "error_message": error_message, "retryable": bool(retryable),
+        "attempts": int(attempts), "duration_ms": duration_ms, "failed_at": failed_at,
+    }
+    conn.execute(
+        """INSERT OR IGNORE INTO notifications(notification_id,event_type,entity_type,entity_id,
+               payload_json,created_at,status) VALUES(?,?,?,?,?,?, 'pending')""",
+        (new_id("ntf_", 16), "forecast_failed", "forecast", forecast_id, canonical_json(payload), failed_at),
+    )
+
+
 def ensure_alert_notifications(db_path: str, now: str | None = None) -> int:
     """为尚未通知的告警补建通知箱行（启动与每次巡检幂等）。"""
     now = now or now_utc()

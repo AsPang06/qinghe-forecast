@@ -191,14 +191,19 @@
           <form id="scheme-form" class="formgrid" autocomplete="off">
             <div class="field"><label for="sf-name">方案名称</label><input id="sf-name" required maxlength="100" placeholder="如：青河基准方案-A"></div>
             <div class="field"><label for="sf-param">参数集（版本化引用）</label><select id="sf-param" required></select></div>
-            <div class="field"><label for="sf-mode">调度方式</label><select id="sf-mode" required><option value="manual">manual · 手工起报</option></select></div>
+            <div class="field"><label for="sf-mode">调度方式</label><select id="sf-mode" required><option value="manual">manual · 手工起报</option><option value="daily">daily · 每日定时滚动</option><option value="flood_season">flood_season · 汛期每日滚动</option></select></div>
+            <div class="field" id="sf-time-wrap" hidden><label for="sf-local-time">本地计划时刻（Asia/Shanghai）</label><input id="sf-local-time" type="time" value="08:00"></div>
+            <div class="field" id="sf-flood-start-wrap" hidden><label for="sf-flood-start">汛期开始（MM-DD）</label><input id="sf-flood-start" pattern="(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])" placeholder="04-01"></div>
+            <div class="field" id="sf-flood-end-wrap" hidden><label for="sf-flood-end">汛期结束（MM-DD）</label><input id="sf-flood-end" pattern="(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])" placeholder="09-30"></div>
+            <div class="field" id="sf-source-wrap" hidden><label for="sf-source">调度输入来源场次</label><select id="sf-source"></select></div>
+            <div class="field" id="sf-lead-wrap" hidden><label for="sf-lead">每次滚动预报时段数</label><input id="sf-lead" type="number" min="1" step="1" value="4"></div>
             <div class="field"><label>&nbsp;</label><button id="scheme-create" class="btn" type="submit" style="margin-bottom:12px">登记方案</button></div>
           </form>
-          <p class="hint" style="margin:0">模型固定为 xaj / 1.0.0，流域固定为 qinghe；参数值与阈值由参数登记/质控配置提供，页面与请求体不接受直接透传。</p>
+          <p class="hint" style="margin:0">模型固定为 xaj / 1.0.0，流域固定为 qinghe；参数值与阈值由参数登记/质控配置提供，页面与请求体不接受直接透传。定时方案须选择冻结场次作为输入，首次激活后由独立调度 worker 推进游标；手工起报仍可独立使用。</p>
         </div></div>
         <div class="notice"><b>审计：</b>方案的登记、激活/切换、停用与回滚均在服务端记录追加式审计链；回滚只能指向非活动方案，操作必须填写原因（至少 2 个字符）。</div>
       </section>
-      <div class="foot">青河流域洪水预报系统（二期） · 阶段 28 复核签发、巡检与监控 · 接口契约 QH-API-001 v0.1.0<br>本页面为零依赖静态资源（过程线为原生 SVG），由应用服务同源托管于 /ui/；不直接访问数据库或模型进程。</div>
+      <div class="foot">青河流域洪水预报系统（二期） · 阶段 28 复核签发、巡检与监控 · 接口契约 QH-API-001 v0.2.0<br>本页面为零依赖静态资源（过程线为原生 SVG），由应用服务同源托管于 /ui/；不直接访问数据库或模型进程。</div>
     </main>
   </div>
   <script>
@@ -387,8 +392,33 @@
       else { state.paramSets.forEach((p,i)=>{ const o=el('option','',p.name+' / '+p.version); o.value=String(i); sel.append(o); }); if(previous && Number(previous)<state.paramSets.length) sel.value=previous; else sel.value='0'; }
       $('scheme-create').disabled=!state.paramSets.length;
     }
+    function fillSchemeSources(){
+      const sel=$('sf-source'); const previous=sel.value; sel.replaceChildren();
+      for(const ev of state.events){ const o=el('option','',eventLabel(ev)+' · '+ev.n_periods+' 时段'); o.value=ev.event_id; sel.append(o); }
+      if(previous && state.events.some(e=>e.event_id===previous)) sel.value=previous;
+    }
+    function syncScheduleFields(){
+      const mode=$('sf-mode').value, manual=mode==='manual', flood=mode==='flood_season';
+      $('sf-time-wrap').hidden=manual; $('sf-source-wrap').hidden=manual; $('sf-lead-wrap').hidden=manual;
+      $('sf-flood-start-wrap').hidden=!flood; $('sf-flood-end-wrap').hidden=!flood;
+      $('sf-local-time').required=!manual; $('sf-source').required=!manual; $('sf-lead').required=!manual;
+      $('sf-flood-start').required=flood; $('sf-flood-end').required=flood;
+      if(manual) return;
+      if(!$('sf-source').options.length) fillSchemeSources();
+      const selected=state.events.find(ev=>ev.event_id===$('sf-source').value);
+      const maxLead=selected?selected.n_periods:1000; $('sf-lead').max=String(maxLead);
+      if(Number($('sf-lead').value)>maxLead) $('sf-lead').value=String(Math.min(4,maxLead));
+      if(!$('sf-flood-start').value){ $('sf-flood-start').value='04-01'; $('sf-flood-end').value='09-30'; }
+    }
+    async function showScheduleCursor(id){
+      try{
+        const info=await api('/api/v1/schemes/'+encodeURIComponent(id)+'/schedule');
+        if(!info.configured){ window.alert('该方案未配置自动调度游标（手工方案不建立调度游标）。'); return; }
+        window.alert('调度游标 · '+schemeName(id)+'\n模式：'+info.schedule_mode+'\n本地计划时刻：'+info.local_time+'（'+info.timezone+'）\n来源场次：'+info.source_event_id+' · 每次 '+info.lead_periods+' 时段\n游标状态：'+info.state+' · 下一输入偏移 '+info.next_offset+'\n下一到期时间：'+(info.next_due_at?formatTime(info.next_due_at):'—')+(info.terminal_reason?'\n终止原因：'+info.terminal_reason:''));
+      }catch(error){ handleApiError(error); }
+    }
     function renderSchemes(){
-      const admin=state.user.role==='admin'; $('scheme-admin').hidden=!admin; if(admin) fillSchemeParams();
+      const admin=state.user.role==='admin'; $('scheme-admin').hidden=!admin; if(admin){ fillSchemeParams(); syncScheduleFields(); }
       const box=$('schemes-body'); box.replaceChildren();
       if(!state.schemes.length){ box.append(el('div','empty','暂无方案。管理员可在下方登记第一个方案，然后激活它。')); return; }
       const scroll=el('div','scrollx'); const table=el('table','dense'); const thead=el('thead'); const hr=el('tr');
@@ -402,6 +432,7 @@
         const statusTd=el('td'); statusTd.append(el('span','tag '+(s.status==='active'?'ok':s.status),s.status==='active'?'活动 active':(s.status==='inactive'?'已停用 inactive':'草稿 draft')));
         if(s.first_activated_at) statusTd.append(el('div','small muted','首次激活 '+formatTime(s.first_activated_at)));
         const actionTd=el('td'); const actions=el('div','row');
+        if(s.schedule_mode!=='manual'){ const cursor=el('button','btn sm ghost','查看调度游标'); cursor.type='button'; cursor.addEventListener('click',()=>showScheduleCursor(s.scheme_id)); actions.append(cursor); }
         if(admin){
           if(s.status==='active'){ const b=el('button','btn sm ghost','停用'); b.type='button'; b.addEventListener('click',()=>schemeAction(s.scheme_id,'deactivate','停用')); actions.append(b); }
           else {
@@ -427,12 +458,22 @@
       event.preventDefault(); if(state.user.role!=='admin') return;
       const name=$('sf-name').value.trim(); const ps=state.paramSets[Number($('sf-param').value)];
       if(!name){ flash('请输入方案名称'); return; } if(!ps){ flash('请选择冻结参数集'); return; }
+      const mode=$('sf-mode').value; const payload={name:name,basin_id:'qinghe',model_name:'xaj',model_version:'1.0.0',param_set_name:ps.name,param_set_version:ps.version,schedule_mode:mode};
+      if(mode!=='manual'){
+        const source=$('sf-source').value, event=state.events.find(ev=>ev.event_id===source), lead=Number($('sf-lead').value);
+        if(!event){ flash('请选择已登记的调度来源场次'); return; }
+        if(!Number.isInteger(lead)||lead<1||lead>event.n_periods){ flash('每次滚动时段数须为 1–'+event.n_periods+' 的整数'); return; }
+        payload.schedule={local_time:$('sf-local-time').value,source_event_id:source,lead_periods:lead};
+        if(mode==='flood_season'){ payload.schedule.flood_start=$('sf-flood-start').value; payload.schedule.flood_end=$('sf-flood-end').value; }
+      }
       $('scheme-create').disabled=true;
-      try{ const created=await api('/api/v1/schemes',{method:'POST',headers:{'Idempotency-Key':newKey()},body:JSON.stringify({name:name,basin_id:'qinghe',model_name:'xaj',model_version:'1.0.0',param_set_name:ps.name,param_set_version:ps.version,schedule_mode:'manual'})});
+      try{ const created=await api('/api/v1/schemes',{method:'POST',headers:{'Idempotency-Key':newKey()},body:JSON.stringify(payload)});
         $('sf-name').value=''; state.schemes=(await api('/api/v1/schemes')).items; renderSchemes(); renderForecastFormOptions(); fillRecordSchemeFilter();
         flash('新方案已登记为 draft：'+created.name+'（'+shortId(created.scheme_id)+'），请激活后起报。','ok');
       }catch(error){ handleApiError(error); } finally{ $('scheme-create').disabled=!state.paramSets.length; }
     });
+    $('sf-mode').addEventListener('change',syncScheduleFields);
+    $('sf-source').addEventListener('change',()=>{ const ev=state.events.find(item=>item.event_id===$('sf-source').value); if(ev){ $('sf-lead').max=String(ev.n_periods); if(Number($('sf-lead').value)>ev.n_periods) $('sf-lead').value=String(ev.n_periods); } });
 
     // ---------- C2/C3 预报记录轮询 ----------
     async function loadForecasts(){
@@ -558,6 +599,7 @@
       if(detail._detailError){ const warn=el('div','notice'); warn.textContent='详情读取失败：'+detail._detailError+'（列表摘要仍可参考）'; body.append(warn); }
       if(detail.task_status==='failed'){ const failed=el('div','notice'); const err=detail.error||{}; failed.append(el('b','',(err.code||'FORECAST_FAILED')+' · ')); failed.append(document.createTextNode((err.message||'模型执行失败')+'；可重试：'+(err.retryable?'是':'否')+'。失败任务不产生过程线或指标，也不能导出。')); body.append(failed); }
       if(detail.task_status==='queued'||detail.task_status==='running'){ const pending=el('div','notice blue'); pending.textContent=(detail.task_status==='queued'?'任务已受理，正在排队等待执行器。':'任务执行中，应用正在轮询独立模型服务。')+' 页面每 1.5 秒自动刷新；请保持本页打开。'; body.append(pending); }
+      if(detail.task_status==='queued' && state.user.role==='chief'){ const adjust=el('button','btn sm','校正初始状态'); adjust.type='button'; adjust.addEventListener('click',()=>adjustForecastInitialState(detail)); actions.insertBefore(adjust,closeBtn); }
       if(detail.task_status==='succeeded' && detail.publish_status==='issued'){ const pv=el('div','loading','正在读取已签发产品…'); pv.id='product-view'; body.append(pv); void loadForecastProduct(detail.forecast_id,state.productSeq); }
       if(detail.task_status==='succeeded'){
         const m=detail.metrics||{}; const grid=el('div','metricgrid');
@@ -580,6 +622,20 @@
         for(const p of points){ const tr=el('tr'); [String(p.period_index),formatTime(p.timestamp),fmtNum(p.rain_mm,2),fmtNum(p.evap_mm,2),fmtNum(p.sim_q_m3s,3),p.observed_q_m3s===null||p.observed_q_m3s===undefined?'—（无实测）':fmtNum(p.observed_q_m3s,3),fmtNum(p.qs_m3s,3),fmtNum(p.qi_m3s,3),fmtNum(p.qg_m3s,3),fmtNum(p.w_mm,3),fmtNum(p.s_mm,3),fmtNum(p.r_mm,3)].forEach(v=>tr.append(el('td','',v))); pbody.append(tr); }
         pointTable.append(pbody); pointScroll.append(pointTable); body.append(pointScroll);
       }
+      const initialState=detail.initial_state||{}; if(initialState.state0 && typeof initialState.state0==='object'){
+        body.append(el('div','subhead','起算初始状态 state0（当前任务冻结版本）'));
+        const stateDl=el('dl','kv'); ['WU','WL','WD','S','QS','QI','QG'].forEach(key=>{ const item=el('div'); item.append(el('dt','',key),el('dd','',fmtNum(initialState.state0[key],4))); stateDl.append(item); }); body.append(stateDl);
+        const source=initialState.source||{}; const sourceText=source.initial_state_source||source.source||source.description||'';
+        if(sourceText) body.append(el('p','small muted','初始状态来源：'+sourceText+'。校正不会改写原始输入快照；每次校正生成新快照并替换尚未被模型认领的任务引用。'));
+      }
+      const adjustments=detail.initial_state_adjustments||[]; if(adjustments.length){
+        body.append(el('div','subhead','初始状态校正记录（'+adjustments.length+' 次，按版本升序）'));
+        const adjScroll=el('div','scrollx'); const adjTable=el('table','dense'); const adjHead=el('thead'); const adjHr=el('tr');
+        ['版本','校正时间','值班长','原因','校正前 → 校正后','前快照 → 新快照'].forEach(text=>adjHr.append(el('th','',text))); adjHead.append(adjHr); adjTable.append(adjHead); const adjBody=el('tbody');
+        const stateText=obj=>['WU','WL','WD','S','QS','QI','QG'].map(key=>key+'='+fmtNum(obj&&obj[key],3)).join(' · ');
+        for(const a of adjustments){ const tr=el('tr'); [String(a.version),formatTime(a.adjusted_at),a.approved_by+' ('+a.approved_role+')',a.reason,stateText(a.before)+' → '+stateText(a.after),shortId(a.previous_snapshot_id)+' → '+shortId(a.new_snapshot_id)].forEach(value=>tr.append(el('td','',value))); adjBody.append(tr); }
+        adjTable.append(adjBody); adjScroll.append(adjTable); body.append(adjScroll);
+      }
       body.append(el('div','subhead','版本与输入快照（随预报冻结）'));
       const dl=el('dl','kv'); const addKV=(k,v,title)=>{ const item=el('div'); const dd=el('dd','',v===null||v===undefined||v===''?'—':String(v)); if(title) dd.title=title; item.append(el('dt','',k),dd); dl.append(item); };
       const versions=detail.versions||{}, snap=detail.snapshot||{};
@@ -600,6 +656,23 @@
       addKV('请求 ID / 受理审计 ID',detail.request_id+' / '+detail.audit_id);
       if(detail.replay_of_forecast_id) addKV('回放来源预报',detail.replay_of_forecast_id,detail.replay_of_forecast_id);
       body.append(dl);
+    }
+    async function adjustForecastInitialState(detail){
+      if(state.user.role!=='chief'||detail.task_status!=='queued'){ flash('仅值班长可以在预报排队期间校正初始状态'); return; }
+      clearForecastTimer();
+      try{
+        const current=(detail.initial_state&&detail.initial_state.state0)||{}; const state0={};
+        for(const key of ['WU','WL','WD','S','QS','QI','QG']){
+          const input=window.prompt('请输入校正后的 '+key+'（必须为有限且不小于 0 的数值；当前 '+current[key]+'）：',String(current[key])); if(input===null) return;
+          const value=Number(input.trim()); if(!input.trim()||!Number.isFinite(value)||value<0){ flash(key+' 必须是有限且不小于 0 的数值，未提交校正'); return; }
+          state0[key]=value;
+        }
+        const reason=window.prompt('请输入本次初始状态校正原因（至少 2 个字符；将记入审计和校正记录）：','值班长复核初始状态后校正'); if(reason===null) return;
+        if(reason.trim().length<2){ flash('校正原因去除空白后至少 2 个字符'); return; }
+        const result=await api('/api/v1/forecasts/'+encodeURIComponent(detail.forecast_id)+'/initial-state',{method:'POST',headers:{'Idempotency-Key':newKey()},body:JSON.stringify({state0:state0,reason:reason.trim()})});
+        flash('初始状态已校正：版本 '+result.version+' · 新快照 '+shortId(result.snapshot_id)+' · 审计 '+shortId(result.audit_id),'ok');
+      }catch(error){ handleApiError(error); }
+      finally{ await loadForecasts().catch(handleApiError); }
     }
     function drawForecastChart(points){
       const NS='http://www.w3.org/2000/svg'; const svg=document.createElementNS(NS,'svg'); svg.setAttribute('viewBox','0 0 980 420'); svg.setAttribute('role','img'); svg.setAttribute('aria-label','模拟流量与实测流量过程线，附逐时段雨量柱');

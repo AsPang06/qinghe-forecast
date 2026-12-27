@@ -81,6 +81,9 @@ class Settings:
     notification_webhook_url: str = ""
     notification_webhook_timeout_seconds: float = 3.0
     notification_retry_seconds: float = 30.0
+    # 二期补强：每日/汛期自动调度。调度线程只落 queued 任务，模型由预报执行器异步调用。
+    schedule_worker_enabled: bool = True
+    schedule_poll_interval_seconds: float = 5.0
     # 12/29 可观测性与重试：访问/模型调用日志写入独立 JSON Lines 文件。
     forecast_max_retries: int = 2
     forecast_retry_backoff_seconds: float = 0.25
@@ -108,6 +111,8 @@ class Settings:
             notification_webhook_url=_env("QINGHE_NOTIFICATION_WEBHOOK_URL"),
             notification_webhook_timeout_seconds=_positive_float("QINGHE_NOTIFICATION_WEBHOOK_TIMEOUT_SECONDS", 3.0),
             notification_retry_seconds=_positive_float("QINGHE_NOTIFICATION_RETRY_SECONDS", 30.0),
+            schedule_worker_enabled=_env("QINGHE_SCHEDULE_WORKER_ENABLED").lower() not in {"0", "false", "off", "no"},
+            schedule_poll_interval_seconds=_positive_float("QINGHE_SCHEDULE_POLL_INTERVAL_SECONDS", 5.0),
             forecast_max_retries=_nonnegative_int("QINGHE_FORECAST_MAX_RETRIES", 2),
             forecast_retry_backoff_seconds=_positive_float("QINGHE_FORECAST_RETRY_BACKOFF_SECONDS", 0.25),
             log_dir=Path(_env("QINGHE_LOG_DIR")) if _env("QINGHE_LOG_DIR") else None,

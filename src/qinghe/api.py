@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response as FastAp
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
+from .adjustments import adjust_initial_state
 from .config import load_named_param_set
 from .errors import ApiError, install_error_handlers
 from .forecast_worker import ForecastWorker
@@ -25,13 +26,14 @@ from .forecasting import (
     create_forecast, export_forecast_csv, get_forecast_detail, list_forecasts, replay_forecast,
 )
 from .governance import (
-    Actor, create_scheme, list_audit_logs, list_schemes, transition_scheme,
+    Actor, create_scheme, get_scheme_schedule, list_audit_logs, list_schemes, transition_scheme,
 )
 from .observability import (
     ACCESS_LOGGER, HttpMetrics, configure_logging, log_event, runtime_snapshot,
 )
 from .products import get_forecast_product, get_product, issue_product, return_forecast
 from .qc import acknowledge_alert, get_daily_monitoring
+from .scheduler import ScheduleWorker
 from .security import bootstrap_application, create_session, hash_password, hash_session_token, verify_password
 from .settings import Settings
 from .storage import connect
@@ -42,6 +44,7 @@ ROLES = ("forecaster", "chief", "admin", "inspector")
 AuditAction = Literal[
     "SCHEME_CREATED", "SCHEME_ACTIVATED", "SCHEME_DEACTIVATED", "SCHEME_ROLLED_BACK",
     "FORECAST_REQUESTED", "FORECAST_SUCCEEDED", "FORECAST_FAILED", "FORECAST_REPLAYED",
+    "FORECAST_INITIAL_STATE_ADJUSTED",
     "FORECAST_RETURNED", "PRODUCT_ISSUED", "PRODUCT_CORRECTION_ISSUED", "QC_ALERT_ACKNOWLEDGED",
 ]
 
@@ -55,6 +58,14 @@ class LoginRequest(StrictModel):
     password: str = Field(min_length=1, max_length=256)
 
 
+class ScheduleConfigRequest(StrictModel):
+    local_time: str = Field(min_length=5, max_length=5, pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
+    flood_start: str | None = Field(default=None, min_length=5, max_length=5)
+    flood_end: str | None = Field(default=None, min_length=5, max_length=5)
+    source_event_id: str = Field(min_length=1, max_length=128)
+    lead_periods: int = Field(ge=1, le=1000)
+
+
 class SchemeCreateRequest(StrictModel):
     name: str = Field(min_length=1, max_length=100)
     basin_id: str = Field(min_length=1, max_length=64)
@@ -63,6 +74,7 @@ class SchemeCreateRequest(StrictModel):
     param_set_name: str = Field(min_length=1, max_length=100)
     param_set_version: str = Field(min_length=1, max_length=64)
     schedule_mode: Literal["manual", "daily", "flood_season", "custom"]
+    schedule: ScheduleConfigRequest | None = None
 
 
 class SchemeTransitionRequest(StrictModel):
@@ -102,6 +114,11 @@ class IssueProductRequest(StrictModel):
 
 class AcknowledgeAlertRequest(StrictModel):
     note: str | None = Field(default=None, max_length=500)
+
+
+class InitialStateRequest(StrictModel):
+    state0: dict[str, Any]
+    reason: str = Field(min_length=2, max_length=500)
 
 
 class AuthContext:
@@ -220,6 +237,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     log_paths = configure_logging(settings)
     worker = ForecastWorker(settings)
     operations = OperationsWorker(settings)
+    scheduler = ScheduleWorker(settings, on_created=lambda _forecast_id: worker.notify())
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -227,9 +245,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             worker.start()
         if settings.operations_worker_enabled:
             operations.start()
+        if settings.forecast_worker_enabled and settings.schedule_worker_enabled:
+            scheduler.start()
         try:
             yield
         finally:
+            scheduler.stop()
             operations.stop()
             worker.stop()
 
@@ -237,6 +258,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.forecast_worker = worker
     app.state.operations_worker = operations
+    app.state.schedule_worker = scheduler
     app.state.log_paths = log_paths
     app.state.started_monotonic = time.monotonic()
     app.state.http_metrics = HttpMetrics()
@@ -391,7 +413,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         user: AuthContext = Depends(require_roles("admin")),
     ):
         status, body, headers = create_scheme(
-            str(settings.app_db_path), Actor.from_user(user), payload.model_dump(mode="json"),
+            str(settings.app_db_path), Actor.from_user(user), payload.model_dump(mode="json", exclude_none=True),
             idempotency_key, request.state.request_id,
         )
         return JSONResponse(status_code=status, content=body, headers=headers)
@@ -414,6 +436,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_api_route("/api/v1/schemes/{scheme_id}/activate", _transition("activate"), methods=["POST"], status_code=200)
     app.add_api_route("/api/v1/schemes/{scheme_id}/deactivate", _transition("deactivate"), methods=["POST"], status_code=200)
     app.add_api_route("/api/v1/schemes/{scheme_id}/rollback", _transition("rollback"), methods=["POST"], status_code=200)
+
+    @app.get("/api/v1/schemes/{scheme_id}/schedule")
+    async def scheme_schedule(scheme_id: str, user: AuthContext = Depends(require_roles(*ROLES))):
+        return get_scheme_schedule(str(settings.app_db_path), scheme_id)
 
     # ------------------------------------------------------------------
     # 预报与结果（12/27 C2/C3）。POST 只入队，后台执行器异步调用独立模型服务。
@@ -458,6 +484,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         status, body, headers = await asyncio.to_thread(
             replay_forecast, str(settings.app_db_path), Actor.from_user(user), forecast_id,
             idempotency_key, request.state.request_id,
+        )
+        worker.notify()
+        return JSONResponse(status_code=status, content=body, headers=headers)
+
+    @app.post("/api/v1/forecasts/{forecast_id}/initial-state")
+    async def forecast_initial_state(
+        forecast_id: str, payload: InitialStateRequest, request: Request,
+        idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+        user: AuthContext = Depends(require_roles("chief")),
+    ):
+        status, body, headers = await asyncio.to_thread(
+            adjust_initial_state, str(settings.app_db_path), Actor.from_user(user), forecast_id,
+            payload.state0, payload.reason, idempotency_key, request.state.request_id,
         )
         worker.notify()
         return JSONResponse(status_code=status, content=body, headers=headers)
@@ -595,7 +634,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             checks["runtime"] = {"status": "ok", "message": "运行态指标暂不可得"}
         checks["http_requests"] = {"status": "ok", **app.state.http_metrics.snapshot()}
         overall = "ok" if all(item["status"] == "ok" for item in checks.values()) else "degraded"
-        return {"status": overall, "service": "qinghe-forecast-api", "contract_version": "0.1.0", "checked_at": now_utc(), "checks": checks}
+        return {"status": overall, "service": "qinghe-forecast-api", "contract_version": "0.2.0", "checked_at": now_utc(), "checks": checks}
 
     # 零构建的静态工作台骨架；业务数据只通过 /api/v1/* 接口获取。
     web_dir = Path(__file__).resolve().parents[2] / "web"

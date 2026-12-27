@@ -28,12 +28,14 @@ EXPECTED_ROLES = {
     "listSchemes": ALL,
     "createScheme": ["admin"],
     "getScheme": ALL,
+    "getSchemeSchedule": ALL,
     "activateScheme": ["admin"],
     "deactivateScheme": ["admin"],
     "rollbackScheme": ["admin"],
     "listForecasts": ALL,
     "createForecast": ["forecaster"],
     "getForecast": ALL,
+    "adjustForecastInitialState": ["chief"],
     "getForecastExport": ALL,
     "replayForecast": ["forecaster"],
     "returnForecast": ["chief"],
@@ -89,7 +91,7 @@ def check(doc: dict[str, Any]) -> list[str]:
             errors.append(msg)
 
     ok(doc.get("openapi") == "3.1.0", "openapi 必须为 3.1.0")
-    ok(doc.get("info", {}).get("version") == "0.1.0", "info.version 必须为 0.1.0")
+    ok(doc.get("info", {}).get("version") == "0.2.0", "info.version 必须为 0.2.0")
     servers = [s.get("url") for s in doc.get("servers", [])]
     ok(servers == ["http://app:8000"], "顶层 servers 仅应指向应用服务 http://app:8000")
     schemes = doc.get("components", {}).get("securitySchemes", {})
@@ -189,6 +191,22 @@ def check(doc: dict[str, Any]) -> list[str]:
     ok(set(schemas["PublishStatus"]["enum"]) == {"draft", "returned", "issued"}, "发布状态枚举")
     ok(set(schemas["Role"]["enum"]) == set(ALL), "角色枚举")
     ok(set(schemas["AuditAction"]["enum"]) >= {"PRODUCT_ISSUED", "PRODUCT_CORRECTION_ISSUED", "FORECAST_RETURNED", "SCHEME_ROLLED_BACK", "QC_ALERT_ACKNOWLEDGED"}, "审计动作覆盖不足（含更正签发）")
+    # v0.2.0：定时调度回注 + queued 预报初态校正。新写接口只允许 chief；管理员/预报员不能越权。
+    ok(set(schemas["ScheduleMode"]["enum"]) == {"manual", "daily", "flood_season"}, "调度模式仅 manual/daily/flood_season")
+    create_scheme = schemas["SchemeCreateRequest"]
+    ok("schedule" in create_scheme.get("properties", {}) and "schedule" not in create_scheme.get("required", []), "scheme.schedule 为可选输入并由模式语义约束")
+    ok(schemas["ScheduleConfig"].get("additionalProperties") is False, "ScheduleConfig 必须封闭")
+    ok(set(schemas["InitialStateRequest"].get("required", [])) == {"state0", "reason"}, "初态校正必须同时提交完整 state0 与 reason")
+    ok(schemas["InitialStateRequest"].get("additionalProperties") is False and schemas["InitialStateAdjustmentResponse"].get("additionalProperties") is False, "初态校正输入输出必须封闭")
+    ok(actual_roles.get("adjustForecastInitialState") == ["chief"], "初态校正仅 chief")
+    ok(actual_roles.get("getSchemeSchedule") == ALL, "调度视图所有已认证角色可读")
+    ok("FORECAST_INITIAL_STATE_ADJUSTED" in schemas["AuditAction"]["enum"], "初态校正必须进入审计动作")
+    detail_required = set(schemas["ForecastDetail"].get("required", []))
+    ok({"initial_state", "initial_state_adjustments", "schedule"} <= detail_required, "ForecastDetail 必须回注初态、校正记录与调度来源")
+    adjust_op = doc["paths"]["/api/v1/forecasts/{forecast_id}/initial-state"]["post"]
+    ok(adjust_op["requestBody"]["content"]["application/json"]["schema"].get("$ref") == "#/components/schemas/InitialStateRequest", "初态校正入参 schema 引用不符")
+    schedule_op = doc["paths"]["/api/v1/schemes/{scheme_id}/schedule"]["get"]
+    ok(schedule_op["responses"]["200"]["content"]["application/json"]["schema"].get("$ref") == "#/components/schemas/SchemeSchedule", "调度视图 schema 引用不符")
     # 更正的输入/输出/审计必须同时可见；只读响应里声明 supersedes_product_id 不等于可提交。
     issue = doc["paths"]["/api/v1/forecasts/{forecast_id}/issue"]["post"]
     issue_body = issue["requestBody"]["content"]["application/json"]["schema"]

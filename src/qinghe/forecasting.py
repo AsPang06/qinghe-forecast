@@ -147,6 +147,28 @@ def get_forecast_detail(db_path: str, forecast_id: str) -> dict[str, Any]:
         detail = forecast_summary(row)
         detail["versions"] = _versions_view(row)
         detail["snapshot"] = _snapshot_ref(snapshot)
+        snapshot_payload = parse_json(snapshot["payload_json"])
+        detail["initial_state"] = {
+            "state0": snapshot_payload.get("state0"),
+            "source": snapshot_payload.get("source"),
+        }
+        from .adjustments import list_adjustments
+
+        detail["initial_state_adjustments"] = list_adjustments(conn, forecast_id)
+        schedule_run = conn.execute(
+            """SELECT r.scheduled_for,r.input_offset,r.status AS run_status,
+                      s.schedule_mode,s.local_time,s.source_event_id,s.lead_periods,s.next_offset,s.next_due_at,s.state
+               FROM schedule_runs r JOIN scheme_schedules s ON s.scheme_id=r.scheme_id
+               WHERE r.forecast_id=?""",
+            (forecast_id,),
+        ).fetchone()
+        detail["schedule"] = None if schedule_run is None else {
+            "scheduled_for": schedule_run["scheduled_for"], "input_offset": int(schedule_run["input_offset"]),
+            "schedule_mode": schedule_run["schedule_mode"], "local_time": schedule_run["local_time"],
+            "source_event_id": schedule_run["source_event_id"], "lead_periods": int(schedule_run["lead_periods"]),
+            "next_offset": int(schedule_run["next_offset"]), "next_due_at": schedule_run["next_due_at"],
+            "state": schedule_run["state"],
+        }
         if row["task_status"] == "succeeded":
             point_rows = conn.execute(
                 "SELECT * FROM forecast_points WHERE forecast_id=? ORDER BY period_index", (forecast_id,)
@@ -215,27 +237,28 @@ def _accepted_batch(conn: Any, event_id: str) -> Any:
     return batch
 
 
-def _read_station(conn: Any, batch_id: str, station_code: str, n: int) -> list[Any]:
+def _read_station(conn: Any, batch_id: str, station_code: str, n: int, offset: int = 0) -> list[Any]:
     rows = conn.execute(
         """SELECT row_no,obs_time,value,value_status,qc_status FROM observations
-           WHERE batch_id=? AND station_code=? ORDER BY row_no LIMIT ?""",
-        (batch_id, station_code, n),
+           WHERE batch_id=? AND station_code=? ORDER BY row_no LIMIT ? OFFSET ?""",
+        (batch_id, station_code, n, offset),
     ).fetchall()
     return rows
 
 
 def _build_snapshot(
     conn: Any, event: Any, snapshot_kind: Literal["event", "window"], n_periods: int, actor_user_id: str, now: str,
+    *, start_index: int = 0, state0_override: dict[str, float] | None = None, extra_source: dict[str, Any] | None = None,
 ) -> Any:
-    """从已验收 golden 批次 + manifest 初态构造确定性快照，相同内容复用。"""
+    """从已验收 golden 批次构造确定性快照；调度滚动可注入上一成功任务末态。"""
     event_id = event["event_id"]
     total_periods = int(event["n_periods"])
-    if n_periods < 1 or n_periods > total_periods:
+    if n_periods < 1 or start_index < 0 or start_index + n_periods > total_periods:
         raise ApiError(409, "STATE_CONFLICT", "所选时间窗不在已验收资料的可用范围内", {"reason": "window_unavailable", "event_id": event_id})
     batch = _accepted_batch(conn, event_id)
     series: dict[str, list[Any]] = {}
     for role, station_code in STATIONS.items():
-        series[role] = _read_station(conn, batch["batch_id"], station_code, n_periods)
+        series[role] = _read_station(conn, batch["batch_id"], station_code, n_periods, start_index)
         if len(series[role]) != n_periods:
             raise ApiError(409, "STATE_CONFLICT", "所选场次的已验收资料不完整", {"reason": "incomplete_observations", "event_id": event_id, "station_code": station_code})
     timestamps: list[str] = []
@@ -271,15 +294,26 @@ def _build_snapshot(
         evap.append(values["evap"])
         observed.append(values["q"])
 
-    try:
-        from .golden import load_events_index
+    if state0_override is not None:
+        state0 = {}
+        for key in STATE_KEYS:
+            value = state0_override.get(key) if isinstance(state0_override, dict) else None
+            if (
+                not isinstance(value, (int, float)) or isinstance(value, bool)
+                or not math.isfinite(float(value)) or float(value) < 0
+            ):
+                raise ApiError(409, "STATE_CONFLICT", "调度滚动所需的上一任务末态不完整", {"reason": "rolling_state_unavailable", "event_id": event_id})
+            state0[key] = float(value)
+    else:
+        try:
+            from .golden import load_events_index
 
-        golden_index = load_events_index()[event_id]
-        state0 = {key: float(golden_index.initial_state[key]) for key in STATE_KEYS}
-        if any(not math.isfinite(value) or value < 0 for value in state0.values()):
-            raise ValueError("invalid initial state")
-    except Exception:
-        raise ApiError(409, "STATE_CONFLICT", "所选场次的冻结初始状态不可用", {"reason": "initial_state_unavailable", "event_id": event_id}) from None
+            golden_index = load_events_index()[event_id]
+            state0 = {key: float(golden_index.initial_state[key]) for key in STATE_KEYS}
+            if any(not math.isfinite(value) or value < 0 for value in state0.values()):
+                raise ValueError("invalid initial state")
+        except Exception:
+            raise ApiError(409, "STATE_CONFLICT", "所选场次的冻结初始状态不可用", {"reason": "initial_state_unavailable", "event_id": event_id}) from None
 
     payload = {
         "schema_version": 1,
@@ -297,6 +331,10 @@ def _build_snapshot(
             "stations": STATIONS,
         },
     }
+    if start_index:
+        payload["source"]["start_index"] = start_index
+    if extra_source:
+        payload["source"].update(extra_source)
     digest = payload_hash(payload)
     existing = conn.execute("SELECT * FROM input_snapshots WHERE payload_sha256=?", (digest,)).fetchone()
     if existing is not None:
@@ -663,6 +701,12 @@ def mark_forecast_failed(
             if updated.rowcount != 1:
                 conn.rollback()
                 return False
+            from .notifications import enqueue_forecast_failed_notification
+
+            enqueue_forecast_failed_notification(
+                conn, forecast_id, row["scheme_id"], code, message, bool(retryable),
+                int(row["attempt_count"]), duration, finished,
+            )
             append_audit(
                 conn, actor=SYSTEM_ACTOR, action="FORECAST_FAILED", entity_type="forecast", entity_id=forecast_id,
                 from_state="running", to_state="failed", reason=code,

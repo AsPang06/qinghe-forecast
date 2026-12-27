@@ -2,16 +2,19 @@ openapi: 3.1.0
 info:
   title: 青河流域洪水预报系统（二期）接口契约
   summary: 应用服务与独立新安江模型服务的 HTTP/JSON 契约
-  version: 0.1.0
+  version: 0.2.0
   description: |
-    QH-API-001 · v0.1 · 2026-12-25。本文件是二期的**唯一接口契约**，状态为“设计定稿、实现未开始”；
-    不表示 HTTP 服务已上线，也不夸大为已通过外部验证器。
+    QH-API-001 · v0.2.0。2026-12-25 的 v0.1 是设计基线；本版在不删除既有字段的前提下，
+    回注已落地的定时调度读取与值班长初始状态校正接口。契约结构通过轻量检查，不等同于外部 OpenAPI
+    验证器、生产安全评审或对所有响应做运行时全量校验。
 
     事实边界：
     - 应用服务（默认 `http://app:8000`）负责认证、RBAC、业务状态机、持久化与审计；模型服务（`http://model:8001`）是独立进程。
     - 应用层先校验权限与业务约束，再经 `ModelEnginePort` 调用模型服务；模型服务不接触业务数据库、不接收用户身份、不做“谁能签发”的判断。
     - 前端只与 `/api/v1/*` 和 `/health` 交互，不直连数据库或模型进程，不显示原始参数真值。
     - 预报成功后的 `points` 是冻结输入上的模型结果；正式产品只能由 chief 签发，签发后只读。
+    - 非手工方案按 `Asia/Shanghai` 到期生成 queued 预报；仅上一段成功的 `state_end` 可作为下一段初态。
+    - 只有 chief 可在 queued 阶段校正初始状态；原快照不变，新快照、前后值与原因在同事务留痕。
 
     通用约定：JSON 编码；时间为带时区的 ISO 8601 date-time，业务日历使用 `Asia/Shanghai`；
     金额不适用；Q 流量的单位在字段名中携带（m3/s），水深与降水为 mm。所有 list 采用 `limit`/`offset`。
@@ -452,6 +455,49 @@ paths:
           $ref: '#/components/responses/ConflictState'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+  /api/v1/schemes/{scheme_id}/schedule:
+    get:
+      operationId: getSchemeSchedule
+      tags: [参数与方案]
+      summary: 查看方案调度配置与持久化游标
+      description: 所有已认证角色可读。手工方案 configured=false；每日或汛期方案返回冻结来源场次、每段时段数、下一游标/到期时刻与 waiting/exhausted/blocked 状态。触发时刻始终按 Asia/Shanghai 解释。
+      x-required-roles: [forecaster, chief, admin, inspector]
+      parameters:
+        - $ref: '#/components/parameters/SchemeId'
+      responses:
+        '200':
+          description: 已配置或未配置的调度视图。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemeSchedule'
+              examples:
+                daily:
+                  value:
+                    scheme_id: sch_01JXAJ
+                    schedule_mode: daily
+                    configured: true
+                    local_time: '08:00'
+                    timezone: Asia/Shanghai
+                    flood_start: null
+                    flood_end: null
+                    source_event_id: event1
+                    lead_periods: 4
+                    next_offset: 4
+                    next_due_at: '2026-12-22T00:00:00.000Z'
+                    state: waiting
+                    terminal_reason: null
+                manual:
+                  value:
+                    scheme_id: sch_manual
+                    schedule_mode: manual
+                    configured: false
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/v1/forecasts:
     get:
       operationId: listForecasts
@@ -596,6 +642,19 @@ paths:
                       event_id: event1
                       payload_sha256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
                       created_at: '2026-12-25T22:31:00+08:00'
+                    initial_state:
+                      state0:
+                        WU: 20.0
+                        WL: 1.8
+                        WD: 0.0
+                        S: 25.0
+                        QS: 0.5
+                        QI: 3.0
+                        QG: 6.0
+                      source:
+                        initial_state_source: data/golden manifest events_index
+                    initial_state_adjustments: []
+                    schedule: null
                     points:
                       - period_index: 0
                         timestamp: '2023-06-22T00:00:00+08:00'
@@ -639,6 +698,71 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/v1/forecasts/{forecast_id}/initial-state:
+    post:
+      operationId: adjustForecastInitialState
+      tags: [预报]
+      summary: 值班长校正 queued 预报的初始状态
+      description: 仅 chief，且任务必须仍为 queued。原快照不修改；服务以七个状态量的完整新值生成新不可变快照，替换任务快照引用，并同事务记录前后值、版本、操作者、原因、审计及幂等结果。running/succeeded/failed 返回 409；相同幂等键同载荷返回首次结果，异载荷 409 IDEMPOTENCY_KEY_REUSED。
+      x-required-roles: [chief]
+      parameters:
+        - $ref: '#/components/parameters/ForecastId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitialStateRequest'
+            examples:
+              lakeStorage:
+                value:
+                  state0:
+                    WU: 21.25
+                    WL: 1.8
+                    WD: 0.2
+                    S: 25.0
+                    QS: 0.5
+                    QI: 3.0
+                    QG: 6.0
+                  reason: 依据复核意见校正上游蓄水
+      responses:
+        '200':
+          description: 新不可变快照已生效，queued 任务继续等待模型认领。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InitialStateAdjustmentResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: 任务已被认领/终结、请求被其他事务改动，或幂等键被复用。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              examples:
+                notAdjustable:
+                  value:
+                    error:
+                      code: STATE_CONFLICT
+                      message: 只有尚未被模型认领的 queued 预报可以校正初始状态
+                      request_id: req_adjust_01
+                      details:
+                        reason: initial_state_not_adjustable
+                        task_status: running
+                idempotencyReuse:
+                  value:
+                    error:
+                      code: IDEMPOTENCY_KEY_REUSED
+                      message: 相同幂等键对应的请求载荷不同
+                      request_id: req_adjust_02
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
   /api/v1/forecasts/{forecast_id}/export:
     get:
       operationId: getForecastExport
@@ -1645,8 +1769,94 @@ components:
           minimum: 0
     ScheduleMode:
       type: string
-      enum: [manual, daily, flood_season, custom]
-      description: 目标调度模式；本期仅 manual（人工发起），其他值在本期登记时返回 422。
+      enum: [manual, daily, flood_season]
+      description: manual 为人工发起；daily 为每日固定本地时刻；flood_season 为汛期内每日固定本地时刻。非手工模式须同时提供 schedule，手工模式禁止提供；custom 目前返回 422。
+    ScheduleConfig:
+      type: object
+      additionalProperties: false
+      required: [local_time, source_event_id, lead_periods]
+      properties:
+        local_time:
+          type: string
+          pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9]$'
+          description: Asia/Shanghai 本地触发时刻 HH:MM。
+        flood_start:
+          type: [string, 'null']
+          minLength: 5
+          maxLength: 5
+          description: 汛期开始 MM-DD（仅 flood_season）；daily 必须省略或 null。
+        flood_end:
+          type: [string, 'null']
+          minLength: 5
+          maxLength: 5
+          description: 汛期结束 MM-DD（仅 flood_season），须晚于开始且不跨年。
+        source_event_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 已登记的冻结来源场次；每次仅取来源中下一段 lead_periods 个时段。
+        lead_periods:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          description: 每次预报的时段数，不得超过来源场次总时段数。
+    ScheduleState:
+      type: string
+      enum: [waiting, exhausted, blocked]
+      description: waiting 等待下一到期时刻；exhausted 来源时段已被完整消费；blocked 前段失败后停止自动推进。
+    SchemeSchedule:
+      description: GET schedule 的返回。configured=false 仅用于未配置调度的手工或历史方案；configured=true 为持久化游标的最新视图。
+      oneOf:
+        - $ref: '#/components/schemas/SchemeScheduleUnconfigured'
+        - $ref: '#/components/schemas/SchemeScheduleConfigured'
+    SchemeScheduleUnconfigured:
+      type: object
+      additionalProperties: false
+      required: [scheme_id, schedule_mode, configured]
+      properties:
+        scheme_id: {type: string}
+        schedule_mode:
+          $ref: '#/components/schemas/ScheduleMode'
+        configured:
+          type: boolean
+          const: false
+    SchemeScheduleConfigured:
+      type: object
+      additionalProperties: false
+      required: [scheme_id, schedule_mode, configured, local_time, timezone, flood_start, flood_end, source_event_id, lead_periods, next_offset, next_due_at, state, terminal_reason]
+      properties:
+        scheme_id: {type: string}
+        schedule_mode:
+          type: string
+          enum: [daily, flood_season]
+        configured:
+          type: boolean
+          const: true
+        local_time:
+          type: string
+          pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9]$'
+        timezone:
+          type: string
+          const: Asia/Shanghai
+        flood_start:
+          type: [string, 'null']
+        flood_end:
+          type: [string, 'null']
+        source_event_id: {type: string}
+        lead_periods:
+          type: integer
+          minimum: 1
+        next_offset:
+          type: integer
+          minimum: 0
+          description: 下一次自动预报在来源场次中的起始时段下标。
+        next_due_at:
+          type: [string, 'null']
+          format: date-time
+        state:
+          $ref: '#/components/schemas/ScheduleState'
+        terminal_reason:
+          type: [string, 'null']
     SchemeStatus:
       type: string
       enum: [draft, active, inactive]
@@ -1677,6 +1887,11 @@ components:
           example: 1.0.0
         schedule_mode:
           $ref: '#/components/schemas/ScheduleMode'
+        schedule:
+          oneOf:
+            - $ref: '#/components/schemas/ScheduleConfig'
+            - type: 'null'
+          description: manual 必须省略；daily/flood_season 必须提供。创建后作为方案定义冻结。
     Scheme:
       type: object
       additionalProperties: false
@@ -1944,13 +2159,124 @@ components:
       additionalProperties: false
       required: [WU, WL, WD, S, QS, QI, QG]
       properties:
-        WU: {type: number}
-        WL: {type: number}
-        WD: {type: number}
-        S: {type: number}
-        QS: {type: number}
-        QI: {type: number}
-        QG: {type: number}
+        WU: {type: number, minimum: 0}
+        WL: {type: number, minimum: 0}
+        WD: {type: number, minimum: 0}
+        S: {type: number, minimum: 0}
+        QS: {type: number, minimum: 0}
+        QI: {type: number, minimum: 0}
+        QG: {type: number, minimum: 0}
+    ForecastRunSchedule:
+      type: object
+      additionalProperties: false
+      description: 自动生成该预报时的调度来源及执行游标；手工发起为 null。
+      required: [scheduled_for, input_offset, schedule_mode, local_time, source_event_id, lead_periods, next_offset, next_due_at, state]
+      properties:
+        scheduled_for:
+          type: string
+          format: date-time
+        input_offset:
+          type: integer
+          minimum: 0
+          description: 本次在来源场次中的起始时段下标。
+        schedule_mode:
+          type: string
+          enum: [daily, flood_season]
+        local_time:
+          type: string
+          pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9]$'
+        source_event_id: {type: string}
+        lead_periods:
+          type: integer
+          minimum: 1
+        next_offset:
+          type: integer
+          minimum: 0
+        next_due_at:
+          type: [string, 'null']
+          format: date-time
+        state:
+          $ref: '#/components/schemas/ScheduleState'
+    InitialStateSnapshot:
+      type: object
+      additionalProperties: false
+      description: 模型实际使用的初态与来源；自动调度只允许来自上一段 succeeded 的 state_end。
+      required: [state0, source]
+      properties:
+        state0:
+          $ref: '#/components/schemas/ForecastState'
+        source:
+          type: object
+          additionalProperties: true
+          required: [initial_state_source]
+          properties:
+            initial_state_source:
+              type: string
+    InitialStateAdjustment:
+      type: object
+      additionalProperties: false
+      required: [adjustment_id, forecast_id, version, previous_snapshot_id, new_snapshot_id, before, after, reason, approved_by, approved_role, adjusted_at, request_id]
+      properties:
+        adjustment_id: {type: string}
+        forecast_id: {type: string}
+        version:
+          type: integer
+          minimum: 1
+        previous_snapshot_id: {type: string}
+        new_snapshot_id: {type: string}
+        before:
+          $ref: '#/components/schemas/ForecastState'
+        after:
+          $ref: '#/components/schemas/ForecastState'
+        reason: {type: string}
+        approved_by: {type: string}
+        approved_role:
+          type: string
+          const: chief
+        adjusted_at:
+          type: string
+          format: date-time
+        request_id: {type: string}
+    InitialStateRequest:
+      type: object
+      additionalProperties: false
+      required: [state0, reason]
+      properties:
+        state0:
+          $ref: '#/components/schemas/ForecastState'
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 500
+          description: 校正原因，去除首尾空白后须为 2–500 字符。
+    InitialStateAdjustmentResponse:
+      type: object
+      additionalProperties: false
+      required: [forecast_id, adjustment_id, version, previous_snapshot_id, snapshot_id, before, state0, reason, approved_by, approved_role, adjusted_at, audit_id, request_id]
+      properties:
+        forecast_id: {type: string}
+        adjustment_id: {type: string}
+        version:
+          type: integer
+          minimum: 1
+        previous_snapshot_id: {type: string}
+        snapshot_id:
+          type: string
+          description: 已绑定到 queued 预报的新不可变快照 ID。
+        before:
+          $ref: '#/components/schemas/ForecastState'
+        state0:
+          $ref: '#/components/schemas/ForecastState'
+        reason: {type: string}
+        approved_by: {type: string}
+        approved_role:
+          type: string
+          const: chief
+        adjusted_at:
+          type: string
+          format: date-time
+        audit_id: {type: string}
+        request_id: {type: string}
     FrozenVersions:
       type: object
       additionalProperties: false
@@ -1980,7 +2306,7 @@ components:
     ForecastDetail:
       type: object
       additionalProperties: false
-      required: [forecast_id, scheme_id, scheme_revision, forecast_kind, priority, task_status, publish_status, requested_by, created_at, attempt_count, audit_id, request_id, versions, snapshot]
+      required: [forecast_id, scheme_id, scheme_revision, forecast_kind, priority, task_status, publish_status, requested_by, created_at, attempt_count, audit_id, request_id, versions, snapshot, initial_state, initial_state_adjustments, schedule]
       properties:
         forecast_id:
           type: string
@@ -2036,6 +2362,17 @@ components:
           $ref: '#/components/schemas/FrozenVersions'
         snapshot:
           $ref: '#/components/schemas/InputSnapshotRef'
+        initial_state:
+          $ref: '#/components/schemas/InitialStateSnapshot'
+        initial_state_adjustments:
+          type: array
+          description: 按 version 升序的全部有效校正记录，含最新一次；未校正时为 []。
+          items:
+            $ref: '#/components/schemas/InitialStateAdjustment'
+        schedule:
+          oneOf:
+            - $ref: '#/components/schemas/ForecastRunSchedule'
+            - type: 'null'
         points:
           type: array
           description: task_status=succeeded 时存在且按 period_index 升序；其他状态不存在。
@@ -2217,7 +2554,7 @@ components:
           description: 可选的确认备注。
     AuditAction:
       type: string
-      enum: [SCHEME_CREATED, SCHEME_ACTIVATED, SCHEME_DEACTIVATED, SCHEME_ROLLED_BACK, FORECAST_REQUESTED, FORECAST_SUCCEEDED, FORECAST_FAILED, FORECAST_REPLAYED, FORECAST_RETURNED, PRODUCT_ISSUED, PRODUCT_CORRECTION_ISSUED, QC_ALERT_ACKNOWLEDGED]
+      enum: [SCHEME_CREATED, SCHEME_ACTIVATED, SCHEME_DEACTIVATED, SCHEME_ROLLED_BACK, FORECAST_REQUESTED, FORECAST_SUCCEEDED, FORECAST_FAILED, FORECAST_REPLAYED, FORECAST_RETURNED, PRODUCT_ISSUED, PRODUCT_CORRECTION_ISSUED, QC_ALERT_ACKNOWLEDGED, FORECAST_INITIAL_STATE_ADJUSTED]
     AuditLog:
       type: object
       additionalProperties: false

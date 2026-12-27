@@ -117,3 +117,16 @@
 | 仍待后续 | 真实生产部署与参考资源容量/并发/长稳测试；多节点高可用与异地灾备；跨浏览器与安全渗透；真实第三方短信/政务 webhook 联调；生产备份自动调度与运维告警等 | 原报告 v2.0 第 7 章是冻结时点的后续清单；本轮已完成的本机离线增量容器/恢复演练、托管 runner 在线干净构建/容器 HTTP 与把隔离演练纳入 CI，在其各自范围内不再列为未验证，但不能替代上述生产验收 |
 
 **归档与复现：** run `52116585695` 对应提交 `0b7340d553790d977c15cc4d5f040910cf732d81`，两作业及全部步骤状态、artifact ID/摘要、原始结果 JSON、构建与门禁日志节选和 SHA-256 清单均见[远端 CI 归档](../_evidence/2026-12-27-closure/remote-ci/README.md)。归档节选不含临时演示口令；未重跑无头 Edge UI、未改业务源码或覆盖率口径。旧 Node 运行时维护提示为非阻断警告。
+
+## 附录 D（2026-12-27 功能增量 v0.2.0）：定时滚动、失败边界与排队期初态校正
+
+> **性质与效力：** 附录 D 只记录冻结 v2.0 后在**当前本地工作区**补齐的功能与验证，不改写第 1–5 章需求或附录 A/B/C 的历史结论；未重发 Word/PDF 报告、未移动 `v2.0-final`。原始命令摘录、限制与版本见[v0.2.0 本地增量记录](../_evidence/2026-12-27-v020/README.md)。
+
+| 原二期关注点 | 当前实现与本地验证 | 仍未完成、不得外推的范围 |
+|---|---|---|
+| UC2 方案调度（原主要支持手工） | `POST /api/v1/schemes` 支持 `schedule_mode=manual`（不允许携带隐性 schedule）、`daily`、`flood_season`；每日/汛期方案登记 `local_time`（Asia/Shanghai）、`source_event_id`、`lead_periods=1..n_periods`，汛期另需同年 `flood_start < flood_end` 的 `MM-DD`。`GET /api/v1/schemes/{id}/schedule` 返回定义与持久化游标；工作台管理员登记表单与任意角色查看游标入口已实现。表单脚本通过 Node 语法检查，**未做新增浏览器交互验收** | `custom` 仍未实现；无独立调度服务、无外部任务队列/分布式锁，不保证多实例或高可用；无生产容量/长时间稳定性数据 |
+| 自动滚动与失败语义（UC3 延伸） | 应用内调度 worker 默认启用、每 5 秒轮询（`QINGHE_SCHEDULE_WORKER_ENABLED`、`QINGHE_SCHEDULE_POLL_INTERVAL_SECONDS`）。激活方案后初始化下一到期游标；到期用 `BEGIN IMMEDIATE` 创建 queued 业务预报并记录 `schedule_runs`；下一段仅在前序成功且存在后继成功任务时取 `state_end` 与输入片段，前序未完成时等待；前序终态失败则 `blocked/PREDECESSOR_FAILED`，输入耗尽则 `exhausted/INPUT_EXHAUSTED`。失败重试耗尽终态进入现有落盘通知 | 验证使用临时库、构造时钟/进程内 TestClient；未新增真实双进程/容器/CI E2E；只保证单机 SQLite worker 语义，不声称自动调度在真实生产时钟/部署中已验收 |
+| UC4 通知 / UC5 初态复核 | 调度任务终态失败通知写现有通知通道（仍以本地落盘为主；不新增真实第三方 webhook 验收）。`POST /api/v1/forecasts/{id}/initial-state` 仅 chief 且仅 queued：严格七键 WU/WL/WD/S/QS/QI/QG 非负有限值，新生成不可变快照替换任务引用，记录版本/前值/后值/操作者/原因/request_id 与 `FORECAST_INITIAL_STATE_ADJUSTED` 审计；旧快照不删除，running/succeeded 等拒绝校正；幂等与并发边界有自动化用例。工作台详情展示冻结初态与校正记录，chief 在 queued 详情可通过命令式输入框提交 | 校正不是任意参数修改或 running 任务热替换；未做 UI 浏览器验收，也未宣称生产审批流、电子签名或外部审核 |
+| 验证口径 | 当前本地：pytest **79 passed、43 subtests passed**；分支覆盖率 **84%**（阈值 80%）；Ruff 全过；轻量契约 **PASS**（31 operations / 11 app_writes / 71 schemas / 255 refs）；内联脚本 `node --check` 通过。代码/契约工作版本为 `0.2.0`，测试证据与旧 v2.0 冻结数字分列 | 未重跑 Docker、远端 CI、真实双服务 HTTP、无头 Edge UI、压力/安全/多浏览器、报告 DOCX/PDF 构建；无生产部署、灾备、RPO/RTO、容量 SLA 结论。旧测试通过数不属于本增量 |
+
+**复现入口：** `tests/test_phase2.py` 覆盖兼容迁移、三种模式校验、调度连续窗口/失败阻断/耗尽通知、排队初态校正/RBAC/幂等/审计及 worker 持久化边界。其余回归见[测试与验收报告](测试报告.md)第 9 节与[运行手册](RUNBOOK.md)第 9 节。若需把此增量交付生产，应先补真实环境 E2E、调度跨进程/重启/时钟故障演练、容量与监控。

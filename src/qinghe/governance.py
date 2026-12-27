@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from datetime import date
 from contextlib import closing
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -27,9 +28,11 @@ SCHEDULE_MODES = ("manual", "daily", "flood_season", "custom")
 AUDIT_ACTIONS = (
     "SCHEME_CREATED", "SCHEME_ACTIVATED", "SCHEME_DEACTIVATED", "SCHEME_ROLLED_BACK",
     "FORECAST_REQUESTED", "FORECAST_SUCCEEDED", "FORECAST_FAILED", "FORECAST_REPLAYED",
+    "FORECAST_INITIAL_STATE_ADJUSTED",
     "FORECAST_RETURNED", "PRODUCT_ISSUED", "PRODUCT_CORRECTION_ISSUED", "QC_ALERT_ACKNOWLEDGED",
 )
 IDEMPOTENCY_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{8,128}$")
+LOCAL_TIME_PATTERN = re.compile(r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
 
 
 @dataclass(frozen=True)
@@ -70,6 +73,67 @@ def validate_idempotency_key(value: str | None) -> str:
     if not IDEMPOTENCY_PATTERN.fullmatch(value):
         raise validation_error("Idempotency-Key", "invalid_format")
     return value
+
+
+def _validate_schedule(conn: Any, mode: str, raw: Any) -> dict[str, Any] | None:
+    """校验随方案登记的调度定义；手工方案不得夹带隐性自动规则。"""
+    if mode == "manual":
+        if raw is not None:
+            raise validation_error("schedule", "schedule_not_allowed_for_manual")
+        return None
+    if mode not in ("daily", "flood_season"):
+        raise validation_error("schedule_mode", "only_manual_daily_flood_season_supported", "仅支持 manual、daily、flood_season 调度")
+    if not isinstance(raw, dict):
+        raise validation_error("schedule", "required_for_scheduled_mode", "自动调度方案必须提供 schedule")
+    local_time = str(raw.get("local_time", ""))
+    if not LOCAL_TIME_PATTERN.fullmatch(local_time):
+        raise validation_error("schedule.local_time", "invalid_local_time", "本地时刻须为 HH:MM（24 小时制）")
+    source_event_id = str(raw.get("source_event_id", ""))
+    event = conn.execute("SELECT * FROM events WHERE event_id=?", (source_event_id,)).fetchone()
+    if event is None:
+        raise validation_error("schedule.source_event_id", "unknown_event", "调度输入的来源场次未登记")
+    lead = raw.get("lead_periods")
+    if not isinstance(lead, int) or isinstance(lead, bool) or not 1 <= lead <= int(event["n_periods"]):
+        raise validation_error("schedule.lead_periods", "out_of_range", "每次预报时段数须为来源场次范围内的整数")
+    flood_start = raw.get("flood_start")
+    flood_end = raw.get("flood_end")
+    if mode == "daily":
+        if flood_start is not None or flood_end is not None:
+            raise validation_error("schedule", "flood_window_not_allowed_for_daily")
+    else:
+        if not isinstance(flood_start, str) or not isinstance(flood_end, str):
+            raise validation_error("schedule", "flood_window_required")
+        try:
+            start = date.fromisoformat(f"2000-{flood_start}")
+            end = date.fromisoformat(f"2000-{flood_end}")
+            if flood_start != start.strftime("%m-%d") or flood_end != end.strftime("%m-%d") or end <= start:
+                raise ValueError("invalid window")
+        except ValueError:
+            raise validation_error("schedule", "invalid_flood_window", "汛期须为 MM-DD 且起止均在同一年内、结束晚于开始") from None
+    return {
+        "local_time": local_time,
+        "flood_start": flood_start,
+        "flood_end": flood_end,
+        "source_event_id": source_event_id,
+        "lead_periods": lead,
+    }
+
+
+def scheme_schedule_view(row: Any) -> dict[str, Any]:
+    return {
+        "scheme_id": row["scheme_id"],
+        "schedule_mode": row["schedule_mode"],
+        "local_time": row["local_time"],
+        "timezone": "Asia/Shanghai",
+        "flood_start": row["flood_start"],
+        "flood_end": row["flood_end"],
+        "source_event_id": row["source_event_id"],
+        "lead_periods": int(row["lead_periods"]),
+        "next_offset": int(row["next_offset"]),
+        "next_due_at": row["next_due_at"],
+        "state": row["state"],
+        "terminal_reason": row["terminal_reason"],
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -273,12 +337,11 @@ def create_scheme(
                     conn.rollback()
                     return cached
             # 业务校验（契约允许字段之外的语义约束）。
-            if payload["schedule_mode"] != "manual":
-                raise validation_error("schedule_mode", "only_manual_supported", "本期仅支持 manual 调度模式")
             if payload["basin_id"] != "qinghe":
                 raise validation_error("basin_id", "unsupported_basin", "本期仅登记青河流域（qinghe）方案")
             if not str(payload["name"]).strip():
                 raise validation_error("name", "blank")
+            schedule = _validate_schedule(conn, payload["schedule_mode"], payload.get("schedule"))
             model_row = conn.execute(
                 "SELECT name,version FROM model_versions WHERE name=? AND version=?",
                 (payload["model_name"], payload["model_version"]),
@@ -309,6 +372,17 @@ def create_scheme(
                     payload["param_set_name"], payload["param_set_version"], payload["schedule_mode"], actor.user_id, now,
                 ),
             )
+            if schedule is not None:
+                conn.execute(
+                    """INSERT INTO scheme_schedules(scheme_id,schedule_mode,local_time,flood_start,flood_end,
+                           source_event_id,lead_periods,next_offset,next_due_at,state,terminal_reason,created_by,created_at)
+                       VALUES(?,?,?,?,?,?,?,0,NULL,'waiting',NULL,?,?)""",
+                    (
+                        scheme_id, payload["schedule_mode"], schedule["local_time"], schedule["flood_start"],
+                        schedule["flood_end"], schedule["source_event_id"], schedule["lead_periods"],
+                        actor.user_id, now,
+                    ),
+                )
             append_audit(
                 conn, actor=actor, action="SCHEME_CREATED", entity_type="scheme", entity_id=scheme_id,
                 from_state=None, to_state="draft", reason=None,
@@ -329,6 +403,18 @@ def create_scheme(
         except BaseException:
             conn.rollback()
             raise
+
+
+def get_scheme_schedule(db_path: str, scheme_id: str) -> dict[str, Any]:
+    """读取非手工方案的调度定义与持久化游标。"""
+    with closing(connect(db_path)) as conn:
+        scheme = conn.execute("SELECT scheme_id,schedule_mode FROM schemes WHERE scheme_id=?", (scheme_id,)).fetchone()
+        if scheme is None:
+            raise ApiError(404, "RESOURCE_NOT_FOUND", "请求的方案不存在")
+        row = conn.execute("SELECT * FROM scheme_schedules WHERE scheme_id=?", (scheme_id,)).fetchone()
+    if row is None:
+        return {"scheme_id": scheme_id, "schedule_mode": scheme["schedule_mode"], "configured": False}
+    return {"configured": True, **scheme_schedule_view(row)}
 
 
 def transition_scheme(
@@ -401,6 +487,12 @@ def transition_scheme(
             else:  # rollback：first_activated_at 保留首次生效时间，不覆盖历史。
                 conn.execute(
                     "UPDATE schemes SET status='active', revision=revision+1, deactivated_at=NULL WHERE scheme_id=?",
+                    (scheme_id,),
+                )
+            if action in ("activate", "rollback"):
+                # 方案重新生效后从下一个本地计划时刻开始，不补跑停用期间的历史槽位。
+                conn.execute(
+                    "UPDATE scheme_schedules SET next_due_at=NULL WHERE scheme_id=? AND state='waiting'",
                     (scheme_id,),
                 )
             target_after = conn.execute("SELECT * FROM schemes WHERE scheme_id=?", (scheme_id,)).fetchone()

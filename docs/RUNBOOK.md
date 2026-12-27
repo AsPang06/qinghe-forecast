@@ -131,3 +131,33 @@ python -X utf8 -m qinghe.api
 ## 8. 发版前验证清单
 
 在 `qinghe-forecast` 根按 [`测试报告.md`](测试报告.md) 第 3 节执行 pytest、分支覆盖率、Ruff、四场冻结回归、轻量契约、真实 HTTP/UI 冒烟与报告核验；v2.0 最终本地结果参考 **pytest 73 passed / 35 subtests、分支覆盖率 83%、Ruff 全过、回归 4/4 PASS、契约 PASS、HTTP 6.871 s、UI 42/42（9 张截图）、报告 53 页 / 目录 47 项 / 68 个锚点 / 53 页可抽取文本**，原始读数见 [`_evidence/2026-12-30`](../_evidence/2026-12-30/README.md)。交付后补强的当前结果另见[闭环补强记录](../_evidence/2026-12-27-closure/README.md)及其[远端 CI 归档](../_evidence/2026-12-27-closure/remote-ci/README.md)：本机完成容器离线增量 + 回环 E2E、备份恢复/重启演练，此前的[远端质量门禁 run 52115917202](https://github.com/AsPang06/qinghe-forecast/actions/runs/52115917202) 全部步骤通过；后续 [run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695)（提交 `0b7340d…`）两作业全成功：`verify` 质量闸门及隔离恢复演练通过（6.982 s），独立容器作业在全新 GitHub 托管 Linux runner 在线联网构建通过、双服务 `healthy`、真实回环 HTTP E2E `pass=true`（5.884 s）。托管 runner 的成功不消除本机 Windows 联网失败记录；这些都不是生产灾备、自动定时备份或容量验收。任何失败先定位再发布，不修改原始证据日志；数据/参数变更必须走版本治理与重算指纹，不能通过放宽 DC 门限或篡改冻结参考值“修绿”。最终报告和发布标签不会把未重跑项算作通过，补强结果单独记账。
+
+## 9. v0.2.0 本地增量：自动调度与排队期初态校正
+
+> 第 1–8 节及 v2.0 冻结标签/证据继续有效。本节是当前本地工作区的运行说明；未新增生产部署、真实外部调度器、第三方通知、容量或高可用保证。新增本地自动化读数和限制见[测试报告第 9 节](测试报告.md#9-交付后-v020-本地功能增量验证不改写-v20-与前节冻结读数)与[v0.2.0 证据摘录](../_evidence/2026-12-27-v020/README.md)。
+
+### 9.1 启动依赖与配置
+
+1. 先按第 1、2 节启动模型服务与应用；自动调度线程默认随应用启用，但它**只负责创建 queued 任务**，实际执行仍需预报 worker 与模型服务可用。只启动调度线程而停用预报 worker，会按设计保留排队任务；值班长此时可校正排队期初态。
+2. 本次新增配置均为环境变量，重启应用后生效（未改 `.env` 模板或生产编排）：
+   - `QINGHE_SCHEDULE_WORKER_ENABLED`：默认启用；设为 `0`、`false`、`off` 或 `no` 可停止调度线程，不影响已创建任务的人工处理。
+   - `QINGHE_SCHEDULE_POLL_INTERVAL_SECONDS`：默认 `5.0`，必须为正有限数；巡检更频繁会增大 SQLite 轮询频率，本次未做生产容量调优。
+   - `QINGHE_FORECAST_WORKER_ENABLED` 与 `QINGHE_FORECAST_POLL_INTERVAL_SECONDS`：沿用既定预报 worker 配置，调度任务仍由它执行。
+3. 新版本启动时按既有 schema 初始化流程在原应用库创建调度/校正相关表列；**升级前仍按第 7 节给双库做可恢复备份**，并在副本上演练。不要手工改审计链或调度游标来“修复”状态。
+
+### 9.2 管理员登记并观察自动调度
+
+1. 管理员在工作台「方案登记」选择 `daily` 或 `flood_season`（`manual` 不允许携带调度配置），设置 `Asia/Shanghai` 本地时刻、来源场次、提前时段数 `lead_periods=1..n_periods`；汛期须满足同年 `flood_start < flood_end` 的 `MM-DD`。保存后按既有方案生命周期启用（实际业务操作仍遵循既定角色与治理规则）；只有 `active` 方案会被调度器选中。
+2. 任意已认证角色在工作台方案列表点击「查看调度游标」（或 `GET /api/v1/schemes/{scheme_id}/schedule` 读取）查看 `next_due_at`、`next_offset`、状态和 `terminal_reason`。到期后创建的业务预报来源字段含 `schedule_id`、`scheduled_for`、`input_offset`，并在 `schedule_runs` 留槽位记录。服务有多个自动任务时勿以单个任务完成推断整条调度链已全部成功。
+3. 滚动语义：前序 queued/running 时等待；前序成功才使用其 `state_end` 与输入片段推进下一段；前序失败（重试耗尽终态）将调度状态置 `blocked`、终止原因 `PREDECESSOR_FAILED`，不会跳过失败段；输入用完置 `exhausted`、`INPUT_EXHAUSTED`。当前没有公共 API 重置终止的调度游标或“强制起报”按钮，出现 blocked/exhausted 应保留数据库、日志与任务结果并按故障流程报告，由维护者评估新建方案/人工任务，不要直接篡改游标。
+
+### 9.3 值班长校正排队期初态
+
+1. 仅 `chief` 且预报 `task_status=queued`（尚未被模型认领）时可操作；在工作台预报详情「初始状态」区点击「校正初始状态」，填写七个状态量 `WU/WL/WD/S/QS/QI/QG` 的完整新值（均须非负有限数）和至少 2 个字符的原因。也可调用 `POST /api/v1/forecasts/{forecast_id}/initial-state`，请求体为 `{"state0":{...七个键...},"reason":"..."}`，并带幂等键；契约见 [OpenAPI](../openapi.yaml)。
+2. 成功时生成新不可变快照、更新 queued 任务的快照引用，旧快照保留；详情/响应可查版本、前值/后值、操作者、原因、新快照与 `FORECAST_INITIAL_STATE_ADJUSTED` 审计。重复同键同载荷不重复生效，同键异载荷判冲突；任务已 running/终态、越权或参数错误应保留原响应，按既有错误码处理。
+3. 校正不会重置或重启任务，也不会阻止 worker 随后的原子认领。窗口很短时请先按第 9.1 节暂停 worker 或在维护窗操作，避免与认领竞争；若已 running，系统拒绝修改，应走既定的失败重提/重放而非改运行中任务。
+
+### 9.4 本增量验证与未覆盖
+
+- 本地自动化通过：全量 pytest **79 passed、43 subtests**；分支覆盖率 **84%**；Ruff 全过；轻量契约 PASS；内联脚本仅 `node --check` 语法通过。命令与限制见[测试报告第 9 节](测试报告.md#9-交付后-v020-本地功能增量验证不改写-v20-与前节冻结读数)。
+- 本次未重跑真实双进程 HTTP E2E、Docker/Compose、GitHub Actions、无头 Edge UI、压力/安全或 Word/PDF 报告；不要把 v2.0 旧通过数视为新增量已验证。调度测试用构造时刻与临时单机 SQLite；时区固定 `Asia/Shanghai`，未验证夏令时（上海无夏令时但其他时区不在范围）、分布式时钟、多个 worker 实例、高可用或生产 SLA。
