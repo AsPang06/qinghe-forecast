@@ -2,7 +2,9 @@
 
 > 本页按**系统组成**与**交付阶段**梳理二期成果：先说明系统各部分分别负责什么，再说明每个阶段做了什么、留下了什么证据。历史证据目录与原始日志保留其原始时间戳，正文只使用阶段称谓；最终验证结果单独集中列出，避免把较早阶段的数据误读为最终状态。
 
-> **验证边界：** 全部验收在本机 Windows 11、Python 3.14.8、两个独立 uvicorn 与真实回环 HTTP、无头 Microsoft Edge 上完成。最终实测：pytest 73 passed、35 subtests passed；分支覆盖率 83%（阈值 80%）；Ruff PASS；冻结回归 4/4 PASS；轻量契约 PASS；HTTP 黄金路径 PASS（6.871 s）；浏览器 42/42、9 张截图（约 18.8 s）；报告经本机 Microsoft Word 渲染为 PDF。最终版本未重跑 Docker Compose，也未把远端 CI 纳入最终验收，亦未执行新的备份恢复或重建演练；不给出生产容量、灾备、渗透测试或外部 webhook 结论。
+> **验证边界：** v2.0 最终验收在本机 Windows 11、Python 3.14.8、两个独立 uvicorn 与真实回环 HTTP、无头 Microsoft Edge 上完成。实测：pytest 73 passed、35 subtests passed；分支覆盖率 83%（阈值 80%）；Ruff PASS；冻结回归 4/4 PASS；轻量契约 PASS；HTTP 黄金路径 PASS（6.871 s）；浏览器 42/42、9 张截图（约 18.8 s）；报告经本机 Microsoft Word 渲染为 PDF。v2.0 最终验收本身未重跑 Docker Compose、未把远端 CI 纳入最终验收、未执行备份恢复演练；不给出生产容量、灾备、渗透测试或外部 webhook 结论。
+>
+> **交付后的独立补强（不改写 `v2.0-final` 及 v2.0 报告）：** 最终增量在 Docker Desktop 上以本地旧镜像进行**离线**增量构建并启动隔离双服务，`healthy` 后真实回环 HTTP E2E `pass=true`（4.004 s）；仓库原 Dockerfile 的**全新联网构建未通过**（本机无法连接 Docker Hub），因此不宣称干净环境重建成功。SQLite 备份恢复/重启演练 `pass=true`（11.457 s）：历史 15 条审计与产品指纹可读，恢复后新增预报/签发/通知，重启后审计 18 条、完整性/外键/链 OK。两项均由新增脚本与原始证据复核，详见[闭环补强证据](_evidence/2026-12-27-closure/README.md)；仍不声称自动定时备份、异地灾备、高可用、生产容量/安全或外部 webhook 已验收。
 
 ## 1. 系统组成与阶段进展
 
@@ -28,6 +30,7 @@
 | 阶段四 | 产品治理与质控闭环 | 预报退回/签发/更正/撤回、质检告警确认、监控日统计与审计、通知落盘接入；部署配置检查通过。unittest 59/59，HTTP 黄金路径 7.267 s，浏览器 42/42、9 张截图。 | [阶段四证据](_evidence/2026-12-28/README.md) |
 | 阶段五 | 质量收口与 v1.0 | 修正模型水量平衡与冻结源码指纹；接入可观测性与 JSONL 运行日志；预报失败实现有界退避重试。pytest 73 项与 35 subtests 通过、分支覆盖 83%、Ruff PASS；报告 v1.0 共 49 页。 | [阶段五证据](_evidence/2026-12-29/README.md) |
 | 阶段六 | 最终交付与 v2.0 | 全文统稿，统一正文、图注、SRS、测试报告与 RUNBOOK 口径；复跑全部质量门禁、真实 HTTP 黄金路径与无头 Edge 验收；报告经 Microsoft Word 渲染为 53 页 PDF；建立本地发布标签 `v2.0-final` 与工作区外备份。 | [阶段六证据](_evidence/2026-12-30/README.md) |
+| 交付后补强 | 最终增量容器与备份恢复演练 | 在 `v2.0-final` 之后独立复验最终增量容器（离线增量构建、隔离双服务、真实 HTTP E2E）和单机多库备份恢复/重启；保留联网全新构建失败与灾备等残余边界。 | [闭环补强证据](_evidence/2026-12-27-closure/README.md) |
 
 ### 1.3 最终交付物
 
@@ -72,6 +75,8 @@
 
 较早阶段的证据索引（[容器路线阶段记录](_evidence/2026-12-26/README.md) 第 5 节与[产品治理阶段记录](_evidence/2026-12-28/README.md)）记录了当时在 Windows 11 + Docker Desktop（WSL2）下实际构建并启动 Compose、两个服务 healthy，以及 Compose 下的 HTTP 黄金路径通过；容器路线未驱动无头 Edge。此后代码、文档与报告继续演进，因此该证据只证明容器化路线在所属阶段可运行，不代替最终版本的原生双进程与 Edge 实测，也不宣称最终容器镜像已重验。
 
+交付后补强见[最终增量容器与备份恢复实测](_evidence/2026-12-27-closure/README.md)：最终代码经本地旧镜像**离线**增量重建后在隔离 Compose 中通过回环 HTTP E2E，容器内 26 个代码/配置/前端文件与宿主最终树 SHA-256 全部一致；这不是联网全新构建，仓库 `compose.yaml` 的原 `--build` 在本机拉取元数据失败，失败日志亦保留。该补强没有重跑无头 Edge UI、远端 CI 或压力/安全测试。
+
 ## 3. 复现与增量复核
 
 以下命令均在本机实际执行并通过。普通环境可去掉 `_probe/pylibs` 前缀，先安装测试依赖。脚本使用工作区或临时 SQLite 及临时端口；重跑会改写指定的输出或截图。要追溯最终阶段原始结果，请读取[最终阶段证据](_evidence/2026-12-30/README.md)，不要覆盖原始证据。
@@ -90,7 +95,9 @@ $py = 'C:\Users\33917\AppData\Local\Python\pythoncore-3.14-64\python.exe'
 
 总结报告同时提供可编辑的 Word 稿与交付 PDF。若需从数据重建，`tools/build_report.py --pages report/build/v20-pages-actual.json` 按已有页码映射生成同页码口径的 DOCX，随后在本机 Microsoft Word 中导出或另存为 PDF（Word COM `SaveAs2` 返回后仍须等待文件实际落盘）；之后再运行 `tools/check_report.py`。最终定稿 PDF 经 Microsoft Word 渲染并已留存核验日志；重建会改变时间戳与哈希，不应冒充冻结件。
 
-真实服务的黄金路径见 [HTTP 端到端取证脚本](scripts/smoke_day28.py) 与 [无头 Edge 验收脚本](scripts/ui_smoke_day28.mjs)。较早阶段的基础冒烟 [基础 HTTP 冒烟脚本](scripts/smoke_http.py) 不是最终证据的生产脚本。UI 脚本默认把输出写到较早阶段的证据目录；复跑时请用 `QINGHE_EVIDENCE_DIR`、`QINGHE_UI_WORK_DIR` 指向独立目录。脚本固定使用本机 Edge 路径，换机器需调整浏览器路径。运维检查、参数快照、导出与备份恢复步骤见 [RUNBOOK](docs/RUNBOOK.md)。部署定义保留于 [compose.yaml](compose.yaml) 与 [Dockerfile](Dockerfile)，是容器路线的可复现定义；最终阶段未重跑镜像构建与启动门禁。
+真实服务的黄金路径见 [HTTP 端到端取证脚本](scripts/smoke_day28.py) 与 [无头 Edge 验收脚本](scripts/ui_smoke_day28.mjs)。较早阶段的基础冒烟 [基础 HTTP 冒烟脚本](scripts/smoke_http.py) 不是最终证据的生产脚本。UI 脚本默认把输出写到较早阶段的证据目录；复跑时请用 `QINGHE_EVIDENCE_DIR`、`QINGHE_UI_WORK_DIR` 指向独立目录。脚本固定使用本机 Edge 路径，换机器需调整浏览器路径。运维检查、参数快照、导出与备份恢复步骤见 [RUNBOOK](docs/RUNBOOK.md)。部署定义保留于 [compose.yaml](compose.yaml) 与 [Dockerfile](Dockerfile)，是容器路线的可复现定义；v2.0 最终验收时未重跑镜像构建与启动门禁，交付后的离线增量构建/隔离运行与联网构建失败记录见[闭环补强证据](_evidence/2026-12-27-closure/README.md)。
+
+单机备份恢复演练可直接复跑 [备份恢复演练脚本](scripts/backup_restore_drill.py)：它会以 SQLite 在线备份 API 备份两个数据库，在独立目录/随机回环端口恢复并核对业务指纹，增加一次预报/签发/通知后重启复核完整性与审计链。命令、参数与实测读数见 [RUNBOOK 第 7 节](docs/RUNBOOK.md#7-备份恢复与重启已演练的单机脚本)。请使用新的空目标目录与新的结果文件，不要覆盖原始证据。
 
 ## 4. 仓库导航与发布基线
 

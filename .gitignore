@@ -10,6 +10,9 @@ htmlcov/
 *.egg-info/
 var/
 _probe/
+# Closure drill runtime copies contain disposable databases/session material.
+_evidence/2026-12-27-closure/backup/
+_evidence/2026-12-27-closure/restore/
 
 # Local secrets and runtime databases (never commit credentials or live data)
 .env

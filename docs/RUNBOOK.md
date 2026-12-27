@@ -2,7 +2,7 @@
 
 > 文档编号 QH-OPS-029　|　版本 **v2.0**　|　最终工作包 2026-12-30
 >
-> 适用：单机、单实例 SQLite 的演示/教学纵切（本机原生双进程，或既有的 Windows Docker Desktop 路线）。本手册说明实际实现的运行、健康、日志与重试行为，不把建议步骤写成已演练结果。最终验收口径与证据见 [`测试报告.md`](测试报告.md)、[`报告 v2.0`](../report/青河流域洪水预报系统（二期）总结报告_v2.0.pdf) 第 6–7 章及 [`_evidence/2026-12-30`](../_evidence/2026-12-30/README.md)；12/26–12/29 记录为历史快照。
+> 适用：单机、单实例 SQLite 的演示/教学纵切（本机原生双进程，或既有的 Windows Docker Desktop 路线）。本手册说明实际实现的运行、健康、日志与重试行为，不把建议步骤写成已演练结果。v2.0 最终验收口径与证据见 [`测试报告.md`](测试报告.md)、[`报告 v2.0`](../report/青河流域洪水预报系统（二期）总结报告_v2.0.pdf) 第 6–7 章及 [`_evidence/2026-12-30`](../_evidence/2026-12-30/README.md)；12/26–12/29 记录为历史快照。交付后另做的最终增量容器与备份恢复实测见[闭环补强证据](../_evidence/2026-12-27-closure/README.md)，不改写 v2.0 冻结件及其当时边界。
 
 ## 1. 组成与状态
 
@@ -41,7 +41,7 @@ python -X utf8 -m qinghe.api
 
 - 上述口令/令牌为占位，不要提交、写日志或复用生产凭据；首次引导后持久卷已有账号，改环境口令不会自动重置旧账号。暴露到共享网络前必须换正式凭据、TLS/反向代理与账号管理；当前定位是回环本机演示。
 - 原生实测用 `scripts/smoke_day28.py` 启动两个独立 uvicorn；12/30 最终证据见 [`_evidence/2026-12-30/http-e2e.json`](../_evidence/2026-12-30/http-e2e.json)（`pass=true`, `6.871 s`）。`scripts/smoke_day28.py --base-url http://127.0.0.1:8000` 可对既有服务跑黄金路径，`--key-prefix` 应在同卷重复运行时更换避免幂等键碰撞。工作台由 `node scripts/ui_smoke_day28.mjs` 驱动固定路径的无头 Edge；脚本默认落到历史 `_evidence/2026-12-28`，复跑前用 `QINGHE_EVIDENCE_DIR`、`QINGHE_UI_WORK_DIR` 指定本轮的独立输出目录，勿覆盖原始最终证据。
-- Docker 路线仍以 [`compose.yaml`](../compose.yaml) 与 [`Dockerfile`](../Dockerfile) 为准（`docker compose up -d --build`）。既有历史工作包记录当时 Windows Docker Desktop/WSL2 实际构建并跑通双服务健康与 Compose HTTP 黄金路径，证据见 [`_evidence/2026-12-26`](../_evidence/2026-12-26/README.md) 与 [`2026-12-28`](../_evidence/2026-12-28/README.md)。**12/30 最终版本未重新构建/运行 Docker 最终增量，不能把旧容器证据写成最终代码在容器内的复验。** 容器中默认日志随 App 卷位于 `/data/logs/`；可用 `QINGHE_LOG_DIR` 显式指定可写路径。
+- Docker 路线仍以 [`compose.yaml`](../compose.yaml) 与 [`Dockerfile`](../Dockerfile) 为准（`docker compose up -d --build`）。既有历史工作包记录当时 Windows Docker Desktop/WSL2 实际构建并跑通双服务健康与 Compose HTTP 黄金路径，证据见 [`_evidence/2026-12-26`](../_evidence/2026-12-26/README.md) 与 [`2026-12-28`](../_evidence/2026-12-28/README.md)。v2.0 最终验收本身没有重跑镜像。**交付后补强**已用最终上下文按仓库 Dockerfile 做本地旧镜像**离线增量构建**，独立项目 `qinghe-final-check` 两服务 `healthy`，回环 HTTP E2E `pass=true`（4.004 s）；容器内 26 个代码/前端/配置文件的 SHA-256 与最终宿主树一致。原 Dockerfile 的联网全新构建在本机失败（拉取元数据被拒绝），失败原始日志与成功证据同见[闭环补强记录](../_evidence/2026-12-27-closure/README.md)。因此本机最终增量容器有实际运行证据，但干净环境联网全新构建仍未通过。容器中默认日志随 App 卷位于 `/data/logs/`；可用 `QINGHE_LOG_DIR` 显式指定可写路径。
 
 ## 3. 环境配置（本增量相关）
 
@@ -93,15 +93,41 @@ python -X utf8 -m qinghe.api
 - **系统管理员：** 方案登记/激活/停用/回滚、监控/审计；不签发、不确认告警、不改已签发产品。审计按角色可查；审计/产品由数据库约束与触发器保护，但 SQLite 文件属主仍可能绕过，不是外部公证。
 - 通知与质控巡检沿用 12/28 行为与各自配置；真实交付实测为本机日志/回环验收，真实第三方 webhook、短信/政务网关未联调。
 
-## 7. 备份、恢复与重启（建议流程，未做演练）
+## 7. 备份、恢复与重启（已演练的单机脚本）
 
-> 状态声明：仓库有 SQLite 持久化与单机重启恢复逻辑，但 **未执行端到端备份恢复演练**，以下只是上线前应演练的运维建议，不是已通过验收的结论。
+> 状态：交付后新增的 [`scripts/backup_restore_drill.py`](../scripts/backup_restore_drill.py) 已在本机完成**单机、静态来源快照、独立目录、随机回环端口的端到端演练**。正式轮次 `pass=true`，总耗时 11.457 s，历史产品指纹、审计与告警可读，新增预报/签发/通知在重启后仍在。原始读数和成功/失败日志见[闭环补强记录第 3 节](../_evidence/2026-12-27-closure/README.md#3-备份恢复与重启的正式轮次)。这只证明该脚本与路径可恢复并继续业务，不是自动定时备份、生产灾备、异地多副本、RPO/RTO 或高可用验收；脚本面向演练时的静默来源，不声称在并发写入下跨 SQLite 与通知文件提供原子快照。
 
-1. 选定维护窗，暂停新起报/巡检或停 App/模型服务，避免只复制一个 WAL 主库造成不一致快照。
-2. 对 App 库、模型库、`logs/`、通知日志/箱、配置与质控收件目录分别做带时间戳副本；在停机窗口用 SQLite 在线备份 API（如 Python `sqlite3.Connection.backup`）或 `VACUUM INTO` 生成一致性快照比直接拷贝活跃 WAL 文件更稳妥；保留原件的哈希/权限。
-3. 恢复到隔离目录/新环境，先校验所需文件/目录可读可写并确认凭据来自安全注入；按第 2 节启动。核对 `/health`、参数/黄金指纹、历史任务/产品/审计读取、通知待投递处理与一次新预报，再决定是否替换原环境。
-4. 重启后恢复逻辑会处理中断的前台任务等既有恢复；不能把“进程起来了”单独当作数据无损证明。恢复演练记录应含实际命令、耗时、指纹对照与失败/回滚步骤；当前报告第 7 章将此项列为未验收。
+### 7.1 可复跑步骤（本机演示凭据）
+
+1. 先用独立工作目录和结果文件生成一份停止后的 HTTP 演示快照。`smoke_day28.py` 自行启动并停止两个隔离 uvicorn，留下 App/模型库、通知日志及冒烟结果；不要用正在承载其他数据的生产卷。下列脚本默认使用代码内的公开演示口令，仅适用于本机一次性隔离环境：
+
+   ```powershell
+   Set-Location D:\新安江模型\qinghe-forecast
+   $env:PYTHONUTF8 = '1'
+   $py = 'C:\Users\33917\AppData\Local\Python\pythoncore-3.14-64\python.exe'
+   & $py -X utf8 scripts/smoke_day28.py --work-dir _probe\closure_source --result-json _probe\closure_source\http-e2e.json
+   if ($LASTEXITCODE -ne 0) { throw 'smoke_day28 failed' }
+   ```
+
+2. 让备份、恢复和源目录互不相同，且备份/恢复目标不存在或为空；脚本缺任一 `app.sqlite3`、`model.sqlite3`、`notifications.jsonl`、`http-e2e.json` 或 `pass!=true` 都会拒绝。使用新目标保存原件，不要覆盖证据目录已有正式结果：
+
+   ```powershell
+   & $py -X utf8 scripts/backup_restore_drill.py `
+     --source-dir _probe\closure_source `
+     --backup-dir _probe\closure_backup `
+     --restore-dir _probe\closure_restore `
+     --result-json _probe\closure_backup_restore.json
+   if ($LASTEXITCODE -ne 0) { throw 'backup_restore_drill failed' }
+   ```
+
+3. 看到 `BACKUP_RESTORE_DRILL_OK` 后检查结果 JSON 的 `pass=true`、`failure=null`、`source_fingerprint == snapshot_fingerprint`、`final_app_audit_entries`、`after_restore/business_after_restore/after_restart` 与最终完整性字段。脚本在备份/恢复前做 `PRAGMA integrity_check`、`foreign_key_check`、业务行摘要和审计哈希链核验；恢复环境依次只读历史，通过真实 HTTP 新增一次预报并签发产品，等待本地通知落盘，再终止服务并重启回读、复核最终指纹。出现失败应保留日志与失败阶段，不把它记为通过。
+
+### 7.2 运维建议与本次未覆盖
+
+1. 生产维护窗仍应先暂停新起报/巡检或停 App/模型服务，避免只直接复制一个活跃 WAL 主库造成不一致快照；演练脚本用 SQLite online backup API 复制两库，再复制日志、通知、收件与配置等非数据库资产，并在冷/静默快照上比较整包摘要。它没有实现跨多个资产的同步事务，也没有在写入负载下测试恢复点。
+2. 正式环境应对备份加密、限制权限、异地保存并设置保留策略，按业务需要另做定时调度与恢复目标验证；这些不在该脚本中。恢复目录包含可继续使用的演示会话/库与通知，仅用于本机验证，不随仓库提交，也不可当作匿名演示数据公开分发。
+3. 该入口面向本机隔离演练和静态演示数据，不应直接指向生产库或生产环境运行。本次未演练真实凭据轮换、生产磁盘故障、多点故障、高可用切换、容量/耗时 SLA 或自动备份失败告警。
 
 ## 8. 发版前验证清单
 
-在 `qinghe-forecast` 根按 [`测试报告.md`](测试报告.md) 第 3 节执行 pytest、分支覆盖率、Ruff、四场冻结回归、轻量契约、真实 HTTP/UI 冒烟与报告核验；12/30 最终本地结果参考 **pytest 73 passed / 35 subtests、分支覆盖率 83%、Ruff 全过、回归 4/4 PASS、契约 PASS、HTTP 6.871 s、UI 42/42（9 张截图）、报告 53 页 / 目录 47 项 / 68 个锚点 / 53 页可抽取文本**，原始读数见 [`_evidence/2026-12-30`](../_evidence/2026-12-30/README.md)。任何失败先定位再发布，不修改原始证据日志；数据/参数变更必须走版本治理与重算指纹，不能通过放宽 DC 门限或篡改冻结参考值“修绿”。Docker/远端 CI 若作为发布门禁，须在本机实际重跑并留存证据后再声明通过；最终报告和发布标签不会把未重跑项算作通过。
+在 `qinghe-forecast` 根按 [`测试报告.md`](测试报告.md) 第 3 节执行 pytest、分支覆盖率、Ruff、四场冻结回归、轻量契约、真实 HTTP/UI 冒烟与报告核验；v2.0 最终本地结果参考 **pytest 73 passed / 35 subtests、分支覆盖率 83%、Ruff 全过、回归 4/4 PASS、契约 PASS、HTTP 6.871 s、UI 42/42（9 张截图）、报告 53 页 / 目录 47 项 / 68 个锚点 / 53 页可抽取文本**，原始读数见 [`_evidence/2026-12-30`](../_evidence/2026-12-30/README.md)。交付后补强的当前结果另见[闭环补强记录](../_evidence/2026-12-27-closure/README.md)（容器离线增量 + 回环 E2E、备份恢复/重启演练；不是联网全新构建或灾备证明）。任何失败先定位再发布，不修改原始证据日志；数据/参数变更必须走版本治理与重算指纹，不能通过放宽 DC 门限或篡改冻结参考值“修绿”。Docker/远端 CI 若作为发布门禁，须在本机实际重跑并留存证据后再声明通过；最终报告和发布标签不会把未重跑项算作通过。

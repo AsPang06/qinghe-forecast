@@ -1,0 +1,2 @@
+﻿qinghe-final-check-backend-1|qinghe-forecast:day28-local|Up 3 minutes (healthy)|127.0.0.1:18000->8000/tcp
+qinghe-final-check-model-service-1|qinghe-forecast:day28-local|Up 3 minutes (healthy)|8000-8001/tcp

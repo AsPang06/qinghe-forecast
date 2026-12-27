@@ -1,0 +1,2 @@
+﻿/qinghe-final-check-backend-1|image=qinghe-forecast:day28-local|image_id=sha256:0344593adc561cd33276b1e37c862e34179fdc3ca2754bca5ba75b6acd4a750c|user=10001:10001|status=running|health=healthy|restart_count=0
+/qinghe-final-check-model-service-1|image=qinghe-forecast:day28-local|image_id=sha256:0344593adc561cd33276b1e37c862e34179fdc3ca2754bca5ba75b6acd4a750c|user=10001:10001|status=running|health=healthy|restart_count=0

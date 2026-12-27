@@ -1,0 +1,68 @@
+# 2026-12-27 交付后闭环补强：最终增量容器与备份恢复实测
+
+> 本目录是 `v2.0-final` 交付后的补强记录，不修改、不覆盖 v2.0 的原始门禁、报告 DOCX/PDF、发布标签或工作区外备份。历史 [`2026-12-30`](../2026-12-30/README.md) 中“最终版本未重跑容器、未做恢复演练”的记录在其所属验收范围内仍为事实；本目录只补充其后实际完成的单机、隔离、回环实测。
+
+## 1. 结论与边界
+
+| 补强项 | 本次结果 | 能说明什么 | 不能说明什么 |
+|---|---|---|---|
+| 最终增量容器的 Dockerfile 全新联网构建 | **失败，退出非 0**。拉取 `docker/dockerfile:1` 元数据时连接被拒绝，原始输出见 [`compose-build-up.log`](compose-build-up.log) | 本机到 Docker Hub 的该次构建路径不通 | 不宣称干净机器或 CI 联网全新构建已通过 |
+| 最终增量容器实跑 | **通过**。`--network=none` 离线增量构建成功，隔离 Compose 双服务 `healthy`；真实回环 HTTP E2E `pass=true`，4.004 s | 最终增量代码在容器内、双服务 HTTP 闭环可用 | 不是联网全量重建、生产容量、压力或高可用测试 |
+| 备份恢复与故障演练 | **通过**。正式独立轮次 `pass=true`，11.457 s | 独立目录恢复后可读历史、新增预报/签发/通知、重启后保留，并再次通过完整性与审计链核验 | 仅单机 SQLite 备份/恢复/重启；不是自动定时备份、异地灾备、RPO/RTO 或高可用承诺 |
+
+环境为 Windows 11、Docker Desktop 29.10.2（linux）、Python 3.14.8。所有容器端口只发布到 `127.0.0.1`。旧项目栈及其旧镜像 ID 未被删除；补强验证在独立 Compose 项目 `qinghe-final-check`、独立命名卷和临时随机演示凭据中执行。
+
+## 2. 容器增量构建与隔离运行
+
+1. 原始旧镜像为 `qinghe-forecast:day28-local`（ID 前缀 `91267fdc93c9`）。先将其原 ID 另标为 `qinghe-forecast:day28-local-pre-closure`，没有删除旧容器、旧卷或旧镜像。
+2. 常规 `docker compose -p qinghe-final-check -f compose.yaml up -d --build --wait --timeout 180` 的联网构建失败；错误原文要点：`failed to resolve source metadata for docker.io/docker/dockerfile:1 ... dial tcp 162.125.32.13:443: connectex: No connection could be made because the target machine actively refused it.` 原始日志保留为 [`compose-build-up.log`](compose-build-up.log)。
+3. 为在不改仓库 Dockerfile 的情况下验证最终代码，使用同内容增量层：以旧镜像为起点，按仓库最终 Dockerfile 的五个 `COPY` 源和 `USER 10001` 入口重建应用层；构建调用 `--network=none`，结果成功。此路线依赖本机已缓存的旧镜像，不能代替公开仓库的全新构建。构建日志 [`offline-incremental-build.log`](offline-incremental-build.log)。
+4. 产物 `qinghe-forecast:day28-local` 的 ID 为 `sha256:0344593adc561cd33276b1e37c862e34179fdc3ca2754bca5ba75b6acd4a750c`，创建时间 `2026-12-27T13:23:19Z`，大小 310324921 bytes，见 [`image-identity.txt`](image-identity.txt)。两个运行容器均以 UID/GID 10001 运行、状态 `running`、健康 `healthy`、重启计数 0，见 [`containers-identity.txt`](containers-identity.txt) 与 [`containers-running.txt`](containers-running.txt)。
+5. 容器内 `src/`、`web/`、`configs/` 共 **26** 个文件与最终宿主工作树逐一 SHA-256 比较，**0 不一致**；原始清单 [`container-code-sha256.txt`](container-code-sha256.txt)，比对摘要 [`container-code-match.json`](container-code-match.json)。因此本容器证据确实针对补强后的最终代码，而非沿用旧容器。
+6. 隔离 Compose 启动日志 [`compose-up-wait.log`](compose-up-wait.log)、状态 [`compose-ps.txt`](compose-ps.txt)、健康快照 [`container-health.json`](container-health.json)。`scripts/smoke_day28.py --base-url http://127.0.0.1:18000 --key-prefix closure-final-` 对运行中的容器走真实回环 HTTP：[`container-http-e2e.json`](container-http-e2e.json) `kind=docker-compose-http-e2e, pass=true, elapsed_seconds=4.004`，[`container-http-e2e.log`](container-http-e2e.log)。覆盖四角色与 403 边界、方案切换/回滚、3 次成功预报、退回/签发/不可变产品、40 点回放一致、更正链、缺失值 P1 告警确认、监控滚动 DC 0.9997330895、审计、通知；签发产品 `prd_39538c4b16a54142`，SHA-256 `78f2ac76b1a7a8cf56c70cec0bb066391c30adae40b6222f62904d5ad457382e`。
+7. 原 E2E 脚本从宿主脚本读不到容器命名卷内部 JSONL，因此 JSON 中 `notification_log.lines=0` 只表示**宿主脚本未直接读取**，并非投递失败。之后从隔离 App 容器导出 `/data/notifications.jsonl` 为 [`container-notifications.jsonl`](container-notifications.jsonl)：实际 **7** 行，均 `channel=local_log`，其中 `qc_alert` 5 条、`product_issued` 2 条；健康快照 `delivered=7, pending=0, failed=0`。这是本机落盘通道实测，不是外部短信/政务 webhook。
+
+## 3. 备份恢复与重启的正式轮次
+
+脚本为 [`scripts/backup_restore_drill.py`](../../scripts/backup_restore_drill.py)，仅依赖 Python 标准库、项目源码与已安装的 `httpx`。它只读快照源目录，拒绝覆盖非空备份/恢复目标；使用 SQLite online backup API，分别验证基准、备份、恢复拷贝的逻辑内容和文件指纹。恢复服务在随机回环端口、独立目录和独立进程运行，结束后关闭。
+
+正式轮次的等价复跑命令（在 `qinghe-forecast` 根执行；`source` 来自原生双进程 HTTP 冒烟的独立快照）：
+
+```powershell
+$env:PYTHONUTF8 = '1'
+python -X utf8 scripts/backup_restore_drill.py `
+  --source-dir _probe\closure_drill\source `
+  --backup-dir _evidence\2026-12-27-closure\backup `
+  --restore-dir _evidence\2026-12-27-closure\restore `
+  --result-json _evidence\2026-12-27-closure\backup-restore-result.json
+```
+
+本次实跑使用等价的绝对路径；正式结果与日志是 [`backup-restore-result.json`](backup-restore-result.json)、[`backup-restore.log`](backup-restore.log)（`BACKUP_RESTORE_DRILL_OK`）；标准错误日志为空。`backup/`、`restore/` 是可重建的本机运行副本，含测试凭据派生会话和 SQLite 文件，按仓库 `.gitignore` 不入库。
+
+| 阶段 | 结果 | 证据要点 |
+|---|---|---|
+| 源库完整性与审计链 | OK | App 逻辑指纹一致；审计 15 条、`ok=true`、head `ec0e4847…`；模型库 3 个作业，`integrity_check=ok`、外键违规 0 |
+| 一致性备份 | 220.64 ms | 两库经 SQLite online backup API；备份库完整性/外键、业务行摘要、审计链与源逻辑一致 |
+| 恢复到独立目录并核验拷贝 | 82.25 ms | 恢复初始库文件 SHA-256 与备份相同；逻辑指纹一致，非数据库资产快照一致 |
+| 启动恢复环境、只读验证历史 | 3442.09 ms | 健康 `ok`；历史产品 SHA-256 `68da155577f0323cb5f840cf6841d3704c46551afb8a0d3d991434afac4cba62`，更正产品 `prd_d28142920a424c32`，回放 40 点一致，已确认告警 `QA-20261227-B8E9D6322BE0`，滚动 DC 0.9997330895237561，审计 15，通知 delivered 7/pending 0/failed 0 |
+| 在恢复环境新增业务 | 4305.30 ms | 新预报 `fc_dd96864d12e74a98` 成功、DC 0.9997330895237562；签发新产品 `prd_eb798a2a1fe54eb9`，SHA-256 `d6a864d22edaed2beaebd74d14ef6cd5f93848a3409cdd153e79a239860aa8a4`；通知 delivered 8/pending 0/failed 0 |
+| 停进程、重启后回读及最终完整性 | 3405.88 ms | 新预报与新产品仍在，历史指纹/更正/告警仍可读，审计 18 条 `ok=true`、head `700cfb98…`，通知 JSONL 8 行；最终两库完整性/外键/行摘要符合预期 |
+
+正式轮次总耗时 **11.457 s**，`pass=true`、`failure=null`、`source=15→final=18` 条审计。脚本自身通过项目固定版本 Ruff 0.17.8（`All checks passed!`，见 [`ruff-backup-drill.log`](ruff-backup-drill.log)）。演练证明的是“旧历史数据可恢复、恢复后可继续业务、重启后不丢已提交数据”；它不覆盖自动备份调度、备份异地存放、磁盘损坏、多点故障、真实生产凭据轮换或大规模容量。
+
+## 4. 复跑注意
+
+- 保持 `_evidence/2026-12-30`、报告 DOCX/PDF、标签 `v2.0-final` 不动；本目录是交付后新增证据。若要在同机再次正式演练，改用新的空目标并保留新 `--result-json`，不要覆盖本目录原件。
+- 本机到 Docker Hub 的失败不能通过删除错误日志“修绿”；若网络修复，应直接复跑仓库原 `compose.yaml` 的 `up -d --build --wait` 再把新日志另存。当前阶段只能声明“最终增量容器离线构建与实跑通过、联网全新构建未通过”。
+- 自动定时备份、恢复演练纳入 CI、外部告警通道联调、多节点高可用/生产容量与安全测试仍未完成；本次工作不改变这些残余边界。
+
+## 5. 补强后的回归门禁
+
+在加入演练脚本、更新交付/运维文档后重跑；本节是补强回归，不替换 12/30 最终阶段的原始日志或覆盖率结果。业务源码未改，因此本次没有重新计算覆盖率，也没有重跑无头 Edge/远端 CI。
+
+| 门禁 | 实测 | 原始日志 |
+|---|---|---|
+| pytest | **73 passed，35 subtests passed，50.04 s**，exit 0 | [`pytest-closure.log`](pytest-closure.log) |
+| Ruff 0.17.8 全仓 | `All checks passed!`，exit 0；新备份脚本单独检查亦通过 | [`ruff-closure.log`](ruff-closure.log)、[`ruff-backup-drill.log`](ruff-backup-drill.log) |
+| 轻量契约 | operations 29、app_writes 10、schemas 61、refs 226；RBAC/信任边界 PASS，exit 0 | [`contract-closure.log`](contract-closure.log) |
+| 四场冻结回归 | 4/4 PASS；event1 DC 0.99973309、event2 0.99838818、event3 0.99971539、event4 0.99906088，全部远小于 0.01 降幅门限 | [`regression-closure.log`](regression-closure.log) |
