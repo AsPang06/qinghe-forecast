@@ -1,0 +1,240 @@
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.03kB 0.1s done
+#1 DONE 0.1s
+
+#2 [model-service internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.33kB 0.0s done
+#2 DONE 0.1s
+
+#3 [model-service] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#3 DONE 4.6s
+
+#4 [model-service] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#4 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 0B / 15.19MB 0.2s
+#4 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 1.05MB / 15.19MB 1.5s
+#4 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 2.10MB / 15.19MB 1.8s
+#4 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 3.15MB / 15.19MB 2.0s
+#4 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 4.19MB / 15.19MB 2.1s
+#4 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 6.29MB / 15.19MB 2.4s
+#4 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 8.39MB / 15.19MB 2.7s
+#4 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 10.49MB / 15.19MB 3.0s
+#4 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 11.53MB / 15.19MB 3.2s
+#4 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 12.58MB / 15.19MB 3.3s
+#4 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 15.19MB / 15.19MB 3.6s done
+#4 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 15.19MB / 15.19MB 3.6s done
+#4 extracting sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315
+#4 extracting sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 0.2s done
+#4 DONE 3.9s
+
+#4 [backend] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#4 extracting sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 0.2s done
+#4 DONE 3.9s
+
+#5 [backend internal] load metadata for docker.io/library/python:3.14.8-slim-bookworm@sha256:44e000a07b48bef1517a2b14adc93c17af728ca98858b5e24c6e1b18de1b2ef2
+#5 DONE 5.0s
+
+#6 [model-service internal] load .dockerignore
+#6 transferring context: 408B 0.0s done
+#6 DONE 0.1s
+
+#7 [backend  1/10] FROM docker.io/library/python:3.14.8-slim-bookworm@sha256:44e000a07b48bef1517a2b14adc93c17af728ca98858b5e24c6e1b18de1b2ef2
+#7 resolve docker.io/library/python:3.14.8-slim-bookworm@sha256:44e000a07b48bef1517a2b14adc93c17af728ca98858b5e24c6e1b18de1b2ef2 0.0s done
+#7 DONE 0.2s
+
+#8 [backend internal] load build context
+#8 transferring context: 538.12kB 0.3s done
+#8 DONE 0.4s
+
+#7 [model-service  1/10] FROM docker.io/library/python:3.14.8-slim-bookworm@sha256:44e000a07b48bef1517a2b14adc93c17af728ca98858b5e24c6e1b18de1b2ef2
+#7 sha256:4fe66a02ac49ce42633c9f595090f820d45f15405a6fd36c7b1b05f8fc72471a 0B / 249B 0.3s
+#7 sha256:00f214a47c18e37d5729012be1dddccee1ba5ab46517423c2fdf42194c61748a 0B / 13.05MB 0.3s
+#7 sha256:aac3e06ecaa25c65e8d4d2860af5ff6ed32de456734dc8dcfbb1f019821a32dd 0B / 3.34MB 0.2s
+#7 sha256:11422d7ca1a44390a32bd8d8d9dc5946b4d053b3bbd9507d682e35584ba84a26 0B / 28.25MB 0.2s
+#7 sha256:4fe66a02ac49ce42633c9f595090f820d45f15405a6fd36c7b1b05f8fc72471a 249B / 249B 0.8s done
+#7 sha256:00f214a47c18e37d5729012be1dddccee1ba5ab46517423c2fdf42194c61748a 1.05MB / 13.05MB 2.0s
+#7 sha256:00f214a47c18e37d5729012be1dddccee1ba5ab46517423c2fdf42194c61748a 2.10MB / 13.05MB 2.1s
+#7 sha256:aac3e06ecaa25c65e8d4d2860af5ff6ed32de456734dc8dcfbb1f019821a32dd 1.05MB / 3.34MB 2.1s
+#7 sha256:00f214a47c18e37d5729012be1dddccee1ba5ab46517423c2fdf42194c61748a 3.15MB / 13.05MB 2.4s
+#7 sha256:00f214a47c18e37d5729012be1dddccee1ba5ab46517423c2fdf42194c61748a 4.19MB / 13.05MB 2.7s
+#7 sha256:aac3e06ecaa25c65e8d4d2860af5ff6ed32de456734dc8dcfbb1f019821a32dd 2.10MB / 3.34MB 2.7s
+#7 sha256:00f214a47c18e37d5729012be1dddccee1ba5ab46517423c2fdf42194c61748a 5.24MB / 13.05MB 3.0s
+#7 sha256:11422d7ca1a44390a32bd8d8d9dc5946b4d053b3bbd9507d682e35584ba84a26 2.10MB / 28.25MB 2.9s
+#7 sha256:00f214a47c18e37d5729012be1dddccee1ba5ab46517423c2fdf42194c61748a 6.29MB / 13.05MB 3.2s
+#7 sha256:aac3e06ecaa25c65e8d4d2860af5ff6ed32de456734dc8dcfbb1f019821a32dd 3.34MB / 3.34MB 3.3s done
+#7 sha256:00f214a47c18e37d5729012be1dddccee1ba5ab46517423c2fdf42194c61748a 8.39MB / 13.05MB 3.5s
+#7 sha256:aac3e06ecaa25c65e8d4d2860af5ff6ed32de456734dc8dcfbb1f019821a32dd 3.34MB / 3.34MB 3.3s done
+#7 sha256:11422d7ca1a44390a32bd8d8d9dc5946b4d053b3bbd9507d682e35584ba84a26 4.19MB / 28.25MB 3.3s
+#7 sha256:00f214a47c18e37d5729012be1dddccee1ba5ab46517423c2fdf42194c61748a 9.44MB / 13.05MB 3.6s
+#7 sha256:00f214a47c18e37d5729012be1dddccee1ba5ab46517423c2fdf42194c61748a 10.49MB / 13.05MB 3.8s
+#7 sha256:11422d7ca1a44390a32bd8d8d9dc5946b4d053b3bbd9507d682e35584ba84a26 6.29MB / 28.25MB 3.8s
+#7 sha256:00f214a47c18e37d5729012be1dddccee1ba5ab46517423c2fdf42194c61748a 11.53MB / 13.05MB 4.1s
+#7 sha256:00f214a47c18e37d5729012be1dddccee1ba5ab46517423c2fdf42194c61748a 12.58MB / 13.05MB 4.2s
+#7 sha256:11422d7ca1a44390a32bd8d8d9dc5946b4d053b3bbd9507d682e35584ba84a26 8.39MB / 28.25MB 4.1s
+#7 sha256:00f214a47c18e37d5729012be1dddccee1ba5ab46517423c2fdf42194c61748a 13.05MB / 13.05MB 4.3s done
+#7 sha256:00f214a47c18e37d5729012be1dddccee1ba5ab46517423c2fdf42194c61748a 13.05MB / 13.05MB 4.3s done
+#7 sha256:11422d7ca1a44390a32bd8d8d9dc5946b4d053b3bbd9507d682e35584ba84a26 10.49MB / 28.25MB 4.5s
+#7 sha256:11422d7ca1a44390a32bd8d8d9dc5946b4d053b3bbd9507d682e35584ba84a26 12.58MB / 28.25MB 4.8s
+#7 sha256:11422d7ca1a44390a32bd8d8d9dc5946b4d053b3bbd9507d682e35584ba84a26 14.68MB / 28.25MB 5.4s
+#7 sha256:11422d7ca1a44390a32bd8d8d9dc5946b4d053b3bbd9507d682e35584ba84a26 16.78MB / 28.25MB 6.3s
+#7 sha256:11422d7ca1a44390a32bd8d8d9dc5946b4d053b3bbd9507d682e35584ba84a26 18.87MB / 28.25MB 6.8s
+#7 sha256:11422d7ca1a44390a32bd8d8d9dc5946b4d053b3bbd9507d682e35584ba84a26 20.97MB / 28.25MB 7.2s
+#7 sha256:11422d7ca1a44390a32bd8d8d9dc5946b4d053b3bbd9507d682e35584ba84a26 23.07MB / 28.25MB 7.5s
+#7 sha256:11422d7ca1a44390a32bd8d8d9dc5946b4d053b3bbd9507d682e35584ba84a26 25.17MB / 28.25MB 7.8s
+#7 sha256:11422d7ca1a44390a32bd8d8d9dc5946b4d053b3bbd9507d682e35584ba84a26 27.26MB / 28.25MB 8.1s
+#7 sha256:11422d7ca1a44390a32bd8d8d9dc5946b4d053b3bbd9507d682e35584ba84a26 28.25MB / 28.25MB 8.1s done
+#7 extracting sha256:11422d7ca1a44390a32bd8d8d9dc5946b4d053b3bbd9507d682e35584ba84a26
+#7 extracting sha256:11422d7ca1a44390a32bd8d8d9dc5946b4d053b3bbd9507d682e35584ba84a26 1.9s done
+#7 DONE 10.2s
+
+#7 [backend  1/10] FROM docker.io/library/python:3.14.8-slim-bookworm@sha256:44e000a07b48bef1517a2b14adc93c17af728ca98858b5e24c6e1b18de1b2ef2
+#7 extracting sha256:11422d7ca1a44390a32bd8d8d9dc5946b4d053b3bbd9507d682e35584ba84a26 1.9s done
+#7 extracting sha256:aac3e06ecaa25c65e8d4d2860af5ff6ed32de456734dc8dcfbb1f019821a32dd
+#7 extracting sha256:aac3e06ecaa25c65e8d4d2860af5ff6ed32de456734dc8dcfbb1f019821a32dd 0.3s done
+#7 DONE 10.6s
+
+#7 [backend  1/10] FROM docker.io/library/python:3.14.8-slim-bookworm@sha256:44e000a07b48bef1517a2b14adc93c17af728ca98858b5e24c6e1b18de1b2ef2
+#7 extracting sha256:aac3e06ecaa25c65e8d4d2860af5ff6ed32de456734dc8dcfbb1f019821a32dd 0.3s done
+#7 extracting sha256:00f214a47c18e37d5729012be1dddccee1ba5ab46517423c2fdf42194c61748a
+#7 extracting sha256:00f214a47c18e37d5729012be1dddccee1ba5ab46517423c2fdf42194c61748a 1.0s done
+#7 DONE 11.6s
+
+#7 [backend  1/10] FROM docker.io/library/python:3.14.8-slim-bookworm@sha256:44e000a07b48bef1517a2b14adc93c17af728ca98858b5e24c6e1b18de1b2ef2
+#7 extracting sha256:00f214a47c18e37d5729012be1dddccee1ba5ab46517423c2fdf42194c61748a 1.0s done
+#7 extracting sha256:4fe66a02ac49ce42633c9f595090f820d45f15405a6fd36c7b1b05f8fc72471a 0.0s done
+#7 DONE 11.6s
+
+#9 [model-service  2/10] WORKDIR /app
+#9 DONE 0.4s
+
+#9 [backend  2/10] WORKDIR /app
+#9 DONE 0.4s
+
+#10 [backend  3/10] COPY requirements.lock ./
+#10 DONE 0.0s
+
+#11 [backend  4/10] RUN pip install --no-deps -r requirements.lock
+#11 3.249 Collecting annotated-doc==0.0.5 (from -r requirements.lock (line 5))
+#11 4.238   Downloading annotated_doc-0.0.5-py3-none-any.whl.metadata (6.5 kB)
+#11 4.414 Collecting annotated-types==0.8.0 (from -r requirements.lock (line 6))
+#11 5.074   Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+#11 5.409 Collecting anyio==4.16.0 (from -r requirements.lock (line 7))
+#11 5.555   Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+#11 5.780 Collecting certifi==2026.10.23 (from -r requirements.lock (line 8))
+#11 5.923   Downloading certifi-2026.10.23-py3-none-any.whl.metadata (2.5 kB)
+#11 6.080 Collecting click==8.5.0 (from -r requirements.lock (line 9))
+#11 6.223   Downloading click-8.5.0-py3-none-any.whl.metadata (2.6 kB)
+#11 6.517 Collecting fastapi==0.162.0 (from -r requirements.lock (line 10))
+#11 6.744   Downloading fastapi-0.162.0-py3-none-any.whl.metadata (26 kB)
+#11 6.901 Collecting h11==0.16.0 (from -r requirements.lock (line 11))
+#11 7.055   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+#11 7.297 Collecting httpcore==1.0.9 (from -r requirements.lock (line 12))
+#11 7.460   Downloading httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
+#11 8.220 Collecting httpx==0.28.1 (from -r requirements.lock (line 13))
+#11 8.359   Downloading httpx-0.28.1-py3-none-any.whl.metadata (7.1 kB)
+#11 8.759 Collecting idna==3.20 (from -r requirements.lock (line 14))
+#11 8.908   Downloading idna-3.20-py3-none-any.whl.metadata (7.2 kB)
+#11 12.01 Collecting numpy==2.5.4 (from -r requirements.lock (line 15))
+#11 12.46   Downloading numpy-2.5.4-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB)
+#11 13.13 Collecting pydantic==2.14.2 (from -r requirements.lock (line 16))
+#11 13.29   Downloading pydantic-2.14.2-py3-none-any.whl.metadata (137 kB)
+#11 16.25 Collecting pydantic_core==2.50.2 (from -r requirements.lock (line 17))
+#11 16.48   Downloading pydantic_core-2.50.2-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.5 kB)
+#11 16.76 Collecting PyYAML==6.0.3 (from -r requirements.lock (line 18))
+#11 16.94   Downloading pyyaml-6.0.3-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.4 kB)
+#11 17.09 Collecting sniffio==1.3.1 (from -r requirements.lock (line 19))
+#11 17.51   Downloading sniffio-1.3.1-py3-none-any.whl.metadata (3.9 kB)
+#11 17.76 Collecting starlette==1.10.0 (from -r requirements.lock (line 20))
+#11 17.92   Downloading starlette-1.10.0-py3-none-any.whl.metadata (6.6 kB)
+#11 18.08 Collecting typing-inspection==0.4.4 (from -r requirements.lock (line 21))
+#11 18.50   Downloading typing_inspection-0.4.4-py3-none-any.whl.metadata (2.6 kB)
+#11 18.78 Collecting typing_extensions==4.16.0 (from -r requirements.lock (line 22))
+#11 18.93   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+#11 19.18 Collecting uvicorn==0.54.0 (from -r requirements.lock (line 23))
+#11 19.33   Downloading uvicorn-0.54.0-py3-none-any.whl.metadata (6.6 kB)
+#11 19.49 Downloading annotated_doc-0.0.5-py3-none-any.whl (5.3 kB)
+#11 20.30 Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+#11 21.53 Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+#11 22.39 Downloading certifi-2026.10.23-py3-none-any.whl (135 kB)
+#11 23.14 Downloading click-8.5.0-py3-none-any.whl (125 kB)
+#11 23.96 Downloading fastapi-0.162.0-py3-none-any.whl (148 kB)
+#11 24.97 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+#11 25.32 Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+#11 25.60 Downloading httpx-0.28.1-py3-none-any.whl (73 kB)
+#11 26.22 Downloading idna-3.20-py3-none-any.whl (69 kB)
+#11 26.49 Downloading numpy-2.5.4-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (16.7 MB)
+#11 33.24    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.7/16.7 MB 2.6 MB/s  0:00:06
+#11 33.38 Downloading pydantic-2.14.2-py3-none-any.whl (490 kB)
+#11 33.66 Downloading pydantic_core-2.50.2-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.2 MB)
+#11 34.02    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.2/2.2 MB 8.0 MB/s  0:00:00
+#11 34.45 Downloading pyyaml-6.0.3-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (794 kB)
+#11 34.72    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 794.2/794.2 kB 3.6 MB/s  0:00:00
+#11 35.16 Downloading sniffio-1.3.1-py3-none-any.whl (10 kB)
+#11 35.59 Downloading starlette-1.10.0-py3-none-any.whl (80 kB)
+#11 35.75 Downloading typing_inspection-0.4.4-py3-none-any.whl (14 kB)
+#11 35.89 Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#11 36.15 Downloading uvicorn-0.54.0-py3-none-any.whl (87 kB)
+#11 36.37 Installing collected packages: uvicorn, typing-inspection, typing_extensions, starlette, sniffio, PyYAML, pydantic_core, pydantic, numpy, idna, httpx, httpcore, h11, fastapi, click, certifi, anyio, annotated-types, annotated-doc
+#11 42.33 
+#11 42.34 Successfully installed PyYAML-6.0.3 annotated-doc-0.0.5 annotated-types-0.8.0 anyio-4.16.0 certifi-2026.10.23 click-8.5.0 fastapi-0.162.0 h11-0.16.0 httpcore-1.0.9 httpx-0.28.1 idna-3.20 numpy-2.5.4 pydantic-2.14.2 pydantic_core-2.50.2 sniffio-1.3.1 starlette-1.10.0 typing-inspection-0.4.4 typing_extensions-4.16.0 uvicorn-0.54.0
+#11 42.34 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#11 DONE 42.7s
+
+#11 [backend  4/10] RUN pip install --no-deps -r requirements.lock
+#11 DONE 42.7s
+
+#12 [model-service  5/10] COPY --chown=10001:10001 src ./src
+#12 DONE 0.1s
+
+#13 [backend  6/10] COPY --chown=10001:10001 configs ./configs
+#13 DONE 0.1s
+
+#13 [model-service  6/10] COPY --chown=10001:10001 configs ./configs
+#13 DONE 0.1s
+
+#14 [backend  7/10] COPY --chown=10001:10001 data/golden ./data/golden
+#14 DONE 0.1s
+
+#15 [model-service  8/10] COPY --chown=10001:10001 tests/data/qc ./tests/data/qc
+#15 DONE 0.1s
+
+#15 [backend  8/10] COPY --chown=10001:10001 tests/data/qc ./tests/data/qc
+#15 DONE 0.1s
+
+#16 [backend  9/10] COPY --chown=10001:10001 web ./web
+#16 DONE 0.1s
+
+#17 [model-service 10/10] RUN mkdir -p /data && chown 10001:10001 /data
+#17 DONE 0.3s
+
+#17 [backend 10/10] RUN mkdir -p /data && chown 10001:10001 /data
+#17 DONE 0.3s
+
+#18 [model-service] exporting to image
+#18 exporting layers
+#18 exporting layers 5.3s done
+#18 exporting manifest sha256:b0a4e1d39eb710d295eca656422bc4a7be92ddf5fc4c211696e942fe37180e0b 0.0s done
+#18 exporting config sha256:0a8a6be41ea17cfe12cdb42df8b0dcb8fbfca261830b61c510c037a47f221163 0.0s done
+#18 exporting attestation manifest sha256:305be7fbb6db7e33f8ecc787f13c419f31efe94665a7058958e16f60fdc7f5c1 0.0s done
+#18 exporting manifest list sha256:283009c6539e35960707d8ef39572b3759191c13968250df6ec311c7c5205251
+#18 exporting manifest list sha256:283009c6539e35960707d8ef39572b3759191c13968250df6ec311c7c5205251 0.0s done
+#18 naming to docker.io/library/qinghe-forecast:day28-local done
+#18 unpacking to docker.io/library/qinghe-forecast:day28-local
+#18 unpacking to docker.io/library/qinghe-forecast:day28-local 1.8s done
+#18 DONE 7.3s
+
+#19 [backend] exporting to image
+#19 exporting layers 5.3s done
+#19 exporting manifest sha256:339f63edc51de534d8fd5ad203b5116bebc536ff23d3cb150503b8cb6e4e2631 0.0s done
+#19 exporting config sha256:53e4e11c0db50b8bc361621549a2fcd4b5a4a2c89796140057c0ee3352aadb97 0.0s done
+#19 exporting attestation manifest sha256:db8ae50e164f4e674ab7b76c2b101da02e562c317f8dbda340bd6440f9c2ee19 0.1s done
+#19 exporting manifest list sha256:c90403fd3bca6e189637305039b05cdb7b67a8d7ca2f1b8747cb1ffa4e400ff8 0.0s done
+#19 naming to docker.io/library/qinghe-forecast:day28-local done
+#19 unpacking to docker.io/library/qinghe-forecast:day28-local 1.8s done
+#19 DONE 7.3s
+
+#20 [model-service] resolving provenance for metadata file
+#20 DONE 0.0s
+
+#21 [backend] resolving provenance for metadata file
+#21 DONE 0.0s

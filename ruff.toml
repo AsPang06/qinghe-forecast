@@ -1,0 +1,15 @@
+# 12/29 质量门禁：只启用经典错误/未定义名检查；格式与重构类规则不阻断交付。
+# 逐文件保持历史代码不动，新代码在保存前通过同一命令检查。
+target-version = "py312"
+line-length = 140
+extend-exclude = ["var", "_probe", "report", "web/node_modules", "tmpiu7nzlad"]
+
+[lint]
+select = ["E4", "E7", "E9", "F"]
+# E402：脚本/测试为了把 src、tests 放入 sys.path 必须在导入前执行路径设置。
+# E731/E741：一期数值内核沿用文献公式中的短 lambda 与 I/O 变量名，语义冻结不重命名。
+ignore = ["E402", "E731", "E741"]
+
+[lint.per-file-ignores]
+# 一期数值内核保持冻结（model.py 哈希进入黄金基线），不改未使用的历史局部别名。
+"src/xaj/model.py" = ["F841"]

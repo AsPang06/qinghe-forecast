@@ -1,0 +1,82 @@
+name: qinghe-forecast
+
+# 本地一键演示配置。默认口令仅用于绑定回环地址的课堂/本机环境；
+# 对外部署前必须通过环境变量或 .env 覆盖两个口令，不要复制默认值。
+x-qinghe-app: &qinghe-app
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: qinghe-forecast:day28-local
+  restart: unless-stopped
+  init: true
+  environment:
+    QINGHE_INTERNAL_TOKEN: "${QINGHE_INTERNAL_TOKEN:-qinghe-day28-local-internal-token-change-me}"
+    QINGHE_LOG_LEVEL: "${QINGHE_LOG_LEVEL:-info}"
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  model-service:
+    <<: *qinghe-app
+    command: ["python", "-m", "qinghe.model_service"]
+    environment:
+      QINGHE_INTERNAL_TOKEN: "${QINGHE_INTERNAL_TOKEN:-qinghe-day28-local-internal-token-change-me}"
+      QINGHE_LOG_LEVEL: "${QINGHE_LOG_LEVEL:-info}"
+      QINGHE_BIND_HOST: "0.0.0.0"
+      QINGHE_PORT: "8001"
+      QINGHE_MODEL_DB_PATH: "/data/qinghe-model.sqlite3"
+    volumes:
+      - model-data:/data
+    expose:
+      - "8001"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import json,os,urllib.request; req=urllib.request.Request('http://127.0.0.1:8001/health',headers={'X-Internal-Token':os.environ['QINGHE_INTERNAL_TOKEN']}); d=json.load(urllib.request.urlopen(req,timeout=2)); assert d['status']=='ok'"
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  backend:
+    <<: *qinghe-app
+    command: ["python", "-m", "qinghe.api"]
+    depends_on:
+      model-service:
+        condition: service_healthy
+    environment:
+      QINGHE_INTERNAL_TOKEN: "${QINGHE_INTERNAL_TOKEN:-qinghe-day28-local-internal-token-change-me}"
+      QINGHE_BOOTSTRAP_PASSWORD: "${QINGHE_BOOTSTRAP_PASSWORD:-Qinghe-Day28-local-only}"
+      QINGHE_LOG_LEVEL: "${QINGHE_LOG_LEVEL:-info}"
+      QINGHE_BIND_HOST: "0.0.0.0"
+      QINGHE_PORT: "8000"
+      QINGHE_MODEL_URL: "http://model-service:8001"
+      QINGHE_APP_DB_PATH: "/data/qinghe-app.sqlite3"
+      QINGHE_MODEL_DB_PATH: "/data/qinghe-model.sqlite3"
+      QINGHE_QC_INBOX_DIR: "/data/inbox"
+      QINGHE_NOTIFICATION_LOG_PATH: "/data/notifications.jsonl"
+    volumes:
+      - app-data:/data
+    ports:
+      - "127.0.0.1:${QINGHE_HTTP_PORT:-8000}:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import json,urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=2)); assert d['status']=='ok', d"
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+volumes:
+  app-data:
+  model-data:

@@ -1,0 +1,2 @@
+﻿qinghe-forecast_app-data|local|/var/lib/docker/volumes/qinghe-forecast_app-data/_data
+qinghe-forecast_model-data|local|/var/lib/docker/volumes/qinghe-forecast_model-data/_data

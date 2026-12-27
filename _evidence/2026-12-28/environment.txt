@@ -1,0 +1,23 @@
+Day 28 delivery environment (Windows workspace)
+observed_at_utc=2026-12-26T13:56:23.638765Z
+os=Windows-11-10.0.26300-SP0
+python=3.14.8
+node=C:\Program Files\nodejs\node.exe
+docker=C:\Program Files\Docker\Docker\resources\bin\docker.exe
+podman=None
+nerdctl=None
+wsl=C:\WINDOWS\system32\wsl.exe
+docker_version=Docker version 29.10.2, build 57d3ebd
+docker_compose_version=v5.8.1
+docker_backend=Docker Desktop 4.103.0 (249122), WSL2 Linux containers
+wsl_version=3.0.5.0
+wsl_kernel=6.18.58.1-1
+wsl_default_version=2
+wsl_distros=docker-desktop VERSION 2 Running
+compose_runtime_check=PASS: qinghe-forecast-backend-1 healthy; qinghe-forecast-model-service-1 healthy
+numpy==2.5.4
+PyYAML==6.0.3
+fastapi==0.162.0
+uvicorn==0.54.0
+httpx==0.28.1
+pandas==3.1.2

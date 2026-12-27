@@ -1,0 +1,129 @@
+{
+  "date": "2026-12-26",
+  "kind": "docker-compose-http-e2e",
+  "target": "http://127.0.0.1:8000",
+  "started_at": "2026-12-26T13:39:50.030491+00:00",
+  "pass": true,
+  "scheme_switch": {
+    "before": [
+      "calib-2023A",
+      2
+    ],
+    "switched": [
+      "initial-v0",
+      2
+    ],
+    "after_rollback": [
+      "calib-2023A",
+      4
+    ],
+    "previous_active_scheme_id": "sch_2e6546680728"
+  },
+  "product": {
+    "product_id": "prd_f21f66f8dce243a5",
+    "sha256": "2a931da151bee64137a6ca1b60aff28a3d3a18ae1b550c113ad77ce1a8666d98",
+    "forecast_id": "fc_e3ede460afb64995",
+    "issued_by": "usr_chief_01"
+  },
+  "replay": {
+    "source": "fc_e3ede460afb64995",
+    "replay": "fc_62364a30c7a644ef",
+    "points_identical": true,
+    "metrics_identical": true,
+    "correction_product_id": "prd_18cfaa37cf9847c9"
+  },
+  "alert": {
+    "alert_id": "QA-20261226-B8E9D6322BE0",
+    "rule_code": "missing_value",
+    "severity": "P1",
+    "open_before": 5,
+    "acknowledged_by": "usr_inspector_01"
+  },
+  "monitoring": {
+    "date": "2026-12-26",
+    "timezone": "Asia/Shanghai",
+    "data_arrival_rate": null,
+    "missing_count": 0,
+    "forecast_total": 3,
+    "forecast_succeeded": 3,
+    "forecast_success_rate": 1.0,
+    "avg_duration_ms": 141.6316666666667,
+    "rolling_dc": 0.999738048391094,
+    "generated_at": "2026-12-26T13:39:51.998Z"
+  },
+  "audit": {
+    "SCHEME_CREATED": 2,
+    "SCHEME_ACTIVATED": 2,
+    "SCHEME_ROLLED_BACK": 1,
+    "FORECAST_REQUESTED": 2,
+    "FORECAST_SUCCEEDED": 3,
+    "FORECAST_REPLAYED": 1,
+    "FORECAST_RETURNED": 1,
+    "PRODUCT_ISSUED": 1,
+    "PRODUCT_CORRECTION_ISSUED": 1,
+    "QC_ALERT_ACKNOWLEDGED": 1
+  },
+  "health": {
+    "status": "ok",
+    "service": "qinghe-forecast-api",
+    "contract_version": "0.1.0",
+    "checked_at": "2026-12-26T13:39:54.684Z",
+    "checks": {
+      "database": {
+        "status": "ok",
+        "latency_ms": 3.155
+      },
+      "param_registry": {
+        "status": "ok",
+        "latency_ms": 8.324
+      },
+      "model_service": {
+        "status": "ok",
+        "latency_ms": 43.675
+      },
+      "notification_delivery": {
+        "status": "ok",
+        "pending": 0,
+        "delivered": 7,
+        "failed": 0,
+        "oldest_undelivered_at": null
+      }
+    }
+  },
+  "notification_log": {
+    "delivered": 7,
+    "failed": 0,
+    "pending": 0,
+    "events": [],
+    "lines": 0,
+    "jsonl_checked_by_script": false
+  },
+  "rbac_403_exercised": [
+    {
+      "method": "POST",
+      "path": "/api/v1/forecasts/fc_ccd38838e1be496c/issue",
+      "role": "forecaster",
+      "code": "ROLE_NOT_ALLOWED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/qc/alerts/QA-20261226-B8E9D6322BE0/acknowledge",
+      "role": "admin",
+      "code": "ROLE_NOT_ALLOWED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/monitoring/daily?date=2026-12-26",
+      "role": "forecaster",
+      "code": "ROLE_NOT_ALLOWED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/audit-logs",
+      "role": "inspector",
+      "code": "ROLE_NOT_ALLOWED"
+    }
+  ],
+  "finished_at": "2026-12-26T13:39:54.687051+00:00",
+  "elapsed_seconds": 4.657
+}

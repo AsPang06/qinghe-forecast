@@ -1,0 +1,20 @@
+ Image qinghe-forecast:day28-local Building 
+ Image qinghe-forecast:day28-local Building 
+ Image qinghe-forecast:day28-local Built 
+ Image qinghe-forecast:day28-local Built 
+ Volume qinghe-forecast_model-data Creating 
+ Volume qinghe-forecast_app-data Creating 
+ Network qinghe-forecast_default Creating 
+ Volume qinghe-forecast_app-data Created 
+ Volume qinghe-forecast_model-data Created 
+ Network qinghe-forecast_default Created 
+ Container qinghe-forecast-model-service-1 Creating 
+ Container qinghe-forecast-model-service-1 Created 
+ Container qinghe-forecast-backend-1 Creating 
+ Container qinghe-forecast-backend-1 Created 
+ Container qinghe-forecast-model-service-1 Starting 
+ Container qinghe-forecast-model-service-1 Started 
+ Container qinghe-forecast-model-service-1 Waiting 
+ Container qinghe-forecast-model-service-1 Error dependency model-service failed to start
+ Container qinghe-forecast-backend-1 not started: condition "service_healthy" of service "model-service" not met 
+dependency failed to start: container qinghe-forecast-model-service-1 is unhealthy

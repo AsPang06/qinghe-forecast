@@ -1,0 +1,1 @@
+{"status":"ok","service":"qinghe-forecast-api","contract_version":"0.1.0","checked_at":"2026-12-26T13:40:42.835Z","checks":{"database":{"status":"ok","latency_ms":1.583},"param_registry":{"status":"ok","latency_ms":7.253},"model_service":{"status":"ok","latency_ms":43.002},"notification_delivery":{"status":"ok","pending":0,"delivered":7,"failed":0,"oldest_undelivered_at":null}}}

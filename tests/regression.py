@@ -17,7 +17,7 @@ if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
 from qinghe.config import load_named_param_set  # noqa: E402
-from qinghe.golden import load_all_events, load_manifest  # noqa: E402
+from qinghe.golden import load_all_events  # noqa: E402
 from xaj import evaluate, simulate  # noqa: E402
 
 BASELINE_PATH = ROOT / "data" / "golden" / "baseline.json"

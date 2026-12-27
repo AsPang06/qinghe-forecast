@@ -1,4 +1,8 @@
-# 一期数值内核运行依赖；本机已用 Python 3.14.8 + numpy 2.5.4 + PyYAML 6.0.3 验证。
-numpy>=1.26,<3
-PyYAML>=6,<7
-
+# 运行依赖固定版本；本机已用 Python 3.14.8 验证。
+# 容器实际安装 requirements.lock（含传递依赖的完整固定集）。
+numpy==2.5.4
+PyYAML==6.0.3
+# HTTP API、ASGI 服务，以及 App -> 模型服务的真实 HTTP 客户端。
+fastapi==0.162.0
+uvicorn==0.54.0
+httpx==0.28.1

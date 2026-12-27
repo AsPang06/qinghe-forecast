@@ -1,0 +1,450 @@
+{
+  "date": "2026-12-27",
+  "kind": "edge-headless-cdp-ui-e2e",
+  "started_at": "2026-12-26T11:09:01.773Z",
+  "checks": [
+    {
+      "name": "应用健康检查三项 ok",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "管理员登录后默认进入预报工作台",
+      "ok": true,
+      "detail": "管理员 · admin"
+    },
+    {
+      "name": "管理员无起报权限：按钮禁用并提示仅预报员可起报",
+      "ok": true,
+      "detail": "当前角色为管理员，仅预报员可以发起起报；你仍可查看列表、详情并导出 CSV。"
+    },
+    {
+      "name": "初始预报记录为空态",
+      "ok": true,
+      "detail": "共 0 条记录 · 当前列出的成功 0 · 排队/执行中 0 · 失败 0"
+    },
+    {
+      "name": "管理员方案表单加载冻结参数集",
+      "ok": true,
+      "detail": [
+        "calib-2023A / 1.0.0",
+        "initial-v0 / 0.1.0"
+      ]
+    },
+    {
+      "name": "界面登记新方案为 draft/rev1 并提示审计",
+      "ok": true,
+      "detail": [
+        "青河一期率定方案\n登记 2026/12/26 19:09:07 · qinghe",
+        "sch_fa304456e092",
+        "xaj / 1.0.0\ncalib-2023A / 1.0.0",
+        "manual",
+        "草稿 draft",
+        "1",
+        "激活 / 切换"
+      ]
+    },
+    {
+      "name": "界面激活方案 A：active/rev2，提示带审计编号",
+      "ok": true,
+      "detail": "方案已执行「激活 / 切换」：青河一期率定方案 · 审计 aud_f4fe…514253"
+    },
+    {
+      "name": "激活前弹出原因输入框",
+      "ok": true,
+      "detail": [
+        "prompt"
+      ]
+    },
+    {
+      "name": "界面切换 B 后仅 B active，A 被置换为 inactive/rev3",
+      "ok": true,
+      "detail": [
+        "青河一期率定方案\n登记 2026/12/26 19:09:07 · qinghe",
+        "sch_fa304456e092",
+        "xaj / 1.0.0\ncalib-2023A / 1.0.0",
+        "manual",
+        "已停用 inactive\n首次激活 2026/12/26 19:09:07",
+        "3",
+        "激活 / 切换\n回滚至该版本"
+      ]
+    },
+    {
+      "name": "界面回滚后 A active/rev4、B inactive/rev3",
+      "ok": true,
+      "detail": {
+        "a": [
+          "青河一期率定方案\n登记 2026/12/26 19:09:07 · qinghe",
+          "sch_fa304456e092",
+          "xaj / 1.0.0\ncalib-2023A / 1.0.0",
+          "manual",
+          "活动 active\n首次激活 2026/12/26 19:09:07",
+          "4",
+          "停用"
+        ],
+        "b": [
+          "青河应急对比方案\n登记 2026/12/26 19:09:07 · qinghe",
+          "sch_48322084c13a",
+          "xaj / 1.0.0\ncalib-2023A / 1.0.0",
+          "manual",
+          "已停用 inactive\n首次激活 2026/12/26 19:09:07",
+          "3",
+          "激活 / 切换\n回滚至该版本"
+        ]
+      }
+    },
+    {
+      "name": "方案管理提示返回成功并含审计编号",
+      "ok": true,
+      "detail": "方案已执行「回滚」：青河一期率定方案 · 审计 aud_4796…a94130"
+    },
+    {
+      "name": "预报员看到 1 个活动方案且起报按钮可用",
+      "ok": true,
+      "detail": [
+        {
+          "value": "sch_fa304456e092",
+          "text": "青河一期率定方案 · rev 4 · calib-2023A/1.0.0"
+        }
+      ]
+    },
+    {
+      "name": "历史场次下拉来自 /events",
+      "ok": true,
+      "detail": [
+        "event1",
+        "event2",
+        "event3",
+        "event4"
+      ]
+    },
+    {
+      "name": "预报员可填优先级",
+      "ok": true,
+      "detail": [
+        "normal",
+        "urgent"
+      ]
+    },
+    {
+      "name": "一键起报得到 202 受理反馈",
+      "ok": true,
+      "detail": "已受理起报：fc_d9311aefdeac47fa（queued）。后台执行器正在异步调用模型服务，记录会自动刷新到任务终态。"
+    },
+    {
+      "name": "预报记录表显示 1 条 succeeded/draft，DC 列可读",
+      "ok": true,
+      "detail": "2026/12/26 19:09:08\tfc_d9311…ac47fa\tevent1\t青河一期率定方案\nrev 4 · sch_fa304456e092\n\t成功 succeeded\t草案 draft\t0.9997\t查看详情"
+    },
+    {
+      "name": "详情指标卡 7 张，含 DC/RMSE/KGE/洪峰/峰现/径流深/耗时",
+      "ok": true,
+      "detail": [
+        "DC · 确定性系数 | 0.9997 | 越接近 1 拟合越好",
+        "RMSE · 均方根误差 | 1.215 | 单位 m³/s，越小越好",
+        "KGE · 综合效率 | 0.9958 | 越接近 1 越好",
+        "洪峰流量误差 | -1.40% | 实测 274.1 / 模拟 270.2 m³/s",
+        "峰现时间误差 | +0.0 h | 模拟洪峰相对实测洪峰的时差",
+        "径流深误差 | -0.42% | 实测 20.44 / 模拟 20.35 mm",
+        "任务耗时 | 163 ms | 尝试 1 次 · 已完成"
+      ]
+    },
+    {
+      "name": "原生 SVG 过程线含模拟实线、实测虚线、雨量柱",
+      "ok": true,
+      "detail": {
+        "viewBox": "0 0 980 420",
+        "label": "模拟流量与实测流量过程线，附逐时段雨量柱",
+        "sims": [
+          557
+        ],
+        "obs": [
+          557
+        ],
+        "rainBars": 6,
+        "axisCount": 17
+      }
+    },
+    {
+      "name": "逐时段表 40 行，首行 period 0 与雨量/蒸发一致",
+      "ok": true,
+      "detail": [
+        "0",
+        "2023/6/22 00:00:00",
+        "0.00",
+        "0.80",
+        "7.698",
+        "8.600",
+        "0.313",
+        "1.671",
+        "5.714",
+        "21.199",
+        "18.240",
+        "0.000"
+      ]
+    },
+    {
+      "name": "详情展示模型/参数集版本、YAML 与快照哈希、请求审计信息",
+      "ok": true,
+      "detail": [
+        "WU | 20.0479",
+        "WL | 45.7073",
+        "WD | 0.0000",
+        "S | 18.2401",
+        "QS | 0.0009",
+        "QI | 0.0000",
+        "QG | 3.4456",
+        "方案 / 修订 | 青河一期率定方案 · sch_fa304456e092 · rev 4",
+        "预报类型 / 优先级 | historical_replay · normal",
+        "任务状态 / 发布状态 | succeeded · draft",
+        "模型版本 | xaj / 1.0.0",
+        "参数集版本 | calib-2023A / 1.0.0",
+        "参数 YAML SHA-256 | 73688095ba69c1bd918cc40f38bb701013c0971941c63c3cbe18440530ea3a37",
+        "输入快照 ID | snap_ff199b6a982b462a",
+        "场次 / 窗口 | event1",
+        "快照载荷 SHA-256 | 9518e5ada31514c409258ac5e8254659feecb24fe6e7b22455a589e334e2e3b1",
+        "快照创建时间 | 2026/12/26 19:09:08",
+        "请求人 | usr_forecaster_01",
+        "起报受理时间 | 2026/12/26 19:09:08",
+        "开始 → 完成 | 2026/12/26 19:09:08 → 2026/12/26 19:09:09",
+        "尝试次数 / 耗时 | 1 次 · 163 ms",
+        "请求 ID / 受理审计 ID | req_2fb654b618307fcf6aa03f5e / aud_e096ad61e5714dfb"
+      ]
+    },
+    {
+      "name": "详情动作区有导出 CSV 与快照回放",
+      "ok": true,
+      "detail": [
+        "导出 CSV",
+        "快照回放",
+        "收起"
+      ]
+    },
+    {
+      "name": "记录可按状态筛选并恢复全部",
+      "ok": true,
+      "detail": "succeeded=1 / failed=0 / all=1"
+    },
+    {
+      "name": "导出 CSV 通过浏览器下载成功",
+      "ok": true,
+      "detail": "D:\\新安江模型\\qinghe-forecast\\_probe\\day27_browser\\downloads\\forecast-fc_d9311aefdeac47fa.csv"
+    },
+    {
+      "name": "下载 CSV 为 40 行数据并含首行",
+      "ok": true,
+      "detail": {
+        "rows": 40,
+        "header": "﻿period_index,timestamp,rain_mm,evap_mm,observed_q_m3s,sim_q_m3s,q_in_m3s,qs_m3s,qi_m3s,qg_m3s,r_mm,e_mm,w_mm,s_mm"
+      }
+    },
+    {
+      "name": "界面回放后记录 2 条且新详情标明回放来源",
+      "ok": true,
+      "detail": [
+        "DC · 确定性系数 | 0.9997 | 越接近 1 拟合越好",
+        "RMSE · 均方根误差 | 1.215 | 单位 m³/s，越小越好",
+        "KGE · 综合效率 | 0.9958 | 越接近 1 越好"
+      ]
+    },
+    {
+      "name": "回放详情不提供再次回放按钮，仍可导出",
+      "ok": true,
+      "detail": [
+        "导出 CSV",
+        "收起"
+      ]
+    },
+    {
+      "name": "浏览器运行期无 JS 异常",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "浏览器控制台无 error",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "无失败的页面资源请求（favicon 404 单独记录）",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "无预期外 HTTP 4xx/5xx 资源响应",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "consoleErrors": [],
+  "runtimeExceptions": [],
+  "badResponses": [],
+  "failedRequests": [],
+  "dialogs": [
+    {
+      "type": "prompt",
+      "message": "请输入「激活 / 切换」原因（至少 2 个字符）："
+    },
+    {
+      "type": "prompt",
+      "message": "请输入「激活 / 切换」原因（至少 2 个字符）："
+    },
+    {
+      "type": "prompt",
+      "message": "请输入「回滚」原因（至少 2 个字符）："
+    }
+  ],
+  "screenshots": [
+    {
+      "path": "D:\\新安江模型\\qinghe-forecast\\_evidence\\2026-12-27\\ui-schemes.png",
+      "bytes": 106560
+    },
+    {
+      "path": "D:\\新安江模型\\qinghe-forecast\\_evidence\\2026-12-27\\ui-forecast-detail.png",
+      "bytes": 108845
+    },
+    {
+      "path": "D:\\新安江模型\\qinghe-forecast\\_evidence\\2026-12-27\\ui-forecast-detail-top.png",
+      "bytes": 104996
+    },
+    {
+      "path": "D:\\新安江模型\\qinghe-forecast\\_evidence\\2026-12-27\\ui-forecast-replay.png",
+      "bytes": 103666
+    }
+  ],
+  "pass": true,
+  "appUrl": "http://127.0.0.1:57046",
+  "modelUrl": "http://127.0.0.1:57047",
+  "schemeAdmin": {
+    "afterRollback": {
+      "a": [
+        "青河一期率定方案\n登记 2026/12/26 19:09:07 · qinghe",
+        "sch_fa304456e092",
+        "xaj / 1.0.0\ncalib-2023A / 1.0.0",
+        "manual",
+        "活动 active\n首次激活 2026/12/26 19:09:07",
+        "4",
+        "停用"
+      ],
+      "b": [
+        "青河应急对比方案\n登记 2026/12/26 19:09:07 · qinghe",
+        "sch_48322084c13a",
+        "xaj / 1.0.0\ncalib-2023A / 1.0.0",
+        "manual",
+        "已停用 inactive\n首次激活 2026/12/26 19:09:07",
+        "3",
+        "激活 / 切换\n回滚至该版本"
+      ]
+    },
+    "flash": "方案已执行「回滚」：青河一期率定方案 · 审计 aud_4796…a94130",
+    "promptCount": 3
+  },
+  "uiDetail": {
+    "total": "共 1 条记录 · 当前列出的成功 1 · 排队/执行中 0 · 失败 0",
+    "refreshed": "最近刷新 19:09:10",
+    "rows": 1,
+    "rowText": "2026/12/26 19:09:08\tfc_d9311…ac47fa\tevent1\t青河一期率定方案\nrev 4 · sch_fa304456e092\n\t成功 succeeded\t草案 draft\t0.9997\t查看详情",
+    "forecastId": "fc_d9311aefdeac47fa",
+    "detailTitle": "预报详情 · fc_d9311…ac47fa",
+    "metrics": [
+      "DC · 确定性系数 | 0.9997 | 越接近 1 拟合越好",
+      "RMSE · 均方根误差 | 1.215 | 单位 m³/s，越小越好",
+      "KGE · 综合效率 | 0.9958 | 越接近 1 越好",
+      "洪峰流量误差 | -1.40% | 实测 274.1 / 模拟 270.2 m³/s",
+      "峰现时间误差 | +0.0 h | 模拟洪峰相对实测洪峰的时差",
+      "径流深误差 | -0.42% | 实测 20.44 / 模拟 20.35 mm",
+      "任务耗时 | 163 ms | 尝试 1 次 · 已完成"
+    ],
+    "svg": {
+      "viewBox": "0 0 980 420",
+      "label": "模拟流量与实测流量过程线，附逐时段雨量柱",
+      "sims": [
+        557
+      ],
+      "obs": [
+        557
+      ],
+      "rainBars": 6,
+      "axisCount": 17
+    },
+    "pointRows": 40,
+    "firstPoint": [
+      "0",
+      "2023/6/22 00:00:00",
+      "0.00",
+      "0.80",
+      "7.698",
+      "8.600",
+      "0.313",
+      "1.671",
+      "5.714",
+      "21.199",
+      "18.240",
+      "0.000"
+    ],
+    "kv": [
+      "WU | 20.0479",
+      "WL | 45.7073",
+      "WD | 0.0000",
+      "S | 18.2401",
+      "QS | 0.0009",
+      "QI | 0.0000",
+      "QG | 3.4456",
+      "方案 / 修订 | 青河一期率定方案 · sch_fa304456e092 · rev 4",
+      "预报类型 / 优先级 | historical_replay · normal",
+      "任务状态 / 发布状态 | succeeded · draft",
+      "模型版本 | xaj / 1.0.0",
+      "参数集版本 | calib-2023A / 1.0.0",
+      "参数 YAML SHA-256 | 73688095ba69c1bd918cc40f38bb701013c0971941c63c3cbe18440530ea3a37",
+      "输入快照 ID | snap_ff199b6a982b462a",
+      "场次 / 窗口 | event1",
+      "快照载荷 SHA-256 | 9518e5ada31514c409258ac5e8254659feecb24fe6e7b22455a589e334e2e3b1",
+      "快照创建时间 | 2026/12/26 19:09:08",
+      "请求人 | usr_forecaster_01",
+      "起报受理时间 | 2026/12/26 19:09:08",
+      "开始 → 完成 | 2026/12/26 19:09:08 → 2026/12/26 19:09:09",
+      "尝试次数 / 耗时 | 1 次 · 163 ms",
+      "请求 ID / 受理审计 ID | req_2fb654b618307fcf6aa03f5e / aud_e096ad61e5714dfb"
+    ],
+    "stateItems": 2,
+    "actions": [
+      "导出 CSV",
+      "快照回放",
+      "收起"
+    ]
+  },
+  "detailScroll": {
+    "panelTop": 0,
+    "svgTop": 224,
+    "svgBottom": 690,
+    "viewport": 1100,
+    "scrollY": 657
+  },
+  "download": {
+    "path": "D:\\新安江模型\\qinghe-forecast\\_probe\\day27_browser\\downloads\\forecast-fc_d9311aefdeac47fa.csv",
+    "bytes": 7570,
+    "rows": 40,
+    "header": "﻿period_index,timestamp,rain_mm,evap_mm,observed_q_m3s,sim_q_m3s,q_in_m3s,qs_m3s,qi_m3s,qg_m3s,r_mm,e_mm,w_mm,s_mm"
+  },
+  "replayUi": {
+    "total": "共 2 条记录 · 当前列出的成功 2 · 排队/执行中 0 · 失败 0",
+    "rows": 2,
+    "title": "预报详情 · fc_9f1bf…dc41b2",
+    "rowsText": [
+      "2026/12/26 19:09:12 fc_9f1bf…dc41b2 event1 青河一期率定方案 rev 4 · sch_fa304456e092 成功 succeeded 回放自 fc_d9311…ac47fa 草案 draft 0.9997 查看详情",
+      "2026/12/26 19:09:08 fc_d9311…ac47fa event1 青河一期率定方案 rev 4 · sch_fa304456e092 成功 succeeded 草案 draft 0.9997 查看详情"
+    ],
+    "replaySource": true,
+    "metrics": [
+      "DC · 确定性系数 | 0.9997 | 越接近 1 拟合越好",
+      "RMSE · 均方根误差 | 1.215 | 单位 m³/s，越小越好",
+      "KGE · 综合效率 | 0.9958 | 越接近 1 越好"
+    ],
+    "actions": [
+      "导出 CSV",
+      "收起"
+    ]
+  },
+  "badResponsesNotFavicon": [],
+  "finished_at": "2026-12-26T11:09:15.154Z"
+}

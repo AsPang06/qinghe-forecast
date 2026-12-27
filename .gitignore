@@ -4,7 +4,12 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 *.egg-info/
+var/
+_probe/
 
 # Local secrets and runtime databases (never commit credentials or live data)
 .env
@@ -20,4 +25,3 @@ __pycache__/
 Thumbs.db
 .idea/
 .vscode/
-

@@ -34,6 +34,7 @@ EXPECTED_ROLES = {
     "listForecasts": ALL,
     "createForecast": ["forecaster"],
     "getForecast": ALL,
+    "getForecastExport": ALL,
     "replayForecast": ["forecaster"],
     "returnForecast": ["chief"],
     "issueProduct": ["chief"],

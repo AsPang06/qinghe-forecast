@@ -1,0 +1,11 @@
+[  2.34s] independent model-service and app are ready
+[  2.45s] four roles, golden events and both service health checks are live
+[  2.56s] two real parameter sets switched then rolled back to sch_c1c36f7cdbec rev 4
+[  2.91s] forcaster issue -> 403; chief returned draft; no product exists
+[  3.15s] chief issued immutable product prd_5735d3b7e7484c22 sha256=c242242d399d…
+[  3.37s] replay fc_c75692b2570448a3 matches all 40 points and metrics; correction chain readable
+[  3.42s] missing_value alert QA-20261226-B8E9D6322BE0 acknowledged by inspector; admin -> 403
+[  3.45s] monitoring 2026-12-26: 3/3 success, avg=118.2ms, DC=0.999738
+[  3.57s] audit chain contains every golden-path action; inspector read -> 403
+[  7.27s] notification delivery settled: 7 delivered, 7 real local JSONL lines
+HTTP_E2E_OK elapsed=7.267s

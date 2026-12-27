@@ -12,26 +12,40 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          # 与 12/30 最终交付在本机实测的 Python 3.14.8 主次版本一致；精确补丁见证据 environment.txt。
+          python-version: "3.14"
           cache: pip
 
       - name: Install verified dependencies
-        run: python -m pip install -r requirements-dev.txt
+        run: python -X utf8 -m pip install -r requirements-dev.txt
 
       - name: Numerical kernel and golden-data regression gate
-        run: python tests/regression.py
+        run: python -X utf8 tests/regression.py
 
-      - name: Unit tests (engine, golden data, gate, validator)
-        run: python -m unittest discover -s tests -p "test_*.py" -v
+      - name: Full automated tests (backend, forecast, quality, deploy assets)
+        run: python -X utf8 -m pytest tests -q -p no:cacheprovider
+
+      - name: "Branch coverage on src (measured baseline 83%; require at least 80%)"
+        run: |
+          python -X utf8 -m coverage run --branch --source=src -m pytest tests -q -p no:cacheprovider
+          python -X utf8 -m coverage report -m --fail-under=80
+
+      - name: Ruff static checks (E4, E7, E9, F)
+        run: python -X utf8 -m ruff check .
 
       - name: Contract structure, RBAC and trust boundary checks
-        run: python tools/validate_contract.py
+        run: python -X utf8 tools/validate_contract.py
+
+      - name: Final report TOC, page map and text-quality anchors
+        run: python -X utf8 tools/check_report.py --expect report/build/v20-pages-actual.json
 
       - uses: actions/setup-node@v4
         with:
@@ -39,4 +53,3 @@ jobs:
 
       - name: External OpenAPI 3.1 lint (Redocly CLI 2.99.0)
         run: npx --yes @redocly/cli@2.99.0 lint openapi.yaml --extends=minimal
-

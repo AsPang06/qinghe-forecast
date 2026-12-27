@@ -1,0 +1,132 @@
+{
+  "date": "2026-12-26",
+  "kind": "real-http-e2e",
+  "target": "http://127.0.0.1:52025",
+  "started_at": "2026-12-26T13:40:12.337085+00:00",
+  "pass": true,
+  "scheme_switch": {
+    "before": [
+      "calib-2023A",
+      2
+    ],
+    "switched": [
+      "initial-v0",
+      2
+    ],
+    "after_rollback": [
+      "calib-2023A",
+      4
+    ],
+    "previous_active_scheme_id": "sch_03093f3b1057"
+  },
+  "product": {
+    "product_id": "prd_316f55b57c0245f4",
+    "sha256": "29405d03e30bcff06e3c4c56b57b8aa989840e0959255d3032ba241c95c6c3f8",
+    "forecast_id": "fc_0299e7364be04df1",
+    "issued_by": "usr_chief_01"
+  },
+  "replay": {
+    "source": "fc_0299e7364be04df1",
+    "replay": "fc_a3262dc237954cb5",
+    "points_identical": true,
+    "metrics_identical": true,
+    "correction_product_id": "prd_99815e3ccb2b472b"
+  },
+  "alert": {
+    "alert_id": "QA-20261226-B8E9D6322BE0",
+    "rule_code": "missing_value",
+    "severity": "P1",
+    "open_before": 5,
+    "acknowledged_by": "usr_inspector_01"
+  },
+  "monitoring": {
+    "date": "2026-12-26",
+    "timezone": "Asia/Shanghai",
+    "data_arrival_rate": null,
+    "missing_count": 0,
+    "forecast_total": 3,
+    "forecast_succeeded": 3,
+    "forecast_success_rate": 1.0,
+    "avg_duration_ms": 130.69166666666666,
+    "rolling_dc": 0.999738048391094,
+    "generated_at": "2026-12-26T13:40:19.778Z"
+  },
+  "audit": {
+    "SCHEME_CREATED": 2,
+    "SCHEME_ACTIVATED": 2,
+    "SCHEME_ROLLED_BACK": 1,
+    "FORECAST_REQUESTED": 2,
+    "FORECAST_SUCCEEDED": 3,
+    "FORECAST_REPLAYED": 1,
+    "FORECAST_RETURNED": 1,
+    "PRODUCT_ISSUED": 1,
+    "PRODUCT_CORRECTION_ISSUED": 1,
+    "QC_ALERT_ACKNOWLEDGED": 1
+  },
+  "health": {
+    "status": "ok",
+    "service": "qinghe-forecast-api",
+    "contract_version": "0.1.0",
+    "checked_at": "2026-12-26T13:40:22.833Z",
+    "checks": {
+      "database": {
+        "status": "ok",
+        "latency_ms": 5.207
+      },
+      "param_registry": {
+        "status": "ok",
+        "latency_ms": 23.711
+      },
+      "model_service": {
+        "status": "ok",
+        "latency_ms": 25.076
+      },
+      "notification_delivery": {
+        "status": "ok",
+        "pending": 0,
+        "delivered": 7,
+        "failed": 0,
+        "oldest_undelivered_at": null
+      }
+    }
+  },
+  "notification_log": {
+    "delivered": 7,
+    "failed": 0,
+    "pending": 0,
+    "events": [
+      "product_issued",
+      "qc_alert"
+    ],
+    "lines": 7,
+    "jsonl_checked_by_script": true
+  },
+  "rbac_403_exercised": [
+    {
+      "method": "POST",
+      "path": "/api/v1/forecasts/fc_d1523a37ee7c46a0/issue",
+      "role": "forecaster",
+      "code": "ROLE_NOT_ALLOWED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/qc/alerts/QA-20261226-B8E9D6322BE0/acknowledge",
+      "role": "admin",
+      "code": "ROLE_NOT_ALLOWED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/monitoring/daily?date=2026-12-26",
+      "role": "forecaster",
+      "code": "ROLE_NOT_ALLOWED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/audit-logs",
+      "role": "inspector",
+      "code": "ROLE_NOT_ALLOWED"
+    }
+  ],
+  "finished_at": "2026-12-26T13:40:22.847303+00:00",
+  "elapsed_seconds": 10.51
+}

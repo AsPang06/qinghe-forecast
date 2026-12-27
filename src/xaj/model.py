@@ -305,8 +305,10 @@ def simulate(P, EM, prm: Params, state0: Mapping[str, float]) -> dict:
             RIM = PE_pos * IM
             FR = (R - W_over) / PE_pos
 
-        # --- 流域蓄水更新：W' = W0 + PE − (R − W_over) ---
-        W_new = (W0 if W0 < WM else WM) + PE - (R - W_over)
+        # --- 流域蓄水更新：W' = W0 + PE − (R − W_over) − RIM ---
+        # 12/29 水量平衡修复：不透水面积产流 RIM 直接汇入河网，不参与张力水蓄水。
+        # 旧式只扣 R - W_over（R 已含 RIM），会让每时段凭空多出 PE_pos * IM 的蓄水。
+        W_new = (W0 if W0 < WM else WM) + PE - (R - W_over) - RIM
         W_new = min(max(W_new, 0.0), WM)
         WU = W_new if W_new < WUM else WUM
         WL = W_new - WU

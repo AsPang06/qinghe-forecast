@@ -8,7 +8,7 @@
     "version": "1.0.0",
     "upstream_repo": "xaj-calibration",
     "upstream_commit": "afc0351",
-    "model_py_sha256": "9858929989ead813ae0aaa8ea6e71da8140e40eb3fcb05823b776d3845a1e829",
+    "model_py_sha256": "d9d2075353846283f97aacf8578185ceaaf7a98bf08e8450dd5b4ed548f12829",
     "metrics_py_sha256": "047138ea0a5182a4d8581d8356f30653db572937b5da1a7e76090ba47e12a8ae"
   },
   "parameter_set": {

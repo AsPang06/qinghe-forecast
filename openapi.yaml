@@ -639,6 +639,52 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/v1/forecasts/{forecast_id}/export:
+    get:
+      operationId: getForecastExport
+      tags: [预报]
+      summary: 导出成功预报的逐时段结果（CSV）
+      description: 全部已认证角色可读。仅 task_status=succeeded 可导出；UTF-8（带 BOM）、RFC 4180 逗号分隔，列与 ForecastPoint 一致。operational 窗口尚未到时段的实测列为空字符串，不得以模拟值填充；failed/queued/running 返回 409。
+      x-required-roles: [forecaster, chief, admin, inspector]
+      parameters:
+        - $ref: '#/components/parameters/ForecastId'
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [csv]
+            default: csv
+      responses:
+        '200':
+          description: 结果表 CSV；行按 period_index 升序，值与 GET /forecasts/{forecast_id} 的 points 一致。
+          headers:
+            Content-Disposition:
+              description: 附件文件名 forecast-{forecast_id}.csv。
+              schema:
+                type: string
+            X-Content-Type-Options:
+              schema:
+                type: string
+                const: nosniff
+          content:
+            text/csv:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: 任务尚未成功（queued/running/failed）没有可导出的完整结果。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
   /api/v1/forecasts/{forecast_id}/replay:
     post:
       operationId: replayForecast
@@ -963,6 +1009,23 @@ paths:
             $ref: '#/components/schemas/AuditAction'
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Offset'
+        - name: actor_user_id
+          in: query
+          schema:
+            type: string
+          description: 按操作者 user_id 过滤；系统执行器的事件没有 user_id。
+        - name: occurred_from
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: occurred_at 的下界（含）；带时区，无时区按 UTC。
+        - name: occurred_to
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: occurred_at 的上界（含）。
       responses:
         '200':
           description: 审计日志分页。
@@ -2154,7 +2217,7 @@ components:
           description: 可选的确认备注。
     AuditAction:
       type: string
-      enum: [SCHEME_ACTIVATED, SCHEME_DEACTIVATED, SCHEME_ROLLED_BACK, FORECAST_REQUESTED, FORECAST_SUCCEEDED, FORECAST_FAILED, FORECAST_REPLAYED, FORECAST_RETURNED, PRODUCT_ISSUED, PRODUCT_CORRECTION_ISSUED, QC_ALERT_ACKNOWLEDGED]
+      enum: [SCHEME_CREATED, SCHEME_ACTIVATED, SCHEME_DEACTIVATED, SCHEME_ROLLED_BACK, FORECAST_REQUESTED, FORECAST_SUCCEEDED, FORECAST_FAILED, FORECAST_REPLAYED, FORECAST_RETURNED, PRODUCT_ISSUED, PRODUCT_CORRECTION_ISSUED, QC_ALERT_ACKNOWLEDGED]
     AuditLog:
       type: object
       additionalProperties: false

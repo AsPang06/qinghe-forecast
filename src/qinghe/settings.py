@@ -1,0 +1,114 @@
+"""运行配置，只从环境变量读取，不把令牌或口令写入代码仓库。"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+from .config import ROOT
+
+
+def _env(name: str) -> str:
+    return os.environ.get(name, "").strip()
+
+
+def _positive_int(name: str, default: int) -> int:
+    raw = _env(name)
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise ValueError(f"{name} 必须为正整数") from exc
+    if value <= 0:
+        raise ValueError(f"{name} 必须为正整数")
+    return value
+
+
+def _positive_float(name: str, default: float) -> float:
+    raw = _env(name)
+    if not raw:
+        return default
+    try:
+        value = float(raw)
+    except ValueError as exc:
+        raise ValueError(f"{name} 必须为正数") from exc
+    if not value > 0 or value == float("inf"):
+        raise ValueError(f"{name} 必须为正数")
+    return value
+
+
+def _nonnegative_int(name: str, default: int) -> int:
+    raw = _env(name)
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise ValueError(f"{name} 必须为非负整数") from exc
+    if value < 0:
+        raise ValueError(f"{name} 必须为非负整数")
+    return value
+
+
+@dataclass(frozen=True)
+class Settings:
+    """应用和模型服务的可注入配置。
+
+    ``internal_token`` 只用于应用 -> 模型服务。模型服务在没有配置令牌时
+    拒绝启动；应用允许启动，但健康检查会如实把模型依赖报告为不可用。
+    """
+
+    app_db_path: Path
+    model_jobs_db_path: Path
+    model_url: str
+    internal_token: str
+    session_ttl_minutes: int
+    bootstrap_password: str
+    password_iterations: int
+    model_request_timeout_seconds: float
+    # 12/27 预报后台执行器：短轮询独立模型服务；超时为总作业上限。
+    forecast_poll_interval_seconds: float = 0.05
+    forecast_job_timeout_seconds: float = 20.0
+    forecast_idle_wait_seconds: float = 0.2
+    forecast_worker_enabled: bool = True
+    # 12/28 通知与巡检：inbox 中每个 <event_id>*.csv 被吸收为独立质控来报。
+    operations_worker_enabled: bool = True
+    operations_poll_interval_seconds: float = 5.0
+    operations_inbox_dir: Path | None = None
+    notification_log_path: Path | None = None
+    notification_webhook_url: str = ""
+    notification_webhook_timeout_seconds: float = 3.0
+    notification_retry_seconds: float = 30.0
+    # 12/29 可观测性与重试：访问/模型调用日志写入独立 JSON Lines 文件。
+    forecast_max_retries: int = 2
+    forecast_retry_backoff_seconds: float = 0.25
+    log_dir: Path | None = None
+
+    @classmethod
+    def from_env(cls) -> "Settings":
+        return cls(
+            app_db_path=Path(_env("QINGHE_APP_DB_PATH") or ROOT / "var" / "qinghe-app.sqlite3"),
+            model_jobs_db_path=Path(_env("QINGHE_MODEL_DB_PATH") or ROOT / "var" / "qinghe-model.sqlite3"),
+            model_url=(_env("QINGHE_MODEL_URL") or "http://127.0.0.1:8001").rstrip("/"),
+            internal_token=_env("QINGHE_INTERNAL_TOKEN"),
+            session_ttl_minutes=_positive_int("QINGHE_SESSION_TTL_MINUTES", 30),
+            bootstrap_password=os.environ.get("QINGHE_BOOTSTRAP_PASSWORD", ""),
+            password_iterations=_positive_int("QINGHE_PASSWORD_ITERATIONS", 210_000),
+            model_request_timeout_seconds=1.5,
+            forecast_poll_interval_seconds=_positive_float("QINGHE_FORECAST_POLL_INTERVAL_SECONDS", 0.05),
+            forecast_job_timeout_seconds=_positive_float("QINGHE_FORECAST_JOB_TIMEOUT_SECONDS", 20.0),
+            forecast_idle_wait_seconds=_positive_float("QINGHE_FORECAST_IDLE_WAIT_SECONDS", 0.2),
+            forecast_worker_enabled=_env("QINGHE_FORECAST_WORKER_ENABLED").lower() not in {"0", "false", "off", "no"},
+            operations_worker_enabled=_env("QINGHE_OPERATIONS_WORKER_ENABLED").lower() not in {"0", "false", "off", "no"},
+            operations_poll_interval_seconds=_positive_float("QINGHE_OPERATIONS_POLL_INTERVAL_SECONDS", 5.0),
+            operations_inbox_dir=Path(_env("QINGHE_QC_INBOX_DIR")) if _env("QINGHE_QC_INBOX_DIR") else None,
+            notification_log_path=Path(_env("QINGHE_NOTIFICATION_LOG_PATH")) if _env("QINGHE_NOTIFICATION_LOG_PATH") else None,
+            notification_webhook_url=_env("QINGHE_NOTIFICATION_WEBHOOK_URL"),
+            notification_webhook_timeout_seconds=_positive_float("QINGHE_NOTIFICATION_WEBHOOK_TIMEOUT_SECONDS", 3.0),
+            notification_retry_seconds=_positive_float("QINGHE_NOTIFICATION_RETRY_SECONDS", 30.0),
+            forecast_max_retries=_nonnegative_int("QINGHE_FORECAST_MAX_RETRIES", 2),
+            forecast_retry_backoff_seconds=_positive_float("QINGHE_FORECAST_RETRY_BACKOFF_SECONDS", 0.25),
+            log_dir=Path(_env("QINGHE_LOG_DIR")) if _env("QINGHE_LOG_DIR") else None,
+        )

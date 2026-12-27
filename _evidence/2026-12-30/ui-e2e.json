@@ -1,0 +1,719 @@
+{
+  "date": "2026-12-30",
+  "business_date": "2026-12-27",
+  "kind": "edge-headless-cdp-ui-e2e",
+  "started_at": "2026-12-27T10:05:49.078Z",
+  "checks": [
+    {
+      "name": "应用健康检查三项 ok",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "管理员登录后默认进入预报工作台",
+      "ok": true,
+      "detail": "管理员 · admin"
+    },
+    {
+      "name": "管理员无起报权限：按钮禁用并提示仅预报员可起报",
+      "ok": true,
+      "detail": "当前角色为管理员，仅预报员可以发起起报；你仍可查看列表、详情并导出，值班长可在详情页复核。"
+    },
+    {
+      "name": "初始预报记录为空态",
+      "ok": true,
+      "detail": "共 0 条记录 · 当前列出的成功 0 · 排队/执行中 0 · 失败 0"
+    },
+    {
+      "name": "管理员方案表单加载冻结参数集",
+      "ok": true,
+      "detail": [
+        "calib-2023A / 1.0.0",
+        "initial-v0 / 0.1.0"
+      ]
+    },
+    {
+      "name": "界面登记新方案为 draft/rev1 并提示审计",
+      "ok": true,
+      "detail": [
+        "青河一期率定方案\n登记 2026/12/27 18:05:53 · qinghe",
+        "sch_1b4d6abee870",
+        "xaj / 1.0.0\ncalib-2023A / 1.0.0",
+        "manual",
+        "草稿 draft",
+        "1",
+        "激活 / 切换"
+      ]
+    },
+    {
+      "name": "界面激活方案 A：active/rev2，提示带审计编号",
+      "ok": true,
+      "detail": "方案已执行「激活 / 切换」：青河一期率定方案 · 审计 aud_5aa0…784bab"
+    },
+    {
+      "name": "激活前弹出原因输入框",
+      "ok": true,
+      "detail": [
+        "prompt"
+      ]
+    },
+    {
+      "name": "界面切换 B 后仅 B active，A 被置换为 inactive/rev3",
+      "ok": true,
+      "detail": {
+        "a": [
+          "青河一期率定方案\n登记 2026/12/27 18:05:53 · qinghe",
+          "sch_1b4d6abee870",
+          "xaj / 1.0.0\ncalib-2023A / 1.0.0",
+          "manual",
+          "已停用 inactive\n首次激活 2026/12/27 18:05:53",
+          "3",
+          "激活 / 切换\n回滚至该版本"
+        ],
+        "b": [
+          "青河应急对比方案\n登记 2026/12/27 18:05:53 · qinghe",
+          "sch_cefe1a079474",
+          "xaj / 1.0.0\ncalib-2023A / 1.0.0",
+          "manual",
+          "活动 active\n首次激活 2026/12/27 18:05:53",
+          "2",
+          "停用"
+        ]
+      }
+    },
+    {
+      "name": "界面回滚后 A active/rev4、B inactive/rev3",
+      "ok": true,
+      "detail": {
+        "a": [
+          "青河一期率定方案\n登记 2026/12/27 18:05:53 · qinghe",
+          "sch_1b4d6abee870",
+          "xaj / 1.0.0\ncalib-2023A / 1.0.0",
+          "manual",
+          "活动 active\n首次激活 2026/12/27 18:05:53",
+          "4",
+          "停用"
+        ],
+        "b": [
+          "青河应急对比方案\n登记 2026/12/27 18:05:53 · qinghe",
+          "sch_cefe1a079474",
+          "xaj / 1.0.0\ncalib-2023A / 1.0.0",
+          "manual",
+          "已停用 inactive\n首次激活 2026/12/27 18:05:53",
+          "3",
+          "激活 / 切换\n回滚至该版本"
+        ]
+      }
+    },
+    {
+      "name": "方案管理提示返回成功并含审计编号",
+      "ok": true,
+      "detail": "方案已执行「回滚」：青河一期率定方案 · 审计 aud_127f…d64a97"
+    },
+    {
+      "name": "预报员看到 1 个活动方案且起报按钮可用",
+      "ok": true,
+      "detail": [
+        {
+          "value": "sch_1b4d6abee870",
+          "text": "青河一期率定方案 · rev 4 · calib-2023A/1.0.0"
+        }
+      ]
+    },
+    {
+      "name": "历史场次下拉来自 /events",
+      "ok": true,
+      "detail": [
+        "event1",
+        "event2",
+        "event3",
+        "event4"
+      ]
+    },
+    {
+      "name": "预报员可填优先级",
+      "ok": true,
+      "detail": [
+        "normal",
+        "urgent"
+      ]
+    },
+    {
+      "name": "一键起报得到 202 受理反馈",
+      "ok": true,
+      "detail": "已受理起报：fc_58e212e4146447b0（queued）。后台执行器正在异步调用模型服务，记录会自动刷新到任务终态。"
+    },
+    {
+      "name": "预报记录表显示 1 条 succeeded/draft，DC 列可读",
+      "ok": true,
+      "detail": "2026/12/27 18:05:54\tfc_58e21…6447b0\tevent1\t青河一期率定方案\nrev 4 · sch_1b4d6abee870\n\t成功 succeeded\t草案 draft\t0.9997\t查看详情"
+    },
+    {
+      "name": "详情指标卡 7 张，含 DC/RMSE/KGE/洪峰/峰现/径流深/耗时",
+      "ok": true,
+      "detail": [
+        "DC · 确定性系数 | 0.9997 | 越接近 1 拟合越好",
+        "RMSE · 均方根误差 | 1.227 | 单位 m³/s，越小越好",
+        "KGE · 综合效率 | 0.9945 | 越接近 1 越好",
+        "洪峰流量误差 | -1.52% | 实测 274.1 / 模拟 269.9 m³/s",
+        "峰现时间误差 | +0.0 h | 模拟洪峰相对实测洪峰的时差",
+        "径流深误差 | -0.54% | 实测 20.44 / 模拟 20.33 mm",
+        "任务耗时 | 100 ms | 尝试 1 次 · 已完成"
+      ]
+    },
+    {
+      "name": "原生 SVG 过程线含模拟实线、实测虚线、雨量柱",
+      "ok": true,
+      "detail": {
+        "viewBox": "0 0 980 420",
+        "label": "模拟流量与实测流量过程线，附逐时段雨量柱",
+        "sims": [
+          557
+        ],
+        "obs": [
+          557
+        ],
+        "rainBars": 6,
+        "axisCount": 17
+      }
+    },
+    {
+      "name": "逐时段表 40 行，首行 period 0 与雨量/蒸发一致",
+      "ok": true,
+      "detail": [
+        "0",
+        "2023/6/22 00:00:00",
+        "0.00",
+        "0.80",
+        "7.698",
+        "8.600",
+        "0.313",
+        "1.671",
+        "5.714",
+        "21.199",
+        "18.240",
+        "0.000"
+      ]
+    },
+    {
+      "name": "详情展示模型/参数集版本、YAML 与快照哈希、请求审计信息",
+      "ok": true,
+      "detail": [
+        "WU | 20.0479",
+        "WL | 45.6179",
+        "WD | 0.0000",
+        "S | 18.2401",
+        "QS | 0.0009",
+        "QI | 0.0000",
+        "QG | 3.4380",
+        "方案 / 修订 | 青河一期率定方案 · sch_1b4d6abee870 · rev 4",
+        "预报类型 / 优先级 | historical_replay · normal",
+        "任务状态 / 发布状态 | succeeded · draft",
+        "模型版本 | xaj / 1.0.0",
+        "参数集版本 | calib-2023A / 1.0.0",
+        "参数 YAML SHA-256 | 73688095ba69c1bd918cc40f38bb701013c0971941c63c3cbe18440530ea3a37",
+        "输入快照 ID | snap_d9e7056147234af1",
+        "场次 / 窗口 | event1",
+        "快照载荷 SHA-256 | 9518e5ada31514c409258ac5e8254659feecb24fe6e7b22455a589e334e2e3b1",
+        "快照创建时间 | 2026/12/27 18:05:54",
+        "请求人 | usr_forecaster_01",
+        "起报受理时间 | 2026/12/27 18:05:54",
+        "开始 → 完成 | 2026/12/27 18:05:54 → 2026/12/27 18:05:54",
+        "尝试次数 / 耗时 | 1 次 · 100 ms",
+        "请求 ID / 受理审计 ID | req_a2e0265763a2268e5e171aa8 / aud_167611cba501407a"
+      ]
+    },
+    {
+      "name": "详情动作区有导出 CSV 与快照回放",
+      "ok": true,
+      "detail": [
+        "导出 CSV",
+        "快照回放",
+        "收起"
+      ]
+    },
+    {
+      "name": "首报编号已冻结在详情中",
+      "ok": true,
+      "detail": "fc_58e212e4146447b0"
+    },
+    {
+      "name": "值班长登录，角色标签正确",
+      "ok": true,
+      "detail": "值班长 · chief"
+    },
+    {
+      "name": "退回为 returned 且页面无产品视图、无已签发状态",
+      "ok": true,
+      "detail": {
+        "publishStatus": "returned",
+        "productView": false,
+        "table": "2026/12/27 18:05:54 fc_58e21…6447b0 event1 青河一期率定方案 rev 4 · sch_1b4d6abee870 成功 succeeded 已退回 returned 0.9997 查看详情"
+      }
+    },
+    {
+      "name": "退回意见经由浏览器 prompt 提交并留痕提示",
+      "ok": true,
+      "detail": "已退回 fc_58e21…6447b0，状态 returned；意见已与操作者留痕。"
+    },
+    {
+      "name": "已退回预报只读留存，不提供再次签发/更正入口",
+      "ok": true,
+      "detail": {
+        "returnedActions": [
+          "导出 CSV",
+          "收起"
+        ],
+        "returnedNotice": "导出 CSV已退回：请重新起报；原预报保留只读，不可再签发收起"
+      }
+    },
+    {
+      "name": "巡检员登录",
+      "ok": true,
+      "detail": "巡检员 · inspector"
+    },
+    {
+      "name": "巡检通过确认按钮+prompt确认 P1 缺测告警，确认说明/操作者状态出现",
+      "ok": true,
+      "detail": {
+        "flash": "告警 QA-20261…322BE0 已确认（acknowledged），操作已留痕；原始观测量未修改。",
+        "ackedRow": "event1 2023/6/26 00:00:00 QH-R05 P_白沙(mm) missing_value P1 已确认 检测 2026/12/27 18:05:51 通知：local_log · 2026/12/27 18:05:51 确认：2026/12/27 18:05:58 · usr_inspector_01 缺测 | 第18行（2023-06-26 00:00） | 列：P_白沙(mm)：空值 确认说明：巡检已核实缺测告警，确认继续跟踪；原始观测不改写。 已留痕"
+      }
+    },
+    {
+      "name": "重新起报生成另一条成功草稿，原退回记录保留",
+      "ok": true,
+      "detail": [
+        "2026/12/27 18:05:58 fc_d9977…6b4f80 event1 青河一期率定方案 rev 4 · sch_1b4d6abee870 成功 succeeded 草案 draft 0.9997 查看详情",
+        "2026/12/27 18:05:54 fc_58e21…6447b0 event1 青河一期率定方案 rev 4 · sch_1b4d6abee870 成功 succeeded 已退回 returned 0.9997 查看详情"
+      ]
+    },
+    {
+      "name": "重新起报得到受理反馈",
+      "ok": true,
+      "detail": "已受理起报：fc_d99778eeca6b4f80（queued）。后台执行器正在异步调用模型服务，记录会自动刷新到任务终态。"
+    },
+    {
+      "name": "首版产品在页面只读展示，SHA-256 为64位且无前序产品",
+      "ok": true,
+      "detail": {
+        "sha256": "ec0e612ed52af90573da8e75c93e6dc558201a8a23681e375df62e7c0c47e4a1",
+        "clicked": "2026/12/27 18:05:58fc_d9977…6b4f80event1青河一期率定方案rev 4 · sch_1b4d6abee870成功 succeeded草案 draft0.9997查看详情"
+      }
+    },
+    {
+      "name": "回放是新预报草案，具备发布状态 draft/回放来源，保留原已签发产品",
+      "ok": true,
+      "detail": {
+        "rows": [
+          "2026/12/27 18:06:01 fc_e08c3…b74b71 event1 青河一期率定方案 rev 4 · sch_1b4d6abee870 成功 succeeded 回放自 fc_d9977…6b4f80 草案 draft 0.9997 查看详情",
+          "2026/12/27 18:05:58 fc_d9977…6b4f80 event1 青河一期率定方案 rev 4 · sch_1b4d6abee870 成功 succeeded 已签发 issued 0.9997 查看详情",
+          "2026/12/27 18:05:54 fc_58e21…6447b0 event1 青河一期率定方案 rev 4 · sch_1b4d6abee870 成功 succeeded 已退回 returned 0.9997 查看详情"
+        ],
+        "selected": "fc_e08c3ef661b74b71",
+        "detailTitle": "预报详情 · fc_e08c3…b74b71",
+        "flash": "已受理快照回放：新任务 fc_e08c3ef661b74b71，来源预报 fc_d99778eeca6b4f80；将按留存输入快照与版本重新计算。"
+      }
+    },
+    {
+      "name": "更正产品指向首版、新的不可变摘要不同；首版产品内容/哈希/意见保持不变",
+      "ok": true,
+      "detail": "b126127dd9e585effc3b8de020bbdd03d7f95c3f77d871df9717d85ffbb9fde2"
+    },
+    {
+      "name": "管理员二登成功",
+      "ok": true,
+      "detail": "管理员 · admin"
+    },
+    {
+      "name": "界面日度监控成功3/3=100%，平均耗时、缺测/到达率/7日滚动DC均有真实值",
+      "ok": true,
+      "detail": [
+        "数据到达率 — 已观察到且非拒绝 ÷ 已入库观测单元；无样本为 —",
+        "缺测数 0 value_status=missing 的入库观测单元",
+        "预报成功率 100.0% 成功 3 / 全部 3 个当日任务",
+        "平均任务耗时 111 ms 仅统计成功且记录 duration_ms 的任务",
+        "7 日滚动 DC 0.9997 截至该日最近 7 个自然日的非空 DC 算术平均",
+        "统计生成时间 2026/12/27 18:06:04 业务日按 Asia/Shanghai 自然日归属"
+      ]
+    },
+    {
+      "name": "通知投递健康为正常，已送达7/待投递0/待重试失败0，界面显示一致",
+      "ok": true,
+      "detail": {
+        "health": {
+          "status": "ok",
+          "pending": 0,
+          "delivered": 7,
+          "failed": 0,
+          "oldest_undelivered_at": null
+        },
+        "notify": [
+          "投递状态 正常 没有待重试的失败投递",
+          "已送达 7 本地日志 / 配置的 webhook 成功记录",
+          "待投递 0 已入箱，等待异步执行",
+          "待重试失败 0 超过最大尝试次数前会按退避重试",
+          "最早未送达时间 — pending 或 failed 的最早入箱时间"
+        ]
+      }
+    },
+    {
+      "name": "管理员全链审计含方案、起报、退回、巡检确认、签发与更正动作",
+      "ok": true,
+      "detail": {
+        "total": "15 条",
+        "actions": [
+          "PRODUCT_CORRECTION_ISSUED",
+          "FORECAST_SUCCEEDED",
+          "FORECAST_REPLAYED",
+          "PRODUCT_ISSUED",
+          "FORECAST_REQUESTED",
+          "QC_ALERT_ACKNOWLEDGED",
+          "FORECAST_RETURNED",
+          "SCHEME_ROLLED_BACK",
+          "SCHEME_ACTIVATED",
+          "SCHEME_CREATED"
+        ]
+      }
+    },
+    {
+      "name": "审计可筛选更正动作，理由、操作者、实体迁移与哈希链可读",
+      "ok": true,
+      "detail": "2026/12/27 18:06:03 chief 值班长 · usr_chief_01 PRODUCT_CORRECTION_ISSUED product prd_50446e69e2594f4f draft → issued 经复核，更正说明解释与冻结时段长度。 查看上下文 7e617af5…69579a prev b290d567…3e5d97 req_40e4…b891e4"
+    },
+    {
+      "name": "浏览器运行期无 JS 异常",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "浏览器控制台无 error",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "无失败的页面资源请求",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "无预期外 HTTP 4xx/5xx 资源响应",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "consoleErrors": [],
+  "runtimeExceptions": [],
+  "badResponses": [],
+  "failedRequests": [],
+  "dialogs": [
+    {
+      "type": "prompt",
+      "message": "请输入「激活 / 切换」原因（至少 2 个字符）："
+    },
+    {
+      "type": "prompt",
+      "message": "请输入「激活 / 切换」原因（至少 2 个字符）："
+    },
+    {
+      "type": "prompt",
+      "message": "请输入「回滚」原因（至少 2 个字符）："
+    },
+    {
+      "type": "prompt",
+      "message": "请输入退回意见（至少 2 个字符）；退回不删除预报和结果，预报员可重新起报。"
+    },
+    {
+      "type": "prompt",
+      "message": "请输入确认说明（可选，最多 500 字符）。确认将记录操作者与时间，不修改原始观测。"
+    },
+    {
+      "type": "prompt",
+      "message": "请输入签发意见（至少 2 个字符）；签发后冻结内容与 SHA-256，产品不可修改。"
+    },
+    {
+      "type": "prompt",
+      "message": "请输入更正签发意见（至少 2 个字符）。更正将生成新的不可变产品，不覆盖原产品。"
+    },
+    {
+      "type": "prompt",
+      "message": "请输入被更正的既有产品编号（prd_…）。更正必须指向已签发产品；同一链不可分叉，一个产品最多更正一次。"
+    }
+  ],
+  "screenshots": [
+    {
+      "path": "D:\\新安江模型\\qinghe-forecast\\_evidence\\2026-12-30\\ui-schemes.png",
+      "bytes": 109580
+    },
+    {
+      "path": "D:\\新安江模型\\qinghe-forecast\\_evidence\\2026-12-30\\ui-forecast-detail.png",
+      "bytes": 109102
+    },
+    {
+      "path": "D:\\新安江模型\\qinghe-forecast\\_evidence\\2026-12-30\\ui-forecast-detail-top.png",
+      "bytes": 105200
+    },
+    {
+      "path": "D:\\新安江模型\\qinghe-forecast\\_evidence\\2026-12-30\\ui-alerts-acknowledged.png",
+      "bytes": 138089
+    },
+    {
+      "path": "D:\\新安江模型\\qinghe-forecast\\_evidence\\2026-12-30\\ui-product-issued.png",
+      "bytes": 114732
+    },
+    {
+      "path": "D:\\新安江模型\\qinghe-forecast\\_evidence\\2026-12-30\\ui-replay-draft.png",
+      "bytes": 113496
+    },
+    {
+      "path": "D:\\新安江模型\\qinghe-forecast\\_evidence\\2026-12-30\\ui-product-corrected.png",
+      "bytes": 112149
+    },
+    {
+      "path": "D:\\新安江模型\\qinghe-forecast\\_evidence\\2026-12-30\\ui-monitoring.png",
+      "bytes": 112262
+    },
+    {
+      "path": "D:\\新安江模型\\qinghe-forecast\\_evidence\\2026-12-30\\ui-audit.png",
+      "bytes": 77664
+    }
+  ],
+  "pass": true,
+  "appUrl": "http://127.0.0.1:64278",
+  "modelUrl": "http://127.0.0.1:64279",
+  "schemeAdmin": {
+    "afterRollback": {
+      "a": [
+        "青河一期率定方案\n登记 2026/12/27 18:05:53 · qinghe",
+        "sch_1b4d6abee870",
+        "xaj / 1.0.0\ncalib-2023A / 1.0.0",
+        "manual",
+        "活动 active\n首次激活 2026/12/27 18:05:53",
+        "4",
+        "停用"
+      ],
+      "b": [
+        "青河应急对比方案\n登记 2026/12/27 18:05:53 · qinghe",
+        "sch_cefe1a079474",
+        "xaj / 1.0.0\ncalib-2023A / 1.0.0",
+        "manual",
+        "已停用 inactive\n首次激活 2026/12/27 18:05:53",
+        "3",
+        "激活 / 切换\n回滚至该版本"
+      ]
+    },
+    "flash": "方案已执行「回滚」：青河一期率定方案 · 审计 aud_127f…d64a97",
+    "promptCount": 3
+  },
+  "uiDetail": {
+    "total": "共 1 条记录 · 当前列出的成功 1 · 排队/执行中 0 · 失败 0",
+    "refreshed": "最近刷新 18:05:56",
+    "rows": 1,
+    "rowText": "2026/12/27 18:05:54\tfc_58e21…6447b0\tevent1\t青河一期率定方案\nrev 4 · sch_1b4d6abee870\n\t成功 succeeded\t草案 draft\t0.9997\t查看详情",
+    "forecastId": "fc_58e212e4146447b0",
+    "detailTitle": "预报详情 · fc_58e21…6447b0",
+    "metrics": [
+      "DC · 确定性系数 | 0.9997 | 越接近 1 拟合越好",
+      "RMSE · 均方根误差 | 1.227 | 单位 m³/s，越小越好",
+      "KGE · 综合效率 | 0.9945 | 越接近 1 越好",
+      "洪峰流量误差 | -1.52% | 实测 274.1 / 模拟 269.9 m³/s",
+      "峰现时间误差 | +0.0 h | 模拟洪峰相对实测洪峰的时差",
+      "径流深误差 | -0.54% | 实测 20.44 / 模拟 20.33 mm",
+      "任务耗时 | 100 ms | 尝试 1 次 · 已完成"
+    ],
+    "svg": {
+      "viewBox": "0 0 980 420",
+      "label": "模拟流量与实测流量过程线，附逐时段雨量柱",
+      "sims": [
+        557
+      ],
+      "obs": [
+        557
+      ],
+      "rainBars": 6,
+      "axisCount": 17
+    },
+    "pointRows": 40,
+    "firstPoint": [
+      "0",
+      "2023/6/22 00:00:00",
+      "0.00",
+      "0.80",
+      "7.698",
+      "8.600",
+      "0.313",
+      "1.671",
+      "5.714",
+      "21.199",
+      "18.240",
+      "0.000"
+    ],
+    "kv": [
+      "WU | 20.0479",
+      "WL | 45.6179",
+      "WD | 0.0000",
+      "S | 18.2401",
+      "QS | 0.0009",
+      "QI | 0.0000",
+      "QG | 3.4380",
+      "方案 / 修订 | 青河一期率定方案 · sch_1b4d6abee870 · rev 4",
+      "预报类型 / 优先级 | historical_replay · normal",
+      "任务状态 / 发布状态 | succeeded · draft",
+      "模型版本 | xaj / 1.0.0",
+      "参数集版本 | calib-2023A / 1.0.0",
+      "参数 YAML SHA-256 | 73688095ba69c1bd918cc40f38bb701013c0971941c63c3cbe18440530ea3a37",
+      "输入快照 ID | snap_d9e7056147234af1",
+      "场次 / 窗口 | event1",
+      "快照载荷 SHA-256 | 9518e5ada31514c409258ac5e8254659feecb24fe6e7b22455a589e334e2e3b1",
+      "快照创建时间 | 2026/12/27 18:05:54",
+      "请求人 | usr_forecaster_01",
+      "起报受理时间 | 2026/12/27 18:05:54",
+      "开始 → 完成 | 2026/12/27 18:05:54 → 2026/12/27 18:05:54",
+      "尝试次数 / 耗时 | 1 次 · 100 ms",
+      "请求 ID / 受理审计 ID | req_a2e0265763a2268e5e171aa8 / aud_167611cba501407a"
+    ],
+    "stateItems": 2,
+    "actions": [
+      "导出 CSV",
+      "快照回放",
+      "收起"
+    ]
+  },
+  "detailScroll": {
+    "panelTop": 0,
+    "svgTop": 224,
+    "svgBottom": 690,
+    "viewport": 1100,
+    "scrollY": 657
+  },
+  "returnFlow": {
+    "forecastId": "fc_58e212e4146447b0",
+    "flash": "已退回 fc_58e21…6447b0，状态 returned；意见已与操作者留痕。",
+    "state": {
+      "publishStatus": "returned",
+      "productView": false,
+      "table": "2026/12/27 18:05:54 fc_58e21…6447b0 event1 青河一期率定方案 rev 4 · sch_1b4d6abee870 成功 succeeded 已退回 returned 0.9997 查看详情"
+    }
+  },
+  "qcAck": {
+    "before": {
+      "total": "5 条（当前显示 5）",
+      "rows": [
+        "event1 2023/6/26 12:00:00 QH-R04 P_龙潭(mm) negative_value P1 待确认 open 检测 2026/12/27 18:05:51 通知：local_log · 2026/12/27 18:05:51 负值 | 第20行（2023-06-26 12:00） | 列：P_龙潭(mm)：-2.5 确认告警",
+        "event1 2023/6/26 00:00:00 QH-R05 P_白沙(mm) missing_value P1 待确认 open 检测 2026/12/27 18:05:51 通知：local_log · 2026/12/27 18:05:51 缺测 | 第18行（2023-06-26 00:00） | 列：P_白沙(mm)：空值 确认告警",
+        "event1 2023/6/29 00:00:00 QH-EVAP 蒸发皿EM(mm) missing_value P1 待确认 open 检测 2026/12/27 18:05:51 通知：local_log · 2026/12/27 18:05:51 缺测 | 第30行（2023-06-29 00:00） | 列：蒸发皿EM(mm)：缺测标记 -999 确认告警",
+        "event1 2023/6/28 06:00:00 time_regression P1 待确认 open 检测 2026/12/27 18:05:51 通知：local_log · 2026/12/27 18:05:51 乱序 | 第27行（2023-06-28 06:00） | 时间回退，早于或等于上一行（2023-06-28 06:00） 确认告警",
+        "event1 2023/6/28 06:00:00 interval_violation P1 待确认 open 检测 2026/12/27 18:05:51 通知：local_log · 2026/12/27 18:05:51 乱序 | 第26行（2023-06-28 06:00） | 与上一行间隔 12 小时，应为 6 小时 确认告警"
+      ],
+      "openButtons": 5
+    },
+    "target": "event1 2023/6/26 00:00:00 QH-R05 P_白沙(mm) missing_value P1 待确认 open 检测 2026/12/27 18:05:51 通知：local_log · 2026/12/27 18:05:51 缺测 | 第18行（2023-06-26 00:00） | 列：P_白沙(mm)：空值 确认告警",
+    "after": {
+      "rows": [
+        "event1 2023/6/26 12:00:00 QH-R04 P_龙潭(mm) negative_value P1 待确认 open 检测 2026/12/27 18:05:51 通知：local_log · 2026/12/27 18:05:51 负值 | 第20行（2023-06-26 12:00） | 列：P_龙潭(mm)：-2.5 确认告警",
+        "event1 2023/6/26 00:00:00 QH-R05 P_白沙(mm) missing_value P1 已确认 检测 2026/12/27 18:05:51 通知：local_log · 2026/12/27 18:05:51 确认：2026/12/27 18:05:58 · usr_inspector_01 缺测 | 第18行（2023-06-26 00:00） | 列：P_白沙(mm)：空值 确认说明：巡检已核实缺测告警，确认继续跟踪；原始观测不改写。 已留痕",
+        "event1 2023/6/29 00:00:00 QH-EVAP 蒸发皿EM(mm) missing_value P1 待确认 open 检测 2026/12/27 18:05:51 通知：local_log · 2026/12/27 18:05:51 缺测 | 第30行（2023-06-29 00:00） | 列：蒸发皿EM(mm)：缺测标记 -999 确认告警",
+        "event1 2023/6/28 06:00:00 time_regression P1 待确认 open 检测 2026/12/27 18:05:51 通知：local_log · 2026/12/27 18:05:51 乱序 | 第27行（2023-06-28 06:00） | 时间回退，早于或等于上一行（2023-06-28 06:00） 确认告警",
+        "event1 2023/6/28 06:00:00 interval_violation P1 待确认 open 检测 2026/12/27 18:05:51 通知：local_log · 2026/12/27 18:05:51 乱序 | 第26行（2023-06-28 06:00） | 与上一行间隔 12 小时，应为 6 小时 确认告警"
+      ],
+      "openButtons": 4
+    },
+    "flash": "告警 QA-20261…322BE0 已确认（acknowledged），操作已留痕；原始观测量未修改。"
+  },
+  "resubmit": {
+    "flash": "已受理起报：fc_d99778eeca6b4f80（queued）。后台执行器正在异步调用模型服务，记录会自动刷新到任务终态。",
+    "forecastId": "fc_d99778eeca6b4f80",
+    "rows": [
+      "2026/12/27 18:05:58 fc_d9977…6b4f80 event1 青河一期率定方案 rev 4 · sch_1b4d6abee870 成功 succeeded 草案 draft 0.9997 查看详情",
+      "2026/12/27 18:05:54 fc_58e21…6447b0 event1 青河一期率定方案 rev 4 · sch_1b4d6abee870 成功 succeeded 已退回 returned 0.9997 查看详情"
+    ]
+  },
+  "issuedProduct": {
+    "productId": "prd_bcee42f2a41d41fc",
+    "forecastId": "fc_d99778eeca6b4f80",
+    "sha256": "ec0e612ed52af90573da8e75c93e6dc558201a8a23681e375df62e7c0c47e4a1",
+    "supersedes": "—",
+    "opinion": "复核通过，同意签发正式产品。",
+    "headline": "已签发产品 · 不可变只读"
+  },
+  "replay": {
+    "flash": "已受理快照回放：新任务 fc_e08c3ef661b74b71，来源预报 fc_d99778eeca6b4f80；将按留存输入快照与版本重新计算。",
+    "state": {
+      "rows": [
+        "2026/12/27 18:06:01 fc_e08c3…b74b71 event1 青河一期率定方案 rev 4 · sch_1b4d6abee870 成功 succeeded 回放自 fc_d9977…6b4f80 草案 draft 0.9997 查看详情",
+        "2026/12/27 18:05:58 fc_d9977…6b4f80 event1 青河一期率定方案 rev 4 · sch_1b4d6abee870 成功 succeeded 已签发 issued 0.9997 查看详情",
+        "2026/12/27 18:05:54 fc_58e21…6447b0 event1 青河一期率定方案 rev 4 · sch_1b4d6abee870 成功 succeeded 已退回 returned 0.9997 查看详情"
+      ],
+      "selected": "fc_e08c3ef661b74b71",
+      "detailTitle": "预报详情 · fc_e08c3…b74b71",
+      "flash": "已受理快照回放：新任务 fc_e08c3ef661b74b71，来源预报 fc_d99778eeca6b4f80；将按留存输入快照与版本重新计算。"
+    }
+  },
+  "correction": {
+    "secondRow": "2026/12/27 18:06:01fc_e08c3…b74b71event1青河一期率定方案rev 4 · sch_1b4d6abee870成功 succeeded回放自 fc_d9977…6b4f80草案 draft0.9997查看详情",
+    "flash": "已签发更正产品 prd_50446e69e2594f4f；内容摘要 b126127d…b9fde2，产品不可修改，原预报结果与产品保持不变。",
+    "product": {
+      "productId": "prd_50446e69e2594f4f",
+      "forecastId": "fc_e08c3ef661b74b71",
+      "sha256": "b126127dd9e585effc3b8de020bbdd03d7f95c3f77d871df9717d85ffbb9fde2",
+      "supersedes": "prd_bcee42f2a41d41fc",
+      "opinion": "经复核，更正说明解释与冻结时段长度。",
+      "headline": "已签发产品 · 不可变只读"
+    },
+    "originalAfter": {
+      "productId": "prd_bcee42f2a41d41fc",
+      "sha256": "ec0e612ed52af90573da8e75c93e6dc558201a8a23681e375df62e7c0c47e4a1",
+      "supersedes": null,
+      "forecastId": "fc_d99778eeca6b4f80",
+      "opinion": "复核通过，同意签发正式产品。"
+    },
+    "correctedDetail": {
+      "productId": "prd_50446e69e2594f4f",
+      "sha256": "b126127dd9e585effc3b8de020bbdd03d7f95c3f77d871df9717d85ffbb9fde2",
+      "supersedes": "prd_bcee42f2a41d41fc",
+      "forecastId": "fc_e08c3ef661b74b71"
+    }
+  },
+  "monitoring": {
+    "meta": "统计日期 2026-12-27 · 时区 Asia/Shanghai · 预报归属按创建时间，到达率/缺测按入库观测时段，滚动 DC 无样本为空。",
+    "summary": [
+      "数据到达率 — 已观察到且非拒绝 ÷ 已入库观测单元；无样本为 —",
+      "缺测数 0 value_status=missing 的入库观测单元",
+      "预报成功率 100.0% 成功 3 / 全部 3 个当日任务",
+      "平均任务耗时 111 ms 仅统计成功且记录 duration_ms 的任务",
+      "7 日滚动 DC 0.9997 截至该日最近 7 个自然日的非空 DC 算术平均",
+      "统计生成时间 2026/12/27 18:06:04 业务日按 Asia/Shanghai 自然日归属"
+    ],
+    "notify": [
+      "投递状态 正常 没有待重试的失败投递",
+      "已送达 7 本地日志 / 配置的 webhook 成功记录",
+      "待投递 0 已入箱，等待异步执行",
+      "待重试失败 0 超过最大尝试次数前会按退避重试",
+      "最早未送达时间 — pending 或 failed 的最早入箱时间"
+    ],
+    "health": {
+      "status": "ok",
+      "pending": 0,
+      "delivered": 7,
+      "failed": 0,
+      "oldest_undelivered_at": null
+    }
+  },
+  "audit": {
+    "total": "15 条",
+    "actions": [
+      "PRODUCT_CORRECTION_ISSUED",
+      "FORECAST_SUCCEEDED",
+      "FORECAST_REPLAYED",
+      "PRODUCT_ISSUED",
+      "FORECAST_REQUESTED",
+      "QC_ALERT_ACKNOWLEDGED",
+      "FORECAST_RETURNED",
+      "SCHEME_ROLLED_BACK",
+      "SCHEME_ACTIVATED",
+      "SCHEME_CREATED"
+    ]
+  },
+  "badResponsesNotFavicon": [],
+  "finished_at": "2026-12-27T10:06:07.838Z"
+}

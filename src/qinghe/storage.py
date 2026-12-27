@@ -1,0 +1,614 @@
+"""应用库：原始观测、黄金批次与质控告警的持久化。
+
+黄金数据集是可重复导入的只读种子。每次导入仍创建新批次并保留原始
+观测；旧批次不会被覆盖。质控告警与批次同事务写入，重导入幂等。
+"""
+from __future__ import annotations
+
+import csv
+import hashlib
+import sqlite3
+from contextlib import closing
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from .config import ROOT
+from .timeutil import now_utc, parse_local_minute
+
+GOLDEN_DIR = ROOT / "data" / "golden"
+DEFAULT_APP_DB = ROOT / "var" / "qinghe-app.sqlite3"
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+  user_id TEXT PRIMARY KEY,
+  username TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL CHECK(role IN ('forecaster','chief','admin','inspector')),
+  is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0,1)),
+  created_at TEXT NOT NULL,
+  last_login_at TEXT
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(user_id),
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  revoked_at TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_sessions_user ON sessions(user_id);
+CREATE TABLE IF NOT EXISTS events (
+  event_id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL,
+  start_time TEXT NOT NULL,
+  end_time TEXT NOT NULL,
+  n_periods INTEGER NOT NULL,
+  is_holdout INTEGER NOT NULL DEFAULT 0,
+  description TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS stations (
+  station_code TEXT PRIMARY KEY,
+  station_name TEXT NOT NULL,
+  station_type TEXT NOT NULL CHECK(station_type IN ('rainfall','areal_rain','evap','outlet')),
+  unit TEXT NOT NULL,
+  display_order INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS data_batches (
+  batch_id TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL REFERENCES events(event_id),
+  source_name TEXT NOT NULL,
+  raw_sha256 TEXT NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('passed','warning','quarantined')),
+  imported_at TEXT NOT NULL,
+  imported_by TEXT NOT NULL,
+  observation_count INTEGER NOT NULL,
+  alert_count INTEGER NOT NULL,
+  UNIQUE(source_name, raw_sha256)
+);
+CREATE TABLE IF NOT EXISTS observations (
+  batch_id TEXT NOT NULL REFERENCES data_batches(batch_id),
+  event_id TEXT NOT NULL REFERENCES events(event_id),
+  row_no INTEGER NOT NULL,
+  obs_time TEXT NOT NULL,
+  station_code TEXT NOT NULL REFERENCES stations(station_code),
+  value REAL,
+  value_status TEXT NOT NULL CHECK(value_status IN ('observed','missing','suspect')),
+  qc_status TEXT NOT NULL CHECK(qc_status IN ('pending','passed','warning','rejected')),
+  raw_token TEXT NOT NULL,
+  PRIMARY KEY(batch_id, row_no, station_code)
+);
+CREATE INDEX IF NOT EXISTS ix_observations_series ON observations(batch_id, station_code, obs_time, row_no);
+CREATE TABLE IF NOT EXISTS qc_alerts (
+  alert_id TEXT PRIMARY KEY,
+  batch_id TEXT NOT NULL REFERENCES data_batches(batch_id),
+  event_id TEXT,
+  obs_time TEXT,
+  station_code TEXT,
+  column_name TEXT,
+  rule_code TEXT NOT NULL CHECK(rule_code IN ('missing_value','negative_value','time_regression','interval_violation','schema_violation','range_violation')),
+  severity TEXT NOT NULL CHECK(severity IN ('P1','P2')),
+  message TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','acknowledged','closed')),
+  detected_at TEXT NOT NULL,
+  notified_at TEXT,
+  acknowledged_by TEXT,
+  acknowledged_at TEXT,
+  note TEXT,
+  notification_channels TEXT NOT NULL DEFAULT '[]'
+);
+CREATE INDEX IF NOT EXISTS ix_qc_alerts_batch ON qc_alerts(batch_id);
+CREATE INDEX IF NOT EXISTS ix_qc_alerts_event ON qc_alerts(event_id, detected_at);
+-- ---------------------------------------------------------------------------
+-- 二期业务表（12/27）：方案、不可变快照、预报任务/结果、幂等与只追加审计。
+-- 所有时间戳均为 UTC ISO-8601；业务展示由前端转换为北京时间。
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS schemes (
+  scheme_id TEXT PRIMARY KEY,
+  basin_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  model_name TEXT NOT NULL,
+  model_version TEXT NOT NULL,
+  param_set_name TEXT NOT NULL,
+  param_set_version TEXT NOT NULL,
+  schedule_mode TEXT NOT NULL CHECK(schedule_mode IN ('manual','daily','flood_season','custom')),
+  status TEXT NOT NULL CHECK(status IN ('draft','active','inactive')),
+  revision INTEGER NOT NULL CHECK(revision >= 1),
+  created_by TEXT NOT NULL REFERENCES users(user_id),
+  created_at TEXT NOT NULL,
+  first_activated_at TEXT,
+  deactivated_at TEXT,
+  FOREIGN KEY(model_name, model_version) REFERENCES model_versions(name, version),
+  FOREIGN KEY(param_set_name, param_set_version) REFERENCES param_sets(name, version)
+);
+-- 一个流域任一时刻至多一个当前生效方案，由数据库部分唯一索引兜底。
+CREATE UNIQUE INDEX IF NOT EXISTS ux_schemes_one_active ON schemes(basin_id) WHERE status='active';
+CREATE INDEX IF NOT EXISTS ix_schemes_basin_status ON schemes(basin_id, status);
+CREATE TABLE IF NOT EXISTS scheme_revisions (
+  scheme_id TEXT NOT NULL REFERENCES schemes(scheme_id),
+  revision INTEGER NOT NULL CHECK(revision >= 1),
+  status TEXT NOT NULL CHECK(status IN ('draft','active','inactive')),
+  snapshot_json TEXT NOT NULL,
+  recorded_at TEXT NOT NULL,
+  source_action TEXT NOT NULL,
+  PRIMARY KEY(scheme_id, revision)
+);
+CREATE TABLE IF NOT EXISTS input_snapshots (
+  snapshot_id TEXT PRIMARY KEY,
+  event_id TEXT,
+  snapshot_kind TEXT NOT NULL CHECK(snapshot_kind IN ('event','window')),
+  created_by TEXT NOT NULL REFERENCES users(user_id),
+  created_at TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  payload_sha256 TEXT NOT NULL UNIQUE
+);
+CREATE INDEX IF NOT EXISTS ix_input_snapshots_event ON input_snapshots(event_id, created_at);
+CREATE TABLE IF NOT EXISTS forecasts (
+  forecast_id TEXT PRIMARY KEY,
+  scheme_id TEXT NOT NULL REFERENCES schemes(scheme_id),
+  scheme_revision INTEGER NOT NULL CHECK(scheme_revision >= 1),
+  snapshot_id TEXT NOT NULL REFERENCES input_snapshots(snapshot_id),
+  forecast_kind TEXT NOT NULL CHECK(forecast_kind IN ('historical_replay','operational')),
+  priority TEXT NOT NULL CHECK(priority IN ('normal','urgent')),
+  task_status TEXT NOT NULL CHECK(task_status IN ('queued','running','succeeded','failed')),
+  publish_status TEXT NOT NULL DEFAULT 'draft' CHECK(publish_status IN ('draft','returned','issued')),
+  replay_of_forecast_id TEXT REFERENCES forecasts(forecast_id),
+  requested_by TEXT NOT NULL REFERENCES users(user_id),
+  created_at TEXT NOT NULL,
+  started_at TEXT,
+  finished_at TEXT,
+  attempt_count INTEGER NOT NULL DEFAULT 1 CHECK(attempt_count >= 1),
+  duration_ms REAL CHECK(duration_ms IS NULL OR duration_ms >= 0),
+  error_code TEXT,
+  error_message TEXT,
+  error_retryable INTEGER CHECK(error_retryable IS NULL OR error_retryable IN (0,1)),
+  state_end_json TEXT,
+  audit_id TEXT NOT NULL,
+  request_id TEXT NOT NULL,
+  frozen_model_name TEXT NOT NULL,
+  frozen_model_version TEXT NOT NULL,
+  frozen_param_set_name TEXT NOT NULL,
+  frozen_param_set_version TEXT NOT NULL,
+  frozen_yaml_sha256 TEXT NOT NULL,
+  CHECK((task_status='failed') = (error_code IS NOT NULL)),
+  CHECK((task_status='succeeded') = (state_end_json IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS ix_forecasts_created ON forecasts(created_at DESC);
+CREATE INDEX IF NOT EXISTS ix_forecasts_status ON forecasts(task_status, priority, created_at);
+CREATE INDEX IF NOT EXISTS ix_forecasts_scheme ON forecasts(scheme_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS ix_forecasts_snapshot ON forecasts(snapshot_id);
+CREATE TABLE IF NOT EXISTS forecast_points (
+  forecast_id TEXT NOT NULL REFERENCES forecasts(forecast_id),
+  period_index INTEGER NOT NULL CHECK(period_index >= 0),
+  timestamp TEXT NOT NULL,
+  rain_mm REAL NOT NULL,
+  evap_mm REAL NOT NULL,
+  observed_q_m3s REAL,
+  sim_q_m3s REAL NOT NULL,
+  q_in_m3s REAL NOT NULL,
+  qs_m3s REAL NOT NULL,
+  qi_m3s REAL NOT NULL,
+  qg_m3s REAL NOT NULL,
+  r_mm REAL NOT NULL,
+  e_mm REAL NOT NULL,
+  w_mm REAL NOT NULL,
+  s_mm REAL NOT NULL,
+  PRIMARY KEY(forecast_id, period_index)
+);
+CREATE TABLE IF NOT EXISTS forecast_metrics (
+  forecast_id TEXT PRIMARY KEY REFERENCES forecasts(forecast_id),
+  dc REAL,
+  rmse REAL,
+  kge REAL,
+  peak_obs_m3s REAL,
+  peak_sim_m3s REAL,
+  peak_err_pct REAL,
+  peak_time_err_h REAL,
+  runoff_depth_obs_mm REAL,
+  runoff_depth_sim_mm REAL,
+  runoff_depth_err_pct REAL,
+  na_reason TEXT
+);
+CREATE TABLE IF NOT EXISTS idempotency_keys (
+  actor_user_id TEXT NOT NULL REFERENCES users(user_id),
+  scope TEXT NOT NULL,
+  idem_key TEXT NOT NULL,
+  request_sha256 TEXT NOT NULL,
+  status_code INTEGER NOT NULL,
+  response_json TEXT NOT NULL,
+  headers_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY(actor_user_id, scope, idem_key)
+);
+CREATE TABLE IF NOT EXISTS audit_logs (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT,
+  audit_id TEXT NOT NULL UNIQUE,
+  occurred_at TEXT NOT NULL,
+  actor_user_id TEXT REFERENCES users(user_id),
+  actor_label TEXT NOT NULL,
+  actor_role TEXT,
+  action TEXT NOT NULL CHECK(action IN (
+    'SCHEME_CREATED','SCHEME_ACTIVATED','SCHEME_DEACTIVATED','SCHEME_ROLLED_BACK',
+    'FORECAST_REQUESTED','FORECAST_SUCCEEDED','FORECAST_FAILED','FORECAST_REPLAYED',
+    'FORECAST_RETURNED','PRODUCT_ISSUED','PRODUCT_CORRECTION_ISSUED','QC_ALERT_ACKNOWLEDGED'
+  )),
+  entity_type TEXT NOT NULL,
+  entity_id TEXT NOT NULL,
+  from_state TEXT,
+  to_state TEXT,
+  reason TEXT,
+  details_json TEXT,
+  request_id TEXT NOT NULL,
+  prev_hash TEXT,
+  entry_hash TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_audit_occurred ON audit_logs(occurred_at DESC, seq DESC);
+CREATE INDEX IF NOT EXISTS ix_audit_entity ON audit_logs(entity_type, entity_id, occurred_at);
+CREATE INDEX IF NOT EXISTS ix_audit_actor ON audit_logs(actor_user_id, occurred_at);
+CREATE INDEX IF NOT EXISTS ix_audit_action ON audit_logs(action, occurred_at);
+-- 12/28 C4：只增不改的正式产品和线性更正链。仅保存冻结内容，不从当前方案回填。
+CREATE TABLE IF NOT EXISTS products (
+  product_id TEXT PRIMARY KEY,
+  forecast_id TEXT NOT NULL UNIQUE REFERENCES forecasts(forecast_id),
+  content_json TEXT NOT NULL,
+  content_sha256 TEXT NOT NULL CHECK(length(content_sha256)=64),
+  issued_by TEXT NOT NULL REFERENCES users(user_id),
+  issued_at TEXT NOT NULL,
+  opinion TEXT NOT NULL,
+  supersedes_product_id TEXT REFERENCES products(product_id),
+  audit_id TEXT NOT NULL UNIQUE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_products_one_successor
+  ON products(supersedes_product_id) WHERE supersedes_product_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS ix_products_issued_at ON products(issued_at DESC);
+CREATE INDEX IF NOT EXISTS ix_products_lineage ON products(product_id, supersedes_product_id);
+-- 12/28 C5：通知先入箱后投递；失败保留重试时间与最近错误，不伪造已送达。
+CREATE TABLE IF NOT EXISTS notifications (
+  notification_id TEXT PRIMARY KEY,
+  event_type TEXT NOT NULL CHECK(event_type IN ('product_issued','qc_alert')),
+  entity_type TEXT NOT NULL,
+  entity_id TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','delivered','failed')),
+  attempts INTEGER NOT NULL DEFAULT 0,
+  last_attempt_at TEXT,
+  delivered_at TEXT,
+  next_attempt_at TEXT,
+  last_error TEXT,
+  delivered_channels_json TEXT NOT NULL DEFAULT '[]',
+  UNIQUE(event_type,entity_id)
+);
+CREATE INDEX IF NOT EXISTS ix_notifications_due ON notifications(status, next_attempt_at);
+CREATE INDEX IF NOT EXISTS ix_notifications_entity ON notifications(entity_type, entity_id);
+CREATE TABLE IF NOT EXISTS param_sets (
+  name TEXT NOT NULL,
+  version TEXT NOT NULL,
+  file_name TEXT NOT NULL,
+  yaml_sha256 TEXT NOT NULL,
+  parameters_json TEXT NOT NULL,
+  provenance_json TEXT NOT NULL,
+  registered_at TEXT NOT NULL,
+  PRIMARY KEY(name, version)
+);
+CREATE TABLE IF NOT EXISTS model_versions (
+  name TEXT NOT NULL,
+  version TEXT NOT NULL,
+  code_sha256 TEXT NOT NULL,
+  baseline_path TEXT NOT NULL,
+  registered_at TEXT NOT NULL,
+  PRIMARY KEY(name, version)
+);
+CREATE TRIGGER IF NOT EXISTS param_sets_no_update BEFORE UPDATE ON param_sets
+BEGIN SELECT RAISE(ABORT, 'parameter sets are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS param_sets_no_delete BEFORE DELETE ON param_sets
+BEGIN SELECT RAISE(ABORT, 'parameter sets are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS data_batches_no_update BEFORE UPDATE ON data_batches
+BEGIN SELECT RAISE(ABORT, 'batches are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS data_batches_no_delete BEFORE DELETE ON data_batches
+BEGIN SELECT RAISE(ABORT, 'batches are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS observations_no_update BEFORE UPDATE ON observations
+BEGIN SELECT RAISE(ABORT, 'observations are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS observations_no_delete BEFORE DELETE ON observations
+BEGIN SELECT RAISE(ABORT, 'observations are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS qc_alerts_no_delete BEFORE DELETE ON qc_alerts
+BEGIN SELECT RAISE(ABORT, 'quality alerts are retained'); END;
+CREATE TRIGGER IF NOT EXISTS scheme_revisions_no_update BEFORE UPDATE ON scheme_revisions
+BEGIN SELECT RAISE(ABORT, 'scheme revisions are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS scheme_revisions_no_delete BEFORE DELETE ON scheme_revisions
+BEGIN SELECT RAISE(ABORT, 'scheme revisions are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS input_snapshots_no_update BEFORE UPDATE ON input_snapshots
+BEGIN SELECT RAISE(ABORT, 'input snapshots are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS input_snapshots_no_delete BEFORE DELETE ON input_snapshots
+BEGIN SELECT RAISE(ABORT, 'input snapshots are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS forecast_points_no_update BEFORE UPDATE ON forecast_points
+BEGIN SELECT RAISE(ABORT, 'forecast points are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS forecast_points_no_delete BEFORE DELETE ON forecast_points
+BEGIN SELECT RAISE(ABORT, 'forecast points are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS forecast_metrics_no_update BEFORE UPDATE ON forecast_metrics
+BEGIN SELECT RAISE(ABORT, 'forecast metrics are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS forecast_metrics_no_delete BEFORE DELETE ON forecast_metrics
+BEGIN SELECT RAISE(ABORT, 'forecast metrics are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS idempotency_keys_no_update BEFORE UPDATE ON idempotency_keys
+BEGIN SELECT RAISE(ABORT, 'idempotency records are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS idempotency_keys_no_delete BEFORE DELETE ON idempotency_keys
+BEGIN SELECT RAISE(ABORT, 'idempotency records are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS audit_logs_no_update BEFORE UPDATE ON audit_logs
+BEGIN SELECT RAISE(ABORT, 'audit logs are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS audit_logs_no_delete BEFORE DELETE ON audit_logs
+BEGIN SELECT RAISE(ABORT, 'audit logs are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS products_no_update BEFORE UPDATE ON products
+BEGIN SELECT RAISE(ABORT, 'issued products are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS products_no_delete BEFORE DELETE ON products
+BEGIN SELECT RAISE(ABORT, 'issued products are retained'); END;
+"""
+
+
+def connect(db_path: Path | str) -> sqlite3.Connection:
+    path = Path(db_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(path), timeout=15)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys=ON")
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA busy_timeout=15000")
+    return conn
+
+
+def initialize_app_database(db_path: Path | str) -> None:
+    with closing(connect(db_path)) as conn:
+        conn.executescript(SCHEMA)
+        conn.commit()
+
+
+def station_catalog() -> list[dict[str, Any]]:
+    return [
+        {"code": "QH-R01", "name": "青岭", "type": "rainfall", "unit": "mm", "order": 1},
+        {"code": "QH-R02", "name": "石林", "type": "rainfall", "unit": "mm", "order": 2},
+        {"code": "QH-R03", "name": "溪口", "type": "rainfall", "unit": "mm", "order": 3},
+        {"code": "QH-R04", "name": "龙潭", "type": "rainfall", "unit": "mm", "order": 4},
+        {"code": "QH-R05", "name": "白沙", "type": "rainfall", "unit": "mm", "order": 5},
+        {"code": "QH-R06", "name": "梅溪", "type": "rainfall", "unit": "mm", "order": 6},
+        {"code": "QH-AREA", "name": "青河流域面平均", "type": "areal_rain", "unit": "mm", "order": 7},
+        {"code": "QH-EVAP", "name": "青河蒸发观测", "type": "evap", "unit": "mm", "order": 8},
+        {"code": "QH-OUTLET", "name": "青河出口断面", "type": "outlet", "unit": "m3/s", "order": 9},
+    ]
+
+
+def _load_qc_rules() -> dict[str, Any]:
+    import yaml
+
+    with (ROOT / "configs" / "qc" / "rules.yaml").open("r", encoding="utf-8") as handle:
+        return yaml.safe_load(handle)
+
+
+def _event_notes() -> dict[str, dict[str, Any]]:
+    """读取黄金索引元数据；事件清单以仓库冻结索引为准。"""
+
+    with (GOLDEN_DIR / "events_index.csv").open("r", encoding="utf-8-sig", newline="") as handle:
+        return {row["场次编号"].strip(): row for row in csv.DictReader(handle)}
+
+
+def _role_for_event(event_id: str, catalog_notes: dict[str, Any]) -> tuple[str, bool]:
+    # 黄金索引字段名以实际文件为准；没有 role 字段时按已知二期规则：
+    # 前三个事件是率定场，第四个是独立检验场。
+    role = str(catalog_notes.get("用途", "")).strip()
+    return role, role == "检验"
+
+
+@dataclass(frozen=True)
+class GoldenImport:
+    event_id: str
+    batch_id: str
+    raw_sha256: str
+    rows: int
+    observations: int
+    alerts: tuple[dict[str, Any], ...]
+    reused: bool = False
+
+
+def evaluate_golden_csv(
+    csv_path: Path,
+    event_id: str,
+    rules: dict[str, Any] | None = None,
+    catalog: list[dict[str, Any]] | None = None,
+) -> tuple[list[str], list[list[str]], list[dict[str, Any]], list[str]]:
+    """独立质控，不改冻结 validator。原始 token 与 API 数值分开。
+
+    返回 header、physical rows、alerts 与 observation raw tokens。alerts
+    中的 ``_cell`` 是内部（行索引，列索引），不进入 API；列索引 -1 表示
+    该行时间异常，整行观测拒绝。
+    """
+    rules = rules or _load_qc_rules()
+    with Path(csv_path).open("r", encoding="utf-8-sig", newline="") as handle:
+        rows = [[cell.strip() for cell in row] for row in csv.reader(handle) if any(cell.strip() for cell in row)]
+    schema_sev = rules["rules"]["schema_violation"]["severity"]
+    if not rows:
+        return [], [], [{"rule_code": "schema_violation", "severity": schema_sev, "message": "文件为空，缺少表头"}], []
+    header = rows[0]
+    physical = rows[1:]
+    alerts: list[dict[str, Any]] = []
+    missing_cols = [column for column in rules["required_columns"] if column not in header]
+    if missing_cols:
+        alerts.append({"rule_code": "schema_violation", "severity": schema_sev, "message": "表头缺少必需列：" + "、".join(missing_cols), "_cell": [-1, -1]})
+    if len(set(header)) != len(header):
+        alerts.append({"rule_code": "schema_violation", "severity": schema_sev, "message": "表头存在重复列名", "_cell": [-1, -1]})
+    if not physical:
+        alerts.append({"rule_code": "schema_violation", "severity": schema_sev, "message": "文件只有表头，没有观测行", "_cell": [-1, -1]})
+        return header, physical, alerts, []
+    parsed_times: list[datetime | None] = []
+    for row in physical:
+        try:
+            parsed_times.append(parse_local_minute(row[0]))
+        except (ValueError, IndexError):
+            parsed_times.append(None)
+    for r_index, row in enumerate(physical):
+        line = r_index + 2
+        if len(row) != len(header):
+            alerts.append({"rule_code": "schema_violation", "severity": schema_sev,
+                           "message": f"表头与列数不符 | 第{line}行 | 期望{len(header)}列，实际{len(row)}列", "_cell": [r_index, -1]})
+        if parsed_times[r_index] is None:
+            alerts.append({"rule_code": "schema_violation", "severity": schema_sev,
+                           "message": f"时间无法解析 | 第{line}行 | 列：{header[0]}", "_cell": [r_index, -1]})
+    previous: datetime | None = None
+    for r_index, (row, stamp) in enumerate(zip(physical, parsed_times)):
+        line = r_index + 2
+        if stamp is not None and previous is not None:
+            hours = (stamp - previous).total_seconds() / 3600.0
+            expected_hours = float(rules["expected_interval_hours"])
+            if hours <= 0:
+                alerts.append({"rule_code": "time_regression", "severity": rules["rules"]["time_regression"]["severity"],
+                               "message": f"乱序 | 第{line}行（{row[0]}） | 时间回退，早于或等于上一行（{previous.strftime('%Y-%m-%d %H:%M')}）", "_cell": [r_index, -1]})
+            elif abs(hours - expected_hours) > 1e-9:
+                alerts.append({"rule_code": "interval_violation", "severity": rules["rules"]["interval_violation"]["severity"],
+                               "message": f"乱序 | 第{line}行（{row[0]}） | 与上一行间隔 {hours:g} 小时，应为 {expected_hours:g} 小时", "_cell": [r_index, -1]})
+        if stamp is not None:
+            previous = stamp
+        for c_index in range(1, min(len(row), len(header))):
+            column = header[c_index]
+            token = row[c_index]
+            if token == "":
+                alerts.append({"rule_code": "missing_value", "severity": rules["rules"]["missing_value"]["severity"],
+                               "message": f"缺测 | 第{line}行（{row[0]}） | 列：{column}：空值", "_cell": [r_index, c_index], "column_name": column})
+                continue
+            try:
+                value = float(token)
+            except ValueError:
+                alerts.append({"rule_code": "schema_violation", "severity": schema_sev,
+                               "message": f"数值无法解析 | 第{line}行 | 列：{column}", "_cell": [r_index, c_index], "column_name": column})
+                continue
+            if value != value or value in (float("inf"), float("-inf")):
+                alerts.append({"rule_code": "schema_violation", "severity": schema_sev,
+                               "message": f"数值非有限 | 第{line}行 | 列：{column}", "_cell": [r_index, c_index], "column_name": column})
+            elif value == float(rules["missing_sentinels"][0]):
+                alerts.append({"rule_code": "missing_value", "severity": rules["rules"]["missing_value"]["severity"],
+                               "message": f"缺测 | 第{line}行（{row[0]}） | 列：{column}：缺测标记 -999", "_cell": [r_index, c_index], "column_name": column})
+            elif value < 0:
+                alerts.append({"rule_code": "negative_value", "severity": rules["rules"]["negative_value"]["severity"],
+                               "message": f"负值 | 第{line}行（{row[0]}） | 列：{column}：{value:g}", "_cell": [r_index, c_index], "column_name": column})
+    raw_tokens = [row + [""] * (len(header) - len(row)) for row in physical]
+    return header, physical, alerts, raw_tokens
+
+
+def _column_to_station(header: list[str], catalog: list[dict[str, Any]]) -> dict[int, str]:
+    """CSV 值列在金色模板中固定为九个物理量，按表头名称而非顺序映射。"""
+
+    # 表头里雨量站名是完整列名的一部分，例如 P_青岭(mm)，按名称匹配。
+    pairs = [
+        ("P_青岭", "QH-R01"), ("P_石林", "QH-R02"), ("P_溪口", "QH-R03"), ("P_龙潭", "QH-R04"),
+        ("P_白沙", "QH-R05"), ("P_梅溪", "QH-R06"), ("面雨量P", "QH-AREA"),
+        ("蒸发皿EM", "QH-EVAP"), ("实测流量Q", "QH-OUTLET"),
+    ]
+    mapping: dict[int, str] = {}
+    for name, code in pairs:
+        matches = [i for i, column in enumerate(header) if i > 0 and name in column]
+        if not matches:
+            raise ValueError(f"golden header missing station column: {name}")
+        mapping[matches[0]] = code
+    return mapping
+
+
+def import_golden_event(
+    event_id: str,
+    *,
+    db_path: Path | str | None = None,
+    imported_by: str = "bootstrap",
+    rules: dict[str, Any] | None = None,
+    csv_path: Path | str | None = None,
+    source_name: str | None = None,
+) -> GoldenImport:
+    rules = rules or _load_qc_rules()
+    catalog = station_catalog()
+    notes = _event_notes()
+    if event_id not in notes:
+        raise KeyError(event_id)
+    source_path = Path(csv_path) if csv_path is not None else GOLDEN_DIR / "events" / f"{event_id}.csv"
+    source_name = source_name or f"golden/{event_id}.csv"
+    raw = source_path.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    header, rows, raw_alerts, raw_tokens = evaluate_golden_csv(source_path, event_id, rules, catalog)
+    column_station = _column_to_station(header, catalog)
+    bad_cells = {tuple(item["_cell"]) for item in raw_alerts if item.get("_cell")}
+    obs_rows: list[tuple[str, str, str, float | None, str, str]] = []
+    for r_index, row in enumerate(raw_tokens):
+        try:
+            obs_time = parse_local_minute(row[0])
+        except (ValueError, IndexError):
+            continue
+        iso_time = obs_time.isoformat(timespec="seconds")
+        for c_index, station_code in column_station.items():
+            token = row[c_index]
+            numeric: float | None = None
+            if token != "":
+                try:
+                    numeric = float(token)
+                except ValueError:
+                    numeric = None
+            if numeric is None or numeric != numeric or numeric == float(rules["missing_sentinels"][0]) or numeric in (float("inf"), float("-inf")):
+                value, value_status = None, "missing"
+            elif numeric < 0:
+                value, value_status = numeric, "suspect"
+            else:
+                value, value_status = numeric, "observed"
+            cell_bad = (r_index, c_index) in bad_cells or (r_index, -1) in bad_cells
+            qc_status = "rejected" if cell_bad or value_status != "observed" else "passed"
+            obs_rows.append((iso_time, station_code, token, value, value_status, qc_status))
+    batch_id = "QB-" + hashlib.sha256((event_id + "|" + source_name + "|" + digest).encode()).hexdigest()[:16].upper()
+    now = now_utc()
+    role, holdout = _role_for_event(event_id, notes[event_id])
+    with closing(connect(db_path or DEFAULT_APP_DB)) as conn:
+        existing = conn.execute("SELECT batch_id FROM data_batches WHERE source_name=? AND raw_sha256=?", (source_name, digest)).fetchone()
+        if existing:
+            return GoldenImport(event_id, existing["batch_id"], digest, len(rows), len(obs_rows), tuple(raw_alerts), reused=True)
+        conn.execute("INSERT OR IGNORE INTO events(event_id,name,role,start_time,end_time,n_periods,is_holdout,description) VALUES(?,?,?,?,?,?,?,?)",
+                     (event_id, f"青河洪水场次 {event_id}", role, obs_rows[0][0] if obs_rows else "", obs_rows[-1][0] if obs_rows else "", len(rows), int(holdout), ""))
+        for item in catalog:
+            conn.execute("INSERT OR IGNORE INTO stations(station_code,station_name,station_type,unit,display_order) VALUES(?,?,?,?,?)", (item["code"], item["name"], item["type"], item["unit"], item["order"]))
+        conn.execute("INSERT INTO data_batches(batch_id,event_id,source_name,raw_sha256,status,imported_at,imported_by,observation_count,alert_count) VALUES(?,?,?,?,?,?,?,?,?)",
+                     (batch_id, event_id, source_name, digest, "quarantined" if raw_alerts else "passed", now, imported_by, len(obs_rows), len(raw_alerts)))
+        for row_no in range(1, len(raw_tokens) + 1):
+            for iso_time, station_code, token, value, value_status, qc_status in obs_rows[(row_no - 1) * 9:row_no * 9]:
+                conn.execute("INSERT INTO observations(batch_id,event_id,row_no,obs_time,station_code,value,value_status,qc_status,raw_token) VALUES(?,?,?,?,?,?,?,?,?)",
+                             (batch_id, event_id, row_no, iso_time, station_code, value, value_status, qc_status, token))
+        day = datetime.fromisoformat(now.replace("Z", "+00:00")).strftime("%Y%m%d")
+        for index, item in enumerate(raw_alerts, start=1):
+            alert_id = f"QA-{day}-{hashlib.sha256((batch_id + '|' + str(index)).encode()).hexdigest()[:12].upper()}"
+            obs_time_value = None
+            station_code = None
+            cell = item.get("_cell", [-1, -1])
+            r_index, c_index = cell[0], cell[1]
+            if 0 <= r_index < len(rows):
+                try:
+                    obs_time_value = parse_local_minute(rows[r_index][0]).isoformat(timespec="seconds")
+                except (ValueError, IndexError):
+                    pass
+            if c_index in column_station:
+                station_code = column_station[c_index]
+            conn.execute("""INSERT INTO qc_alerts(alert_id,batch_id,event_id,obs_time,station_code,column_name,rule_code,severity,message,status,detected_at,notification_channels)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+                         (alert_id, batch_id, event_id, obs_time_value, station_code, item.get("column_name"), item["rule_code"], item["severity"], item["message"], "open", now, "[]"))
+        conn.commit()
+    public_alerts = tuple({key: value for key, value in item.items() if not key.startswith("_") and key != "column_name"} for item in raw_alerts)
+    return GoldenImport(event_id, batch_id, digest, len(rows), len(obs_rows), public_alerts, reused=False)
+
+
+def import_all_golden(db_path: Path | str | None = None) -> list[GoldenImport]:
+    return [import_golden_event(event_id, db_path=db_path) for event_id in sorted(_event_notes())]
+
+
+def import_qc_samples(db_path: Path | str | None = None) -> list[GoldenImport]:
+    """导入仓库内的四个质控演示批次（正常/缺测/负值/乱序）。
+
+    它们与黄金 event1 同属一个场次，但使用独立 source_name 和批次，绝不
+    覆盖原始黄金批次；它们只用于质控告警演示，不作为模型输入。
+    """
+
+    sample_dir = ROOT / "tests" / "data" / "qc"
+    results: list[GoldenImport] = []
+    if not sample_dir.is_dir():
+        return results
+    for path in sorted(sample_dir.glob("event*_*.csv")):
+        event_id = path.stem.split("_", 1)[0]
+        results.append(import_golden_event(event_id, db_path=db_path, imported_by="qc-sample", csv_path=path, source_name=f"qc-sample/{path.name}"))
+    return results

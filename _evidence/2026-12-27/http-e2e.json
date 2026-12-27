@@ -1,0 +1,414 @@
+{
+  "date": "2026-12-27",
+  "kind": "real-http-e2e",
+  "started_at": "2026-12-26T11:04:45.295181+00:00",
+  "pass": true,
+  "health": {
+    "status": "ok",
+    "service": "qinghe-forecast-api",
+    "contract_version": "0.1.0",
+    "checked_at": "2026-12-26T11:04:48.555Z",
+    "checks": {
+      "database": {
+        "status": "ok",
+        "latency_ms": 4.585
+      },
+      "param_registry": {
+        "status": "ok",
+        "latency_ms": 14.121
+      },
+      "model_service": {
+        "status": "ok",
+        "latency_ms": 23.784
+      }
+    }
+  },
+  "model_health_requires_internal_token": {
+    "with_token": 200,
+    "without_token": 401
+  },
+  "model_service": {
+    "status": "ok",
+    "service": "qinghe-model-service",
+    "engine_version": "1.0.0"
+  },
+  "rbac_forecaster_create_scheme": {
+    "status": 403,
+    "code": "ROLE_NOT_ALLOWED"
+  },
+  "schemes": {
+    "created_a": {
+      "scheme_id": "sch_4c4572e052c2",
+      "basin_id": "qinghe",
+      "name": "青河一期率定方案",
+      "model_name": "xaj",
+      "model_version": "1.0.0",
+      "param_set_name": "calib-2023A",
+      "param_set_version": "1.0.0",
+      "schedule_mode": "manual",
+      "status": "draft",
+      "revision": 1,
+      "created_by": "usr_admin_01",
+      "created_at": "2026-12-26T11:04:48.648Z",
+      "first_activated_at": null,
+      "deactivated_at": null
+    },
+    "activated_a": {
+      "action": "SCHEME_ACTIVATED",
+      "scheme": {
+        "scheme_id": "sch_4c4572e052c2",
+        "basin_id": "qinghe",
+        "name": "青河一期率定方案",
+        "model_name": "xaj",
+        "model_version": "1.0.0",
+        "param_set_name": "calib-2023A",
+        "param_set_version": "1.0.0",
+        "schedule_mode": "manual",
+        "status": "active",
+        "revision": 2,
+        "created_by": "usr_admin_01",
+        "created_at": "2026-12-26T11:04:48.648Z",
+        "first_activated_at": "2026-12-26T11:04:48.709Z",
+        "deactivated_at": null
+      },
+      "previous_active_scheme_id": null,
+      "audit_id": "aud_a8f36ed014cf4793",
+      "request_id": "req_1420351b1e4e0d7ef44309a2"
+    },
+    "created_b": {
+      "scheme_id": "sch_9b54eab4ebf3",
+      "basin_id": "qinghe",
+      "name": "青河应急对比方案",
+      "model_name": "xaj",
+      "model_version": "1.0.0",
+      "param_set_name": "calib-2023A",
+      "param_set_version": "1.0.0",
+      "schedule_mode": "manual",
+      "status": "draft",
+      "revision": 1,
+      "created_by": "usr_admin_01",
+      "created_at": "2026-12-26T11:04:48.748Z",
+      "first_activated_at": null,
+      "deactivated_at": null
+    },
+    "activated_b": {
+      "action": "SCHEME_ACTIVATED",
+      "previous_active_scheme_id": "sch_4c4572e052c2",
+      "audit_id": "aud_ac79866379db4c83",
+      "request_id": "req_99b69aa0319b07d1f87f494a"
+    },
+    "a_after_displacement": {
+      "scheme_id": "sch_4c4572e052c2",
+      "basin_id": "qinghe",
+      "name": "青河一期率定方案",
+      "model_name": "xaj",
+      "model_version": "1.0.0",
+      "param_set_name": "calib-2023A",
+      "param_set_version": "1.0.0",
+      "schedule_mode": "manual",
+      "status": "inactive",
+      "revision": 3,
+      "created_by": "usr_admin_01",
+      "created_at": "2026-12-26T11:04:48.648Z",
+      "first_activated_at": "2026-12-26T11:04:48.709Z",
+      "deactivated_at": "2026-12-26T11:04:48.771Z"
+    },
+    "rollback_a": {
+      "action": "SCHEME_ROLLED_BACK",
+      "scheme": {
+        "scheme_id": "sch_4c4572e052c2",
+        "basin_id": "qinghe",
+        "name": "青河一期率定方案",
+        "model_name": "xaj",
+        "model_version": "1.0.0",
+        "param_set_name": "calib-2023A",
+        "param_set_version": "1.0.0",
+        "schedule_mode": "manual",
+        "status": "active",
+        "revision": 4,
+        "created_by": "usr_admin_01",
+        "created_at": "2026-12-26T11:04:48.648Z",
+        "first_activated_at": "2026-12-26T11:04:48.709Z",
+        "deactivated_at": null
+      },
+      "previous_active_scheme_id": "sch_9b54eab4ebf3",
+      "audit_id": "aud_3c4c1219f9f54228",
+      "request_id": "req_4fd8f2a6d50f6e70b6a44c7a"
+    },
+    "active_after_rollback": [
+      {
+        "scheme_id": "sch_4c4572e052c2",
+        "basin_id": "qinghe",
+        "name": "青河一期率定方案",
+        "model_name": "xaj",
+        "model_version": "1.0.0",
+        "param_set_name": "calib-2023A",
+        "param_set_version": "1.0.0",
+        "schedule_mode": "manual",
+        "status": "active",
+        "revision": 4,
+        "created_by": "usr_admin_01",
+        "created_at": "2026-12-26T11:04:48.648Z",
+        "first_activated_at": "2026-12-26T11:04:48.709Z",
+        "deactivated_at": null
+      }
+    ],
+    "total": 2
+  },
+  "forecast": {
+    "submitted": {
+      "forecast_id": "fc_c16bdc5de3954774",
+      "scheme_id": "sch_4c4572e052c2",
+      "scheme_revision": 4,
+      "forecast_kind": "historical_replay",
+      "priority": "normal",
+      "task_status": "queued",
+      "publish_status": "draft",
+      "replay_of_forecast_id": null,
+      "requested_by": "usr_forecaster_01",
+      "created_at": "2026-12-26T11:04:48.856Z",
+      "started_at": null,
+      "finished_at": null,
+      "attempt_count": 1,
+      "duration_ms": null,
+      "error": null,
+      "audit_id": "aud_79e6bacbf6974bd4",
+      "request_id": "req_a5da23fa49abb279cb63f121"
+    },
+    "forecast_id": "fc_c16bdc5de3954774",
+    "task_status": "succeeded",
+    "started_at": "2026-12-26T11:04:48.879Z",
+    "finished_at": "2026-12-26T11:04:49.031Z",
+    "duration_ms": 147.576,
+    "points": 40,
+    "points_sha256_prefix": "9518e5ada31514c409258ac5e8254659feecb24fe6e7b22455a589e334e2e3b1",
+    "first_point": {
+      "period_index": 0,
+      "timestamp": "2023-06-22T00:00:00+08:00",
+      "rain_mm": 0.0,
+      "evap_mm": 0.797,
+      "observed_q_m3s": 8.6,
+      "sim_q_m3s": 7.697508,
+      "q_in_m3s": 7.697508,
+      "qs_m3s": 0.313212,
+      "qi_m3s": 1.6707359999999998,
+      "qg_m3s": 5.71356,
+      "r_mm": 0.0,
+      "e_mm": 0.6009411880000001,
+      "w_mm": 21.199058812,
+      "s_mm": 18.240064
+    },
+    "peak": {
+      "period_index": 13,
+      "sim_q_m3s": 270.24890907456756,
+      "observed_q_m3s": 274.1
+    },
+    "last_point": {
+      "period_index": 39,
+      "timestamp": "2023-07-01T18:00:00+08:00",
+      "rain_mm": 0.0,
+      "evap_mm": 0.814,
+      "observed_q_m3s": 4.6,
+      "sim_q_m3s": 3.868187994159671,
+      "q_in_m3s": 3.446490448040771,
+      "qs_m3s": 0.0008796834801285811,
+      "qi_m3s": 8.81669644234442e-06,
+      "qg_m3s": 3.4456019478642,
+      "r_mm": 0.0,
+      "e_mm": 0.6137592559999999,
+      "w_mm": 65.75528768834158,
+      "s_mm": 18.240064
+    },
+    "metrics": {
+      "dc": 0.999738048391094,
+      "rmse": 1.2152964480140294,
+      "kge": 0.99575897496906,
+      "peak_obs_m3s": 274.1,
+      "peak_sim_m3s": 270.24890907456756,
+      "peak_err_pct": -1.404994865170543,
+      "peak_time_err_h": 0.0,
+      "runoff_depth_obs_mm": 20.44008,
+      "runoff_depth_sim_mm": 20.35363749104017,
+      "runoff_depth_err_pct": -0.422906901342006,
+      "na_reason": null
+    },
+    "state_end": {
+      "QG": 3.4456019478642,
+      "QI": 8.81669644234442e-06,
+      "QS": 0.0008796834801285811,
+      "S": 18.240064,
+      "WD": 0.0,
+      "WL": 45.70734868834158,
+      "WU": 20.047939
+    },
+    "versions": {
+      "model_name": "xaj",
+      "model_version": "1.0.0",
+      "param_set_name": "calib-2023A",
+      "param_set_version": "1.0.0",
+      "yaml_sha256": "73688095ba69c1bd918cc40f38bb701013c0971941c63c3cbe18440530ea3a37"
+    },
+    "snapshot": {
+      "snapshot_id": "snap_68688b38f8d7455d",
+      "event_id": "event1",
+      "payload_sha256": "9518e5ada31514c409258ac5e8254659feecb24fe6e7b22455a589e334e2e3b1",
+      "created_at": "2026-12-26T11:04:48.856Z"
+    },
+    "publish_status": "draft"
+  },
+  "forecast_record": {
+    "total": 1,
+    "listed": {
+      "forecast_id": "fc_c16bdc5de3954774",
+      "scheme_id": "sch_4c4572e052c2",
+      "scheme_revision": 4,
+      "forecast_kind": "historical_replay",
+      "priority": "normal",
+      "task_status": "succeeded",
+      "publish_status": "draft",
+      "replay_of_forecast_id": null,
+      "requested_by": "usr_forecaster_01",
+      "created_at": "2026-12-26T11:04:48.856Z",
+      "started_at": "2026-12-26T11:04:48.879Z",
+      "finished_at": "2026-12-26T11:04:49.031Z",
+      "attempt_count": 1,
+      "duration_ms": 147.576,
+      "error": null,
+      "audit_id": "aud_79e6bacbf6974bd4",
+      "request_id": "req_a5da23fa49abb279cb63f121"
+    }
+  },
+  "export": {
+    "status": 200,
+    "content_type": "text/csv; charset=utf-8",
+    "rows": 40,
+    "header": "﻿period_index,timestamp,rain_mm,evap_mm,observed_q_m3s,sim_q_m3s,q_in_m3s,qs_m3s,qi_m3s,qg_m3s,r_mm,e_mm,w_mm,s_mm",
+    "first_line": "0,2023-06-22T00:00:00+08:00,0.0,0.797,8.6,7.697508,7.697508,0.313212,1.6707359999999998,5.71356,0.0,0.6009411880000001,21.199058812,18.240064"
+  },
+  "replay": {
+    "forecast_id": "fc_210380a9ebc54d87",
+    "replay_of_forecast_id": "fc_c16bdc5de3954774",
+    "task_status": "succeeded",
+    "same_points_metrics_state_versions": true,
+    "snapshot_id": "snap_68688b38f8d7455d",
+    "payload_sha256": "9518e5ada31514c409258ac5e8254659feecb24fe6e7b22455a589e334e2e3b1"
+  },
+  "audit": {
+    "total": 9,
+    "actions_desc": [
+      "FORECAST_SUCCEEDED",
+      "FORECAST_REPLAYED",
+      "FORECAST_SUCCEEDED",
+      "FORECAST_REQUESTED",
+      "SCHEME_ROLLED_BACK",
+      "SCHEME_ACTIVATED",
+      "SCHEME_CREATED",
+      "SCHEME_ACTIVATED",
+      "SCHEME_CREATED"
+    ],
+    "chain": {
+      "ok": true,
+      "entries": 9,
+      "head_hash": "c625593acd5c81f697e1330ed42f38b894f28fa1a82cb36b9ffcc0e31bb84f36"
+    },
+    "forecast_actions": [
+      {
+        "audit_id": "aud_3afd10ff14a44877",
+        "occurred_at": "2026-12-26T11:04:49.280Z",
+        "actor_user_id": null,
+        "actor_label": "系统执行器",
+        "actor_role": "system",
+        "action": "FORECAST_SUCCEEDED",
+        "entity_type": "forecast",
+        "entity_id": "fc_210380a9ebc54d87",
+        "from_state": "running",
+        "to_state": "succeeded",
+        "reason": null,
+        "details": {
+          "dc": 0.999738048391094,
+          "duration_ms": 145.721,
+          "n_points": 40,
+          "na_reason": null,
+          "rmse": 1.2152964480140294
+        },
+        "request_id": "req_940dfdd73ca4e807928936da",
+        "prev_hash": "76ad2ef03fc93534601215a05148248b44a6ce7b60d97a356f87bdb892e22fac",
+        "entry_hash": "c625593acd5c81f697e1330ed42f38b894f28fa1a82cb36b9ffcc0e31bb84f36"
+      },
+      {
+        "audit_id": "aud_aeca6e018f9d44ac",
+        "occurred_at": "2026-12-26T11:04:49.109Z",
+        "actor_user_id": "usr_forecaster_01",
+        "actor_label": "forecaster",
+        "actor_role": "forecaster",
+        "action": "FORECAST_REPLAYED",
+        "entity_type": "forecast",
+        "entity_id": "fc_210380a9ebc54d87",
+        "from_state": null,
+        "to_state": "queued",
+        "reason": null,
+        "details": {
+          "replay_of_forecast_id": "fc_c16bdc5de3954774",
+          "scheme_id": "sch_4c4572e052c2",
+          "scheme_revision": 4,
+          "snapshot_id": "snap_68688b38f8d7455d",
+          "source_forecast_kind": "historical_replay",
+          "source_task_status": "succeeded"
+        },
+        "request_id": "req_940dfdd73ca4e807928936da",
+        "prev_hash": "e5e1f5f8aabe1ffb2e03d49089ca1950698fde8b7cb571dcca5790b7b050a192",
+        "entry_hash": "76ad2ef03fc93534601215a05148248b44a6ce7b60d97a356f87bdb892e22fac"
+      },
+      {
+        "audit_id": "aud_2eca771c88994348",
+        "occurred_at": "2026-12-26T11:04:49.031Z",
+        "actor_user_id": null,
+        "actor_label": "系统执行器",
+        "actor_role": "system",
+        "action": "FORECAST_SUCCEEDED",
+        "entity_type": "forecast",
+        "entity_id": "fc_c16bdc5de3954774",
+        "from_state": "running",
+        "to_state": "succeeded",
+        "reason": null,
+        "details": {
+          "dc": 0.999738048391094,
+          "duration_ms": 147.576,
+          "n_points": 40,
+          "na_reason": null,
+          "rmse": 1.2152964480140294
+        },
+        "request_id": "req_a5da23fa49abb279cb63f121",
+        "prev_hash": "2df6515871d5545107d81821aeda33f13641fbd44e84bc768c8d35a225527f1d",
+        "entry_hash": "e5e1f5f8aabe1ffb2e03d49089ca1950698fde8b7cb571dcca5790b7b050a192"
+      },
+      {
+        "audit_id": "aud_79e6bacbf6974bd4",
+        "occurred_at": "2026-12-26T11:04:48.856Z",
+        "actor_user_id": "usr_forecaster_01",
+        "actor_label": "forecaster",
+        "actor_role": "forecaster",
+        "action": "FORECAST_REQUESTED",
+        "entity_type": "forecast",
+        "entity_id": "fc_c16bdc5de3954774",
+        "from_state": null,
+        "to_state": "queued",
+        "reason": null,
+        "details": {
+          "forecast_kind": "historical_replay",
+          "priority": "normal",
+          "scheme_id": "sch_4c4572e052c2",
+          "scheme_revision": 4,
+          "snapshot_id": "snap_68688b38f8d7455d"
+        },
+        "request_id": "req_a5da23fa49abb279cb63f121",
+        "prev_hash": "00d86fa3b81ee8221eb827a4389cf8a2a124b5e7f95bbb48d58cb800bd51d8df",
+        "entry_hash": "2df6515871d5545107d81821aeda33f13641fbd44e84bc768c8d35a225527f1d"
+      }
+    ]
+  },
+  "app_db": "D:\\新安江模型\\qinghe-forecast\\_probe\\day27_http\\app.sqlite3",
+  "model_db": "D:\\新安江模型\\qinghe-forecast\\_probe\\day27_http\\model.sqlite3",
+  "finished_at": "2026-12-26T11:04:49.337927+00:00",
+  "elapsed_seconds": 4.079
+}

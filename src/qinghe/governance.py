@@ -1,0 +1,465 @@
+"""方案治理、幂等与只追加审计（12/27，C1/C6）。
+
+设计约束：
+- 所有写路径在单个 SQLite ``BEGIN IMMEDIATE`` 事务中完成业务变更、审计和幂等记录；
+  任一步失败整体回滚，不会留下“状态已变但无审计”的路径。
+- ``audit_logs`` 只追加，并以 canonical JSON 的 SHA-256 串成哈希链；
+  ``prev_hash`` 指向上一条（按 seq）的 ``entry_hash``，首条为 null。
+- 幂等键按 (操作者, 操作范围, 键) 唯一；同键同载荷返回首次已提交响应，
+  同键不同载荷返回 409 IDEMPOTENCY_KEY_REUSED。授权检查在进入本模块前完成。
+"""
+from __future__ import annotations
+
+import hashlib
+import re
+from contextlib import closing
+from dataclasses import dataclass
+from typing import Any, Literal
+from uuid import uuid4
+
+from .config import ConfigError, load_named_param_set
+from .errors import ApiError
+from .storage import connect
+from .timeutil import canonical_json, now_utc, parse_json
+
+ROLES = ("forecaster", "chief", "admin", "inspector")
+SCHEDULE_MODES = ("manual", "daily", "flood_season", "custom")
+AUDIT_ACTIONS = (
+    "SCHEME_CREATED", "SCHEME_ACTIVATED", "SCHEME_DEACTIVATED", "SCHEME_ROLLED_BACK",
+    "FORECAST_REQUESTED", "FORECAST_SUCCEEDED", "FORECAST_FAILED", "FORECAST_REPLAYED",
+    "FORECAST_RETURNED", "PRODUCT_ISSUED", "PRODUCT_CORRECTION_ISSUED", "QC_ALERT_ACKNOWLEDGED",
+)
+IDEMPOTENCY_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{8,128}$")
+
+
+@dataclass(frozen=True)
+class Actor:
+    """审计主体。系统执行器的 user_id/role 为空或 system。"""
+
+    user_id: str | None
+    label: str
+    role: str | None
+
+    @classmethod
+    def from_user(cls, user: Any) -> "Actor":
+        return cls(user.user_id, str(user.user["username"]), str(user.role))
+
+
+SYSTEM_ACTOR = Actor(None, "系统执行器", "system")
+
+
+def new_id(prefix: str, length: int = 16) -> str:
+    return prefix + uuid4().hex[:length]
+
+
+def sha256_hex(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def payload_hash(payload: Any) -> str:
+    return sha256_hex(canonical_json(payload))
+
+
+def validation_error(field: str, reason: str, message: str = "请求字段校验失败") -> ApiError:
+    return ApiError(422, "VALIDATION_ERROR", message, {"issues": [{"field": field, "reason": reason}]})
+
+
+def validate_idempotency_key(value: str | None) -> str:
+    if value is None:
+        raise validation_error("Idempotency-Key", "missing")
+    if not IDEMPOTENCY_PATTERN.fullmatch(value):
+        raise validation_error("Idempotency-Key", "invalid_format")
+    return value
+
+
+# ---------------------------------------------------------------------------
+# 审计
+# ---------------------------------------------------------------------------
+
+def append_audit(
+    conn: Any,
+    *,
+    actor: Actor,
+    action: str,
+    entity_type: str,
+    entity_id: str,
+    from_state: str | None,
+    to_state: str | None,
+    reason: str | None,
+    details: dict[str, Any] | None,
+    request_id: str,
+    occurred_at: str | None = None,
+) -> str:
+    """在调用方事务内追加一条审计并返回 audit_id（不自行 commit）。"""
+    if action not in AUDIT_ACTIONS:
+        raise ValueError(f"unknown audit action: {action}")
+    last = conn.execute("SELECT entry_hash FROM audit_logs ORDER BY seq DESC LIMIT 1").fetchone()
+    prev_hash = last["entry_hash"] if last is not None else None
+    audit_id = new_id("aud_", 16)
+    occurred = occurred_at or now_utc()
+    record = {
+        "audit_id": audit_id,
+        "occurred_at": occurred,
+        "actor_user_id": actor.user_id,
+        "actor_label": actor.label,
+        "actor_role": actor.role,
+        "action": action,
+        "entity_type": entity_type,
+        "entity_id": entity_id,
+        "from_state": from_state,
+        "to_state": to_state,
+        "reason": reason,
+        "details": details,
+        "request_id": request_id,
+        "prev_hash": prev_hash,
+    }
+    entry_hash = payload_hash(record)
+    conn.execute(
+        """INSERT INTO audit_logs(audit_id,occurred_at,actor_user_id,actor_label,actor_role,action,
+                entity_type,entity_id,from_state,to_state,reason,details_json,request_id,prev_hash,entry_hash)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (
+            audit_id, occurred, actor.user_id, actor.label, actor.role, action, entity_type, entity_id,
+            from_state, to_state, reason, None if details is None else canonical_json(details), request_id,
+            prev_hash, entry_hash,
+        ),
+    )
+    return audit_id
+
+
+def audit_view(row: Any) -> dict[str, Any]:
+    return {
+        "audit_id": row["audit_id"],
+        "occurred_at": row["occurred_at"],
+        "actor_user_id": row["actor_user_id"],
+        "actor_label": row["actor_label"],
+        "actor_role": row["actor_role"],
+        "action": row["action"],
+        "entity_type": row["entity_type"],
+        "entity_id": row["entity_id"],
+        "from_state": row["from_state"],
+        "to_state": row["to_state"],
+        "reason": row["reason"],
+        "details": parse_json(row["details_json"]),
+        "request_id": row["request_id"],
+        "prev_hash": row["prev_hash"],
+        "entry_hash": row["entry_hash"],
+    }
+
+
+def verify_audit_chain(conn: Any) -> dict[str, Any]:
+    """重算整条哈希链，返回校验结果（用于测试、启动自检和证据脚本）。"""
+    rows = conn.execute("SELECT * FROM audit_logs ORDER BY seq").fetchall()
+    previous: str | None = None
+    for index, row in enumerate(rows):
+        record = {
+            "audit_id": row["audit_id"],
+            "occurred_at": row["occurred_at"],
+            "actor_user_id": row["actor_user_id"],
+            "actor_label": row["actor_label"],
+            "actor_role": row["actor_role"],
+            "action": row["action"],
+            "entity_type": row["entity_type"],
+            "entity_id": row["entity_id"],
+            "from_state": row["from_state"],
+            "to_state": row["to_state"],
+            "reason": row["reason"],
+            "details": parse_json(row["details_json"]),
+            "request_id": row["request_id"],
+            "prev_hash": previous,
+        }
+        expected = payload_hash(record)
+        if row["prev_hash"] != previous or row["entry_hash"] != expected:
+            return {"ok": False, "entries": len(rows), "broken_at": row["audit_id"], "broken_seq": row["seq"]}
+        previous = expected
+    return {"ok": True, "entries": len(rows), "head_hash": previous}
+
+
+# ---------------------------------------------------------------------------
+# 幂等
+# ---------------------------------------------------------------------------
+
+def read_idempotent(
+    conn: Any, actor_user_id: str, scope: str, key: str, request_sha256: str
+) -> tuple[int, dict[str, Any], dict[str, str]] | None:
+    row = conn.execute(
+        "SELECT * FROM idempotency_keys WHERE actor_user_id=? AND scope=? AND idem_key=?",
+        (actor_user_id, scope, key),
+    ).fetchone()
+    if row is None:
+        return None
+    if row["request_sha256"] != request_sha256:
+        raise ApiError(409, "IDEMPOTENCY_KEY_REUSED", "相同幂等键对应的请求载荷不同")
+    return int(row["status_code"]), parse_json(row["response_json"]), parse_json(row["headers_json"]) or {}
+
+
+def save_idempotent(
+    conn: Any,
+    actor_user_id: str,
+    scope: str,
+    key: str,
+    request_sha256: str,
+    status_code: int,
+    response: dict[str, Any],
+    headers: dict[str, str],
+    created_at: str,
+) -> None:
+    conn.execute(
+        """INSERT INTO idempotency_keys(actor_user_id,scope,idem_key,request_sha256,status_code,
+                response_json,headers_json,created_at) VALUES(?,?,?,?,?,?,?,?)""",
+        (
+            actor_user_id, scope, key, request_sha256, status_code, canonical_json(response),
+            canonical_json(headers), created_at,
+        ),
+    )
+
+
+# ---------------------------------------------------------------------------
+# 方案
+# ---------------------------------------------------------------------------
+
+def scheme_view(row: Any) -> dict[str, Any]:
+    """Scheme 公开字段；严格不含参数数值和内部冻结列。"""
+    return {
+        "scheme_id": row["scheme_id"],
+        "basin_id": row["basin_id"],
+        "name": row["name"],
+        "model_name": row["model_name"],
+        "model_version": row["model_version"],
+        "param_set_name": row["param_set_name"],
+        "param_set_version": row["param_set_version"],
+        "schedule_mode": row["schedule_mode"],
+        "status": row["status"],
+        "revision": int(row["revision"]),
+        "created_by": row["created_by"],
+        "created_at": row["created_at"],
+        "first_activated_at": row["first_activated_at"],
+        "deactivated_at": row["deactivated_at"],
+    }
+
+
+def _record_scheme_revision(conn: Any, scheme_id: str, source_action: str, recorded_at: str) -> None:
+    row = conn.execute("SELECT * FROM schemes WHERE scheme_id=?", (scheme_id,)).fetchone()
+    if row is None:
+        raise RuntimeError("scheme disappeared while recording revision")
+    conn.execute(
+        "INSERT INTO scheme_revisions(scheme_id,revision,status,snapshot_json,recorded_at,source_action) VALUES(?,?,?,?,?,?)",
+        (scheme_id, int(row["revision"]), row["status"], canonical_json(scheme_view(row)), recorded_at, source_action),
+    )
+
+
+def list_schemes(db_path: str, *, scheme_id: str | None = None) -> list[dict[str, Any]]:
+    with closing(connect(db_path)) as conn:
+        if scheme_id is not None:
+            rows = conn.execute("SELECT * FROM schemes WHERE scheme_id=?", (scheme_id,)).fetchall()
+        else:
+            rows = conn.execute("SELECT * FROM schemes ORDER BY created_at DESC, rowid DESC").fetchall()
+    return [scheme_view(row) for row in rows]
+
+
+def create_scheme(
+    db_path: str, actor: Actor, payload: dict[str, Any], key: str | None, request_id: str
+) -> tuple[int, dict[str, Any], dict[str, str]]:
+    """登记草稿方案：仅引用已登记且校验一致的模型/参数版本；无生效副作用。"""
+    idem_key = validate_idempotency_key(key)
+    request_sha = payload_hash(payload)
+    scope = "scheme.create"
+    with closing(connect(db_path)) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            if actor.user_id is not None:
+                cached = read_idempotent(conn, actor.user_id, scope, idem_key, request_sha)
+                if cached is not None:
+                    conn.rollback()
+                    return cached
+            # 业务校验（契约允许字段之外的语义约束）。
+            if payload["schedule_mode"] != "manual":
+                raise validation_error("schedule_mode", "only_manual_supported", "本期仅支持 manual 调度模式")
+            if payload["basin_id"] != "qinghe":
+                raise validation_error("basin_id", "unsupported_basin", "本期仅登记青河流域（qinghe）方案")
+            if not str(payload["name"]).strip():
+                raise validation_error("name", "blank")
+            model_row = conn.execute(
+                "SELECT name,version FROM model_versions WHERE name=? AND version=?",
+                (payload["model_name"], payload["model_version"]),
+            ).fetchone()
+            if model_row is None:
+                raise validation_error("model_version", "unknown_model_version", "引用的模型版本未登记")
+            param_row = conn.execute(
+                "SELECT * FROM param_sets WHERE name=? AND version=?",
+                (payload["param_set_name"], payload["param_set_version"]),
+            ).fetchone()
+            if param_row is None:
+                raise validation_error("param_set_version", "unknown_param_set_version", "引用的参数集版本未登记")
+            try:
+                disk = load_named_param_set(payload["param_set_name"])
+                if disk.version != payload["param_set_version"] or disk.sha256 != param_row["yaml_sha256"]:
+                    raise ValueError("parameter registry checksum/version mismatch")
+            except (ConfigError, OSError, ValueError):
+                raise validation_error("param_set_name", "parameter_registry_unverified", "参数登记与冻结文件校验不一致") from None
+
+            now = now_utc()
+            scheme_id = new_id("sch_", 12)
+            conn.execute(
+                """INSERT INTO schemes(scheme_id,basin_id,name,model_name,model_version,param_set_name,
+                        param_set_version,schedule_mode,status,revision,created_by,created_at,
+                        first_activated_at,deactivated_at) VALUES(?,?,?,?,?,?,?,?, 'draft',1,?,?,NULL,NULL)""",
+                (
+                    scheme_id, payload["basin_id"], payload["name"], payload["model_name"], payload["model_version"],
+                    payload["param_set_name"], payload["param_set_version"], payload["schedule_mode"], actor.user_id, now,
+                ),
+            )
+            append_audit(
+                conn, actor=actor, action="SCHEME_CREATED", entity_type="scheme", entity_id=scheme_id,
+                from_state=None, to_state="draft", reason=None,
+                details={
+                    "basin_id": payload["basin_id"], "name": payload["name"], "model_name": payload["model_name"],
+                    "model_version": payload["model_version"], "param_set_name": payload["param_set_name"],
+                    "param_set_version": payload["param_set_version"], "schedule_mode": payload["schedule_mode"],
+                },
+                request_id=request_id, occurred_at=now,
+            )
+            _record_scheme_revision(conn, scheme_id, "SCHEME_CREATED", now)
+            row = conn.execute("SELECT * FROM schemes WHERE scheme_id=?", (scheme_id,)).fetchone()
+            body = scheme_view(row)
+            headers = {"Location": f"/api/v1/schemes/{scheme_id}"}
+            save_idempotent(conn, actor.user_id, scope, idem_key, request_sha, 201, body, headers, now)
+            conn.commit()
+            return 201, body, headers
+        except BaseException:
+            conn.rollback()
+            raise
+
+
+def transition_scheme(
+    db_path: str, actor: Actor, scheme_id: str, action: Literal["activate", "deactivate", "rollback"],
+    reason: str, key: str | None, request_id: str,
+) -> tuple[int, dict[str, Any], dict[str, str]]:
+    """原子执行 activate/deactivate/rollback，并写幂等结果与审计。"""
+    idem_key = validate_idempotency_key(key)
+    cleaned_reason = reason.strip()
+    if len(cleaned_reason) < 2:
+        raise validation_error("reason", "too_short", "原因去除空白后至少 2 个字符")
+    if len(cleaned_reason) > 500:
+        raise validation_error("reason", "too_long")
+    request_sha = payload_hash({"action": action, "scheme_id": scheme_id, "reason": reason})
+    scope = f"scheme.{action}:{scheme_id}"
+    audit_action = {"activate": "SCHEME_ACTIVATED", "deactivate": "SCHEME_DEACTIVATED", "rollback": "SCHEME_ROLLED_BACK"}[action]
+    with closing(connect(db_path)) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            if actor.user_id is not None:
+                cached = read_idempotent(conn, actor.user_id, scope, idem_key, request_sha)
+                if cached is not None:
+                    conn.rollback()
+                    return cached
+            target = conn.execute("SELECT * FROM schemes WHERE scheme_id=?", (scheme_id,)).fetchone()
+            if target is None:
+                raise ApiError(404, "RESOURCE_NOT_FOUND", "请求的方案不存在")
+            status_before = target["status"]
+            if action == "activate" and status_before != "draft":
+                raise ApiError(409, "STATE_CONFLICT", "仅草稿方案可激活", {"current_status": status_before})
+            if action == "deactivate" and status_before != "active":
+                raise ApiError(409, "STATE_CONFLICT", "仅当前生效方案可停用", {"current_status": status_before})
+            if action == "rollback" and (status_before != "inactive" or target["first_activated_at"] is None):
+                raise ApiError(409, "STATE_CONFLICT", "仅曾生效且当前未生效的历史方案可回滚", {"current_status": status_before})
+
+            now = now_utc()
+            current_active = conn.execute(
+                "SELECT * FROM schemes WHERE basin_id=? AND status='active'", (target["basin_id"],)
+            ).fetchone()
+            previous_active_id = current_active["scheme_id"] if current_active is not None else None
+            displaced: dict[str, Any] | None = None
+            if action == "activate" and current_active is not None:
+                conn.execute(
+                    "UPDATE schemes SET status='inactive', revision=revision+1, deactivated_at=? WHERE scheme_id=?",
+                    (now, current_active["scheme_id"]),
+                )
+                _record_scheme_revision(conn, current_active["scheme_id"], "SCHEME_DISPLACED_BY_ACTIVATION", now)
+                displaced = {"scheme_id": current_active["scheme_id"], "revision_before": int(current_active["revision"])}
+            elif action == "rollback" and current_active is not None:
+                conn.execute(
+                    "UPDATE schemes SET status='inactive', revision=revision+1, deactivated_at=? WHERE scheme_id=?",
+                    (now, current_active["scheme_id"]),
+                )
+                _record_scheme_revision(conn, current_active["scheme_id"], "SCHEME_DISPLACED_BY_ROLLBACK", now)
+                displaced = {"scheme_id": current_active["scheme_id"], "revision_before": int(current_active["revision"])}
+
+            if action == "deactivate":
+                conn.execute(
+                    "UPDATE schemes SET status='inactive', revision=revision+1, deactivated_at=? WHERE scheme_id=?",
+                    (now, scheme_id),
+                )
+                previous_active_id = scheme_id
+            elif action == "activate":
+                conn.execute(
+                    """UPDATE schemes SET status='active', revision=revision+1,
+                              first_activated_at=COALESCE(first_activated_at, ?), deactivated_at=NULL
+                       WHERE scheme_id=?""",
+                    (now, scheme_id),
+                )
+            else:  # rollback：first_activated_at 保留首次生效时间，不覆盖历史。
+                conn.execute(
+                    "UPDATE schemes SET status='active', revision=revision+1, deactivated_at=NULL WHERE scheme_id=?",
+                    (scheme_id,),
+                )
+            target_after = conn.execute("SELECT * FROM schemes WHERE scheme_id=?", (scheme_id,)).fetchone()
+            _record_scheme_revision(conn, scheme_id, audit_action, now)
+            details: dict[str, Any] = {
+                "previous_active_scheme_id": previous_active_id,
+                "revision_before": int(target["revision"]),
+                "revision_after": int(target_after["revision"]),
+            }
+            if displaced is not None:
+                details["displaced_scheme_id"] = displaced["scheme_id"]
+                details["displaced_revision_before"] = displaced["revision_before"]
+                details["displaced_revision_after"] = displaced["revision_before"] + 1
+            audit_id = append_audit(
+                conn, actor=actor, action=audit_action, entity_type="scheme", entity_id=scheme_id,
+                from_state=status_before, to_state="active" if action in ("activate", "rollback") else "inactive",
+                reason=cleaned_reason, details=details, request_id=request_id, occurred_at=now,
+            )
+            body = {
+                "action": audit_action,
+                "scheme": scheme_view(target_after),
+                "previous_active_scheme_id": previous_active_id,
+                "audit_id": audit_id,
+                "request_id": request_id,
+            }
+            headers = {"Location": f"/api/v1/schemes/{scheme_id}"}
+            save_idempotent(conn, actor.user_id, scope, idem_key, request_sha, 200, body, headers, now)
+            conn.commit()
+            return 200, body, headers
+        except BaseException:
+            conn.rollback()
+            raise
+
+
+def list_audit_logs(
+    db_path: str, *, entity_type: str | None = None, entity_id: str | None = None, action: str | None = None,
+    actor_user_id: str | None = None, occurred_from: str | None = None, occurred_to: str | None = None,
+    limit: int = 20, offset: int = 0,
+) -> dict[str, Any]:
+    clauses: list[str] = []
+    params: list[Any] = []
+    for column, value in (
+        ("entity_type", entity_type), ("entity_id", entity_id), ("action", action),
+        ("actor_user_id", actor_user_id),
+    ):
+        if value is not None:
+            clauses.append(f"{column}=?")
+            params.append(value)
+    if occurred_from is not None:
+        clauses.append("occurred_at>=?")
+        params.append(occurred_from)
+    if occurred_to is not None:
+        clauses.append("occurred_at<=?")
+        params.append(occurred_to)
+    where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+    with closing(connect(db_path)) as conn:
+        total = conn.execute(f"SELECT COUNT(*) AS n FROM audit_logs{where}", params).fetchone()["n"]
+        rows = conn.execute(
+            f"SELECT * FROM audit_logs{where} ORDER BY occurred_at DESC, seq DESC LIMIT ? OFFSET ?",
+            [*params, limit, offset],
+        ).fetchall()
+    return {"items": [audit_view(row) for row in rows], "total": int(total), "limit": limit, "offset": offset}

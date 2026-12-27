@@ -38,7 +38,7 @@ flowchart LR
 - **两个进程，两个数据库卷。** 应用服务掌握用户、方案、预报、产品与审计事实；模型服务独立部署 8001，其 `ModelRunRequest` 顶层仅 `request_id`（服务间请求号，同时作为模型侧幂等键，8–128 字符）、`basin`（当前常量 `qinghe`）、`params{model, model_version, param_set, param_set_version}` 与 `input{rain_mm[], evap_mm[], state0}`。`rain_mm`、`evap_mm` 为等长且 1–10000 项的非负有限数列；`state0` 是 `input` 内的新安江七状态对象，必填 `WU/WL/WD/S`，`QS/QI/QG` 可省略并由引擎默认置 0，显式提供时须为非负有限数。**绝不接收原始参数数值**，而是按名称/版本从只读 Git 配置解析；输入和模型引用均有 `additionalProperties:false` 白名单。模型服务输出 job_id、状态、过程数组与错误，不直接写应用业务库，不知道用户/产品。这样可独立压测/替换模型，而签发与审计仍受应用事务保护。代价见 [ADR-0001](adr/0001-modular-monolith-and-model-service.md)。
 - **异步契约。** 应用创建 `forecasts` 草稿行后立即返回 202 任务编号；后台执行器领取任务、冻结/复用输入快照、调用模型服务 `POST /api/v1/models/xaj/run`，轮询 `GET /api/v1/models/xaj/jobs/{job_id}`（完整契约见 OpenAPI；最终可事件驱动，但同一状态机）。模型服务返回完整结果后，应用服务在同一事务校验长度/有限数、写 `forecast_points`/`forecast_metrics`、置 `task_status=succeeded`、写审计。异常/超时进入 `failed` 并可重试；部分数组不得提交为成功。轮询退避与超时可配置，模型调用不做无限自动重试。
 - **端口/适配器。** `ModelEnginePort` 在服务层定义；测试可用确定性 Fake 适配器验证业务状态机，生产用 HTTP 适配器访问独立模型服务。`xaj` 引擎包目前已完成迁移，HTTP 服务、客户端与持久排队是后续里程碑，不在 12-25 声称完成。
-- **部署边界。** 最终 Compose：`app` 暴露 8000（生产前接 TLS 反向代理），`model` 仅内部网络；卷 `app_data`、`model_jobs` 持久化；参数配置只读挂载。健康检查分别报告进程与依赖，不用模型健康充当整站健康。Docker 当前开发机未装，最终容器验收待执行。
+- **部署边界。** 已交付的 Compose 含 `backend` 与 `model-service` 两个服务：backend 仅绑定宿主回环 `127.0.0.1:8000`（对外部署前仍须接 TLS 反向代理），模型服务只在内部网络暴露 `8001`；命名卷 `app-data`、`model-data` 分别持久化两库与运行数据，容器根文件系统只读、运行用户 UID/GID 10001、丢弃全部能力。健康检查分别报告进程与依赖（数据库、参数注册表、真实模型服务、通知投递），不用模型健康充当整站健康。在 Windows 11 + Docker Desktop 4.103.0（WSL2 后端，Engine 29.10.2，Compose v5.8.1）实际构建并启动两服务 `healthy`，对 Compose 服务实跑 HTTP 黄金路径 `pass=true`；证据见 [`_evidence/2026-12-26`](../_evidence/2026-12-26/README.md)。容器路线未重新驱动无头 Edge，远端 CI/生产反向代理未验收。
 
 ## 4. 关键流程与业务一致性
 
@@ -77,7 +77,7 @@ CSV 适配器按字节校验 UTF-8/表头/行数并保存来源与 SHA-256；QC 
 | Git 管理参数集 YAML | 科学参数可评审、diff、哈希可重现；避免 UI 改参数 | 发布需显式登记版本；运行不热改 YAML；见 [ADR-0004](adr/0004-frozen-parameters-golden-data-and-replay.md) |
 | 独立模型服务 + 异步作业 | 数值与业务解耦、可单独测试/扩容 | 两进程一致性与重试复杂度；幂等、状态对账、集成测试 |
 | numpy 纯计算内核 | 一期 57 项测试/率定成果可追溯，低依赖 | 现有马斯京根分段续算限制需在滚动预报验收中处理，不假定无缝 |
-| Docker Compose、GitHub Actions | 本地一键复现与每次提交自动门禁 | 当前无 Docker/远端 CI 运行证据；只报告实际验证，不虚构流水线通过 |
+| Docker Compose、GitHub Actions | 本地一键复现与每次提交自动门禁 | Docker Compose 已在本机 Windows 11 + Docker Desktop/WSL2 实跑（两服务 healthy，真实 HTTP 黄金路径 PASS，见 `_evidence/2026-12-26`）；尚未配置/运行远端 CI，只报告实际验证，不虚构流水线通过 |
 
 **资料分层。** Git 黄金只读源（event CSV、basin、index、参数初值、一期证据）→ 导入批与原始观测（SQLite）→ 快照（规范化 JSON/数组）→ 派生过程点/指标/产品（SQLite）→ 导出文件。黄金由 manifest SHA-256 锚定；数据库缓存不是事实来源。参数集、模型版本、方案定义、快照、产品、审计为不可变事实；只有任务状态、方案状态、告警确认可经服务命令迁移。
 

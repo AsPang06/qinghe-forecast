@@ -1,0 +1,171 @@
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.03kB 0.0s done
+#1 DONE 0.0s
+
+#2 [model-service internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.33kB 0.0s done
+#2 DONE 0.0s
+
+#3 [model-service] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#3 DONE 1.3s
+
+#4 [model-service] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#4 CACHED
+
+#5 [model-service internal] load metadata for docker.io/library/python:3.14.8-slim-bookworm@sha256:44e000a07b48bef1517a2b14adc93c17af728ca98858b5e24c6e1b18de1b2ef2
+#5 DONE 0.0s
+
+#6 [backend internal] load .dockerignore
+#6 transferring context: 408B done
+#6 DONE 0.0s
+
+#7 [backend internal] load build context
+#7 DONE 0.0s
+
+#8 [backend  1/10] FROM docker.io/library/python:3.14.8-slim-bookworm@sha256:44e000a07b48bef1517a2b14adc93c17af728ca98858b5e24c6e1b18de1b2ef2
+#8 resolve docker.io/library/python:3.14.8-slim-bookworm@sha256:44e000a07b48bef1517a2b14adc93c17af728ca98858b5e24c6e1b18de1b2ef2 0.0s done
+#8 resolve docker.io/library/python:3.14.8-slim-bookworm@sha256:44e000a07b48bef1517a2b14adc93c17af728ca98858b5e24c6e1b18de1b2ef2 0.0s done
+#8 DONE 0.0s
+
+#7 [model-service internal] load build context
+#7 transferring context: 3.13kB 0.0s done
+#7 DONE 0.0s
+
+#9 [backend  2/10] WORKDIR /app
+#9 CACHED
+
+#10 [model-service  3/10] COPY requirements.lock ./
+#10 DONE 0.0s
+
+#11 [backend  4/10] RUN pip install --no-deps -r requirements.lock
+#11 3.934 Collecting annotated-doc==0.0.5 (from -r requirements.lock (line 5))
+#11 5.039   Downloading annotated_doc-0.0.5-py3-none-any.whl.metadata (6.5 kB)
+#11 5.369 Collecting annotated-types==0.8.0 (from -r requirements.lock (line 6))
+#11 5.719   Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+#11 6.834 Collecting anyio==4.16.0 (from -r requirements.lock (line 7))
+#11 7.141   Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+#11 8.199 Collecting certifi==2026.10.23 (from -r requirements.lock (line 8))
+#11 8.455   Downloading certifi-2026.10.23-py3-none-any.whl.metadata (2.5 kB)
+#11 9.136 Collecting click==8.5.0 (from -r requirements.lock (line 9))
+#11 9.298   Downloading click-8.5.0-py3-none-any.whl.metadata (2.6 kB)
+#11 11.49 Collecting fastapi==0.162.0 (from -r requirements.lock (line 10))
+#11 11.99   Downloading fastapi-0.162.0-py3-none-any.whl.metadata (26 kB)
+#11 12.22 Collecting h11==0.16.0 (from -r requirements.lock (line 11))
+#11 12.44   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+#11 13.03 Collecting httpcore==1.0.9 (from -r requirements.lock (line 12))
+#11 13.47   Downloading httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
+#11 14.39 Collecting httpx==0.28.1 (from -r requirements.lock (line 13))
+#11 14.59   Downloading httpx-0.28.1-py3-none-any.whl.metadata (7.1 kB)
+#11 15.38 Collecting idna==3.20 (from -r requirements.lock (line 14))
+#11 15.58   Downloading idna-3.20-py3-none-any.whl.metadata (7.2 kB)
+#11 20.73 Collecting numpy==2.5.4 (from -r requirements.lock (line 15))
+#11 20.93   Downloading numpy-2.5.4-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB)
+#11 21.30 Collecting opentelemetry-api==1.45.2 (from -r requirements.lock (line 16))
+#11 21.46   Downloading opentelemetry_api-1.45.2-py3-none-any.whl.metadata (1.4 kB)
+#11 23.11 Collecting pydantic==2.14.2 (from -r requirements.lock (line 17))
+#11 23.66   Downloading pydantic-2.14.2-py3-none-any.whl.metadata (137 kB)
+#11 35.70 Collecting pydantic_core==2.50.2 (from -r requirements.lock (line 18))
+#11 35.91   Downloading pydantic_core-2.50.2-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.5 kB)
+#11 37.05 Collecting PyYAML==6.0.3 (from -r requirements.lock (line 19))
+#11 37.21   Downloading pyyaml-6.0.3-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.4 kB)
+#11 37.78 Collecting sniffio==1.3.1 (from -r requirements.lock (line 20))
+#11 38.23   Downloading sniffio-1.3.1-py3-none-any.whl.metadata (3.9 kB)
+#11 38.80 Collecting starlette==1.10.0 (from -r requirements.lock (line 21))
+#11 39.07   Downloading starlette-1.10.0-py3-none-any.whl.metadata (6.6 kB)
+#11 39.67 Collecting typing-inspection==0.4.4 (from -r requirements.lock (line 22))
+#11 40.14   Downloading typing_inspection-0.4.4-py3-none-any.whl.metadata (2.6 kB)
+#11 40.87 Collecting typing_extensions==4.16.0 (from -r requirements.lock (line 23))
+#11 41.03   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+#11 41.63 Collecting uvicorn==0.54.0 (from -r requirements.lock (line 24))
+#11 42.27   Downloading uvicorn-0.54.0-py3-none-any.whl.metadata (6.6 kB)
+#11 42.44 Downloading annotated_doc-0.0.5-py3-none-any.whl (5.3 kB)
+#11 44.15 Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+#11 44.63 Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+#11 47.24 Downloading certifi-2026.10.23-py3-none-any.whl (135 kB)
+#11 51.17 Downloading click-8.5.0-py3-none-any.whl (125 kB)
+#11 53.15 Downloading fastapi-0.162.0-py3-none-any.whl (148 kB)
+#11 56.06 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+#11 57.62 Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+#11 59.60 Downloading httpx-0.28.1-py3-none-any.whl (73 kB)
+#11 62.60 Downloading idna-3.20-py3-none-any.whl (69 kB)
+#11 62.87 Downloading numpy-2.5.4-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (16.7 MB)
+#11 106.4    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.7/16.7 MB 465.6 kB/s  0:00:43
+#11 106.7 Downloading opentelemetry_api-1.45.2-py3-none-any.whl (60 kB)
+#11 107.1 Downloading pydantic-2.14.2-py3-none-any.whl (490 kB)
+#11 107.9 Downloading pydantic_core-2.50.2-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.2 MB)
+#11 111.9    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.2/2.2 MB 616.5 kB/s  0:00:03
+#11 112.3 Downloading pyyaml-6.0.3-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (794 kB)
+#11 114.1    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 794.2/794.2 kB 415.1 kB/s  0:00:01
+#11 114.5 Downloading sniffio-1.3.1-py3-none-any.whl (10 kB)
+#11 114.7 Downloading starlette-1.10.0-py3-none-any.whl (80 kB)
+#11 115.3 Downloading typing_inspection-0.4.4-py3-none-any.whl (14 kB)
+#11 116.0 Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#11 116.7 Downloading uvicorn-0.54.0-py3-none-any.whl (87 kB)
+#11 117.1 Installing collected packages: uvicorn, typing-inspection, typing_extensions, starlette, sniffio, PyYAML, pydantic_core, pydantic, opentelemetry-api, numpy, idna, httpx, httpcore, h11, fastapi, click, certifi, anyio, annotated-types, annotated-doc
+#11 124.2 
+#11 124.2 Successfully installed PyYAML-6.0.3 annotated-doc-0.0.5 annotated-types-0.8.0 anyio-4.16.0 certifi-2026.10.23 click-8.5.0 fastapi-0.162.0 h11-0.16.0 httpcore-1.0.9 httpx-0.28.1 idna-3.20 numpy-2.5.4 opentelemetry-api-1.45.2 pydantic-2.14.2 pydantic_core-2.50.2 sniffio-1.3.1 starlette-1.10.0 typing-inspection-0.4.4 typing_extensions-4.16.0 uvicorn-0.54.0
+#11 124.2 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#11 DONE 124.7s
+
+#11 [model-service  4/10] RUN pip install --no-deps -r requirements.lock
+#11 DONE 124.7s
+
+#12 [model-service  5/10] COPY --chown=10001:10001 src ./src
+#12 DONE 0.1s
+
+#12 [backend  5/10] COPY --chown=10001:10001 src ./src
+#12 DONE 0.1s
+
+#13 [model-service  6/10] COPY --chown=10001:10001 configs ./configs
+#13 DONE 0.1s
+
+#14 [backend  7/10] COPY --chown=10001:10001 data/golden ./data/golden
+#14 DONE 0.1s
+
+#14 [model-service  7/10] COPY --chown=10001:10001 data/golden ./data/golden
+#14 DONE 0.1s
+
+#15 [backend  8/10] COPY --chown=10001:10001 tests/data/qc ./tests/data/qc
+#15 DONE 0.1s
+
+#16 [backend  9/10] COPY --chown=10001:10001 web ./web
+#16 DONE 0.1s
+
+#16 [model-service  9/10] COPY --chown=10001:10001 web ./web
+#16 DONE 0.1s
+
+#17 [model-service 10/10] RUN mkdir -p /data && chown 10001:10001 /data
+#17 DONE 0.4s
+
+#17 [backend 10/10] RUN mkdir -p /data && chown 10001:10001 /data
+#17 DONE 0.4s
+
+#18 [backend] exporting to image
+#18 exporting layers
+#18 exporting layers 5.9s done
+#18 exporting manifest sha256:4535fbba7301bf6341b39bc91bb83cdae479a988626ac4128917a2dbac74afd9 0.0s done
+#18 exporting config sha256:2dcf550b16ee55b59f4252bedb3e642a843e420e059683ab72e75dcda00c25a2 0.0s done
+#18 exporting attestation manifest sha256:d0dec59ac4fdc4450846a55e9eb04b8c15df9b223e215e5f77a9b9ba20ecc1f0
+#18 exporting attestation manifest sha256:d0dec59ac4fdc4450846a55e9eb04b8c15df9b223e215e5f77a9b9ba20ecc1f0 0.0s done
+#18 exporting manifest list sha256:6231658aef508646a269afe5a3a587b39b604e29b5d60320ff64ff6a9efd2491 0.0s done
+#18 naming to docker.io/library/qinghe-forecast:day28-local done
+#18 unpacking to docker.io/library/qinghe-forecast:day28-local
+#18 unpacking to docker.io/library/qinghe-forecast:day28-local 2.1s done
+#18 DONE 8.2s
+
+#19 [model-service] exporting to image
+#19 exporting layers 5.9s done
+#19 exporting manifest sha256:1a6b21de672894554c38e8da8c9d3cf95e872c5ba3411edd2894f152148b72dc 0.0s done
+#19 exporting config sha256:ccca3ba38544b3f3e794cf8a573c0f84dd9642869371938f408d08987054f110 0.0s done
+#19 exporting attestation manifest sha256:97251be0c785ce3a3447e315771b91240f9da662320c1339b58ff288c957b2e9 0.0s done
+#19 exporting manifest list sha256:91267fdc93c991513bf4a104e6793469b0056e09a9f6823c25467666d622d596 0.0s done
+#19 naming to docker.io/library/qinghe-forecast:day28-local done
+#19 unpacking to docker.io/library/qinghe-forecast:day28-local 2.1s done
+#19 DONE 8.2s
+
+#20 [backend] resolving provenance for metadata file
+#20 DONE 0.0s
+
+#21 [model-service] resolving provenance for metadata file
+#21 DONE 0.0s

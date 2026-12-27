@@ -1,0 +1,1 @@
+﻿Client=29.10.2 ClientAPI=1.57 Server=29.10.2 ServerAPI=1.57 OS=linux Arch=amd64

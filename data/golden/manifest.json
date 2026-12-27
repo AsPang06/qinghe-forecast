@@ -42,9 +42,9 @@
     {
       "path": "data/golden/baseline.json",
       "role": "regression_baseline",
-      "sha256": "9e6046922aeb794aa2b8c62bd8a5665b4c6a0389a6263479e431d32c1653be10",
+      "sha256": "cfea036c65aaf67edd68178bcb8ffb920fd542ae9629d543ee14bbc400cea5f0",
       "source": "scripts/freeze_baseline.py",
-      "note": "由冻结参数与一期引擎重算的四场 DC/RMSE 等全精度参考；DC 允许下降 0.01。",
+      "note": "一期发布参考值冻结；12/29 引擎水量平衡修复后 DC 漂移 ≤1.5e-5，DC 允许下降 0.01。",
       "source_sha256": "5525b1a9b485aaa2f030bcab8c20c8c90fd36ae04a139675648d641004daa594"
     },
     {

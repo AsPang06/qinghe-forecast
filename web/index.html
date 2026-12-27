@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>青河流域洪水预报 · 预报工作台</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b6270'/%3E%3Cpath d='M10 40c8-14 12 10 22-4s12 4 22-10' fill='none' stroke='%23d9f1ef' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    :root{--ink:#15313d;--teal:#0b6270;--deep:#123b4a;--gold:#b8892f;--muted:#607983;--line:#d7e3e5;--paper:#f6faf9;--white:#fff;--warn:#a65b16}
+    *{box-sizing:border-box} body{margin:0;font-family:"Microsoft YaHei","Segoe UI",sans-serif;color:var(--ink);background:var(--paper);font-size:14px}
+    button,input,select{font:inherit} button{cursor:pointer} [hidden]{display:none!important}
+    .login{min-height:100vh;display:grid;place-items:center;background:linear-gradient(135deg,#0c3d4a,#0b6270 58%,#164955);padding:24px}
+    .login-card{width:min(940px,100%);display:grid;grid-template-columns:1.08fr .92fr;border-radius:18px;overflow:hidden;background:var(--white);box-shadow:0 24px 70px #001c2470}
+    .brand{padding:42px 40px;color:#eef8f6;background:radial-gradient(circle at 90% 8%,#1c8390,transparent 42%)}
+    .eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#91cfca;font-weight:700}
+    .brand h1{font-size:30px;line-height:1.3;margin:15px 0 12px;font-weight:700}.brand p{line-height:1.8;color:#c5e1df;margin:0 0 26px}
+    .scope{border-top:1px solid #ffffff26;padding-top:16px;display:grid;gap:11px}.scope div{display:flex;gap:10px;align-items:center;color:#d8efec}.dot{width:7px;height:7px;border-radius:50%;background:#75d6c9}.dot.gold{background:#e8bb67}
+    form.login-form{padding:42px 36px;display:flex;flex-direction:column;justify-content:center}.login-form h2{margin:0 0 5px;font-size:21px;color:var(--deep)}.hint{color:var(--muted);font-size:12px;line-height:1.65;margin:0 0 22px}
+    label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:0 0 6px} input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:#fbfdfd;color:var(--ink);margin-bottom:15px;outline:none} input:focus,select:focus{border-color:var(--teal);box-shadow:0 0 0 3px #0b627015}
+    .primary{border:0;border-radius:8px;background:var(--teal);color:white;padding:11px 18px;font-weight:700}.primary:hover{background:#084f5a}.primary:disabled{opacity:.55;cursor:wait}.error{color:#a3312e;background:#fff1ef;border-radius:8px;padding:9px 11px;font-size:12px;line-height:1.55;margin:2px 0 13px;white-space:pre-wrap}
+    .shell{display:grid;grid-template-columns:224px 1fr;min-height:100vh}.side{background:var(--deep);color:#d8e8e8;padding:25px 16px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}.logo{font-size:17px;font-weight:700;padding:0 10px 4px}.logo-sub{font-size:11px;color:#8fb2b7;padding:0 10px 24px;letter-spacing:.08em}
+    .nav-label{font-size:10px;letter-spacing:.14em;color:#7fa3a9;padding:13px 11px 7px}.nav{display:block;width:100%;text-align:left;color:#d5e5e5;background:transparent;border:0;padding:10px 11px;border-radius:7px;margin-bottom:3px}.nav:hover{background:#ffffff12}.nav.active{background:#ffffff1c;color:#fff;font-weight:700}.nav .ico{display:inline-block;width:22px;color:#7bbfc0}
+    .side-foot{margin-top:auto;padding:16px 10px 0;border-top:1px solid #ffffff1a;font-size:11px;color:#9ebbc0;line-height:1.7}.userbox{padding:11px;border-radius:8px;background:#ffffff0d;margin-bottom:9px}.userbox b{color:#fff;display:block}.userbox span{color:#90ccc5;font-size:11px}.logout{border:1px solid #ffffff30;color:#d6e9e8;background:transparent;border-radius:7px;padding:6px 11px;font-size:12px}
+    main{padding:30px 38px 48px;max-width:1450px;width:100%;margin:0 auto}.top{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;margin-bottom:25px}.top h2{font-size:26px;margin:0 0 6px;color:var(--deep);letter-spacing:-.02em}.top p{margin:0;color:var(--muted);font-size:13px}.badge{white-space:nowrap;border:1px solid #d9e5e4;border-radius:99px;padding:6px 11px;background:#fff;color:var(--muted);font-size:11px}.badge b{color:var(--teal)}
+    .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}.card{border:1px solid var(--line);border-radius:11px;background:var(--white);padding:17px 18px;box-shadow:0 3px 10px #123b4a08}.card .k{color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.06em}.card .v{font-size:23px;color:var(--deep);font-weight:700;margin:8px 0 4px}.card .s{font-size:11px;color:var(--muted)}
+    .panel{border:1px solid var(--line);border-radius:12px;background:var(--white);margin-bottom:18px;overflow:hidden}.panel-head{padding:15px 19px;border-bottom:1px solid #e6eeee;display:flex;justify-content:space-between;align-items:center;gap:12px}.panel-head h3{font-size:15px;margin:0;color:var(--deep)}.panel-head p{margin:4px 0 0;font-size:12px;color:var(--muted)}.panel-body{padding:18px 19px}.muted{color:var(--muted)}.small{font-size:12px;line-height:1.7}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row select{width:auto;min-width:130px;margin:0}.pill{border:1px solid var(--line);background:#f8fbfb;border-radius:99px;color:var(--muted);padding:5px 10px;font-size:11px}.pill:hover{border-color:#74b3b5;color:var(--teal)}.pill.on{background:#e6f3f2;border-color:#79b6b8;color:#075763;font-weight:700}
+    table{width:100%;border-collapse:collapse}th{text-align:left;font-size:10px;letter-spacing:.08em;color:var(--muted);font-weight:700;padding:0 10px 9px;border-bottom:1px solid var(--line)}td{font-size:12px;padding:11px 10px;border-bottom:1px solid #edf2f2;vertical-align:top}tr:last-child td{border-bottom:0}td b{color:var(--deep)}
+    .chartbox{padding:20px 20px 12px;overflow:hidden}.chart{display:block;width:100%;height:auto;min-height:210px}.chart .gridline{stroke:#e1ebeb;stroke-width:1}.chart .axis{font-size:10px;fill:#6d858d}.chart .rain{fill:#72aeb6}.chart .qline{fill:none;stroke:#0b6270;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}.legend{display:flex;gap:16px;font-size:11px;color:var(--muted);padding:0 20px 16px}.swatch{display:inline-block;width:12px;height:3px;background:#0b6270;vertical-align:middle;margin-right:5px}.swatch.rain{width:8px;height:10px;background:#72aeb6}
+    .empty{padding:35px 20px;text-align:center;color:var(--muted);line-height:1.8}.notice{background:#fbf6ec;border-left:3px solid var(--gold);padding:12px 14px;border-radius:5px;color:#70551f;font-size:12px;line-height:1.75}.notice b{color:#513b0e}.steps{counter-reset:s;display:grid;gap:12px}.step{display:flex;gap:13px;align-items:flex-start}.num{counter-increment:s;flex:none;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#e8f3f2;color:var(--teal);font-size:11px;font-weight:700}.num::before{content:counter(s)}.step b{display:block;margin-bottom:3px;color:var(--deep)}.loading{color:var(--muted);font-size:12px;padding:10px 0}.tag{display:inline-block;border-radius:4px;padding:2px 6px;font-size:10px;background:#edf4f3;color:#47656c}.tag.ok{background:#e6f4ee;color:#176d4d}.tag.warning{background:#fdf1df;color:#8a551b}.tag.rejected{background:#fdecea;color:#9e3732}.foot{margin-top:24px;color:#7a9299;font-size:11px;line-height:1.7}.linkbtn{border:0;background:none;color:var(--teal);padding:0;font-weight:700;font-size:12px}
+    .error.ok{color:#176d4d;background:#e6f4ee}
+    .btn{border:1px solid var(--teal);background:var(--teal);color:#fff;border-radius:8px;padding:9px 14px;font-weight:700;font-size:12px;line-height:1.4}.btn:hover{filter:brightness(.94)}.btn:disabled{opacity:.5;cursor:not-allowed}.btn.ghost{background:#fff;color:var(--teal)}.btn.warn{background:#8a5a18;border-color:#8a5a18}.btn.sm{padding:6px 10px}
+    .formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 14px;align-items:end}.formgrid input,.formgrid select{margin-bottom:12px}.formgrid .field{display:flex;flex-direction:column}.formgrid .hint{margin:-7px 0 12px}
+    .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.toolbar select,.toolbar input{width:auto;min-width:128px;margin:0}.toolbar .grow{flex:1}
+    .metricgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:11px;margin:0 0 16px}.metric{border:1px solid var(--line);border-radius:9px;padding:12px 13px;background:#f8fbfb}.metric .mk{font-size:10px;letter-spacing:.05em;color:var(--muted);font-weight:700}.metric .mv{font-size:20px;font-weight:700;color:var(--deep);margin-top:5px;word-break:break-all}.metric .ms{font-size:10px;color:var(--muted);margin-top:3px;line-height:1.5}
+    .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:10px 18px;margin:0}.kv>div{min-width:0}.kv dt{font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.04em}.kv dd{margin:3px 0 0;font-size:12px;word-break:break-all;font-family:Consolas,"Microsoft YaHei",monospace}
+    .subhead{font-size:12px;color:var(--deep);font-weight:700;margin:18px 0 10px;letter-spacing:.02em}.mono{font-family:Consolas,monospace;font-size:11px}.link{color:var(--teal);cursor:pointer;text-decoration:underline;background:none;border:0;padding:0;font-weight:700;font-size:12px}
+    .tag.queued{background:#eef3f8;color:#47627d}.tag.running{background:#e9f3fd;color:#1e5f9e}.tag.succeeded{background:#e6f4ee;color:#176d4d}.tag.failed{background:#fdecea;color:#9e3732}.tag.draft{background:#eef3f4;color:#4f656c}.tag.issued{background:#e6f1ea;color:#135f3f}.tag.returned{background:#fdf1df;color:#8a551b}
+    tr.sel td{background:#eef8f7}.dense td,.dense th{padding:8px 9px}.scrollx{overflow-x:auto}
+    .chartwrap{padding:4px 18px 0}.chartwrap svg{display:block;width:100%;height:auto}.legend .legendline{display:inline-block;width:18px;vertical-align:middle;margin-right:5px;border-top:3px solid #0b6270}.legend .legendline.obs{border-top:2px dashed #b8892f;height:1px}.legend .legendline.rain{border-top:0;width:8px;height:10px;background:#72aeb6;border-radius:1px}
+    svg .fcgrid{stroke:#e1ebeb;stroke-width:1}svg .fcaxis{font-size:10px;fill:#6d858d}svg .fcrain{fill:#72aeb6}svg .fcobs{fill:none;stroke:#b8892f;stroke-width:2;stroke-dasharray:6 4;stroke-linejoin:round;stroke-linecap:round}svg .fcsim{fill:none;stroke:#0b6270;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}svg .fcbase{stroke:#9bb9bd;stroke-width:1}
+    .notice.blue{background:#eef6fa;border-left-color:#3e89a8;color:#264f64}.notice.ok{background:#eaf5ef;border-left-color:#2b8a62;color:#1e5b42}
+    .product{border:1px solid #a8d2ca;background:#f4faf7;border-radius:10px;padding:16px 18px;margin:22px 0 8px}.product-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.product-head h4{margin:0;color:#135f3f;font-size:15px}.product .kv{margin-top:5px}.product-opinion{margin:13px 0 0;padding:11px 13px;border-radius:6px;background:#fff;border-left:3px solid #2b8a62;line-height:1.8;white-space:pre-wrap}.jsonbox{margin:10px 0 0;padding:12px;border:1px solid var(--line);border-radius:7px;background:#f4f8f8;max-height:360px;overflow:auto;white-space:pre-wrap;word-break:break-all;font:11px/1.65 Consolas,"Microsoft YaHei",monospace}.audit-detail{max-width:260px;white-space:normal;word-break:break-all;color:var(--muted)}.numline{display:flex;gap:8px;align-items:center}.alert-open{background:#fff1ef;color:#9e3732;font-weight:700;border-radius:4px;padding:2px 6px;font-size:10px}.tag.missing{background:#fdecea;color:#9e3732}.tag.warning,.tag.open{background:#fdf1df;color:#8a551b}.tag.acknowledged{background:#e6f4ee;color:#176d4d}.tag.issued{background:#e6f1ea;color:#135f3f}.tag.returned{background:#fdf1df;color:#8a551b}.tag.closed{background:#eef3f4;color:#4f656c}
+    @media(max-width:900px){.shell{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;gap:4px;padding:13px}.logo-sub,.nav-label,.side-foot{margin:0;padding:0;border:0}.side-foot{display:flex;align-items:center;gap:8px;margin-left:auto}.userbox{padding:4px 8px;margin:0}.nav{width:auto;margin:0}.nav .ico{display:none}main{padding:24px 18px}.cards{grid-template-columns:repeat(2,1fr)}.login-card{grid-template-columns:1fr}.brand{padding:28px}.login-form{padding:28px}.top{flex-wrap:wrap}}
+    @media(max-width:560px){.cards{grid-template-columns:1fr 1fr}.brand h1{font-size:24px}.top h2{font-size:22px}}
+  </style>
+</head>
+<body>
+  <section id="login-view" class="login">
+    <div class="login-card">
+      <div class="brand">
+        <div class="eyebrow">Qinghe Flood Forecast · II</div>
+        <h1>青河流域<br>洪水预报系统</h1>
+        <p>面向预报、审核、巡检与管理的可追溯工作台。当前为阶段 28：预报、复核签发、更正、质控巡检与审计已接通。</p>
+        <div class="scope">
+          <div><span class="dot"></span>已接入：登录会话、场次与站点观测、质控告警、参数只读</div>
+          <div><span class="dot"></span>已接入：方案与起报、值班长复核签发/退回、不可变产品与更正链、CSV 导出</div>
+          <div><span class="dot"></span>已接入：质控告警确认、隔离来报、通知投递、每日监控、管理员全链审计</div>
+        </div>
+      </div>
+      <form id="login-form" class="login-form">
+        <h2>登录工作台</h2>
+        <p class="hint">四类演示角色的用户名分别为 forecaster、chief、admin、inspector；口令由部署环境 <code>QINGHE_BOOTSTRAP_PASSWORD</code> 注入，不在页面或仓库保存。</p>
+        <label for="username">演示角色</label>
+        <select id="username" autocomplete="username">
+          <option value="forecaster">forecaster · 预报员</option>
+          <option value="chief">chief · 值班长</option>
+          <option value="admin">admin · 管理员</option>
+          <option value="inspector">inspector · 巡检员</option>
+        </select>
+        <label for="password">口令</label>
+        <input id="password" type="password" required autocomplete="current-password" placeholder="请输入部署时设置的口令">
+        <div id="login-error" class="error" hidden role="alert"></div>
+        <button id="login-button" class="primary" type="submit">进入工作台</button>
+        <p class="hint" style="margin:17px 0 0">内部系统 · 仅用于授权人员。登录会话默认 30 分钟失效。</p>
+      </form>
+    </div>
+  </section>
+
+  <div id="app-view" class="shell" hidden>
+    <aside class="side">
+      <div class="logo">青河 · 洪水预报</div>
+      <div class="logo-sub">QH-API-001 · 工作台</div>
+      <div class="nav-label">工作空间</div>
+      <button class="nav active" data-page="overview"><span class="ico">◈</span>总览</button>
+      <button class="nav" data-page="data"><span class="ico">≋</span>场次与观测</button>
+      <button class="nav" data-page="qc"><span class="ico">◇</span>质控告警</button>
+      <button class="nav" data-page="monitoring"><span class="ico">▤</span>运行监控</button>
+      <button class="nav" data-page="params"><span class="ico">≡</span>参数登记</button>
+      <div class="nav-label">预报业务</div>
+      <button class="nav active" data-page="forecast"><span class="ico">↗</span>预报工作台</button>
+      <button class="nav" data-page="schemes"><span class="ico">◎</span>方案管理</button>
+      <button class="nav" data-page="audit"><span class="ico">⛓</span>审计留痕</button>
+      <div class="side-foot">
+        <div class="userbox"><b id="who"></b><span id="role-label"></span></div>
+        <button id="logout" class="logout">退出登录</button>
+      </div>
+    </aside>
+    <main>
+      <div class="top"><div><h2 id="page-title">预报工作台</h2><p id="page-subtitle"></p></div><span class="badge">阶段 <b>28</b> · 2026-12-28</span></div>
+      <div id="flash" class="error" hidden role="alert"></div>
+
+      <section id="page-overview">
+        <div class="cards">
+          <div class="card"><div class="k">运行状态 · HEALTH</div><div class="v" id="stat-health">…</div><div class="s" id="stat-health-sub">正在检查依赖</div></div>
+          <div class="card"><div class="k">黄金场次 · EVENTS</div><div class="v" id="stat-events">…</div><div class="s">只读资料 · 四场历史洪水</div></div>
+          <div class="card"><div class="k">雨量观测 · RAIN OBSERVATIONS</div><div class="v" id="stat-observations">…</div><div class="s">四场黄金资料 · 缺测留空保留</div></div>
+          <div class="card"><div class="k">我的角色 · ROLE</div><div class="v" id="stat-role" style="font-size:19px">…</div><div class="s">接口服务端强制鉴权</div></div>
+        </div>
+        <div class="panel"><div class="panel-head"><div><h3>依赖健康</h3><p>应用只反映真实检查结果；模型服务未配置或离线时如实降级。</p></div><button class="linkbtn" id="refresh-health">重新检查</button></div><div class="panel-body" id="health-body"><div class="loading">检查中…</div></div></div>
+        <div class="panel"><div class="panel-head"><div><h3>本期已接通的范围</h3><p>以下能力有真实接口与测试；运维与通知的边界见 README 与部署文档。</p></div></div><div class="panel-body">
+          <div class="steps">
+            <div class="step"><span class="num"></span><div><b>可用链路</b><span class="small muted">登录 / 当前用户 / 登出；场次查询；四站点的雨量、蒸发、出口流量序列；质控告警分页筛选；参数登记读取（仅管理员）。</span></div></div>
+            <div class="step"><span class="num"></span><div><b>预报、复核与产品（阶段 28）</b><span class="small muted">预报员起报并回放成功预报；值班长在详情页退回、签发或签发更正产品；签发冻结内容与哈希，已签发预报展示只读产品视图，可下载 CSV 与产品 JSON。预报员不能签发，管理员不能替代值班长签发。</span></div></div>
+            <div class="step"><span class="num"></span><div><b>巡检、通知与监控（阶段 28）</b><span class="small muted">缺测样本进入隔离收件箱并生成告警，巡检员确认后解除正式签发的 P1 阻断；通知按真实本地日志/可选 webhook 投递并记录渠道与失败重试；运行监控提供按上海自然日计算的日度指标。</span></div></div>
+          </div>
+        </div></div>
+      </section>
+
+      <section id="page-data" hidden>
+        <div class="panel"><div class="panel-head"><div><h3>场次与站点</h3><p>选择黄金场次与站点，查看已入库的原始观测和质控位。</p></div></div><div class="panel-body">
+          <div class="row"><span class="small muted">场次</span><select id="event-select" aria-label="场次"></select><span class="small muted" id="event-meta"></span></div>
+          <div class="row" id="station-pills" style="margin-top:15px"></div>
+        </div></div>
+        <div class="panel"><div class="panel-head"><div><h3 id="series-title">观测序列</h3><p id="series-note">按时间顺序展示；缺测保留为空，不插值。</p></div></div>
+          <div id="series-loading" class="empty">选择一个站点查看观测。</div>
+          <div id="series-content" hidden><div class="chartbox"><svg id="chart" class="chart" viewBox="0 0 960 310" role="img" aria-label="观测过程线"></svg></div><div class="legend"><span><i class="swatch"></i>出口流量 Q (m³/s)</span><span><i class="swatch rain"></i>逐时段雨量 P (mm，顶部倒挂)</span></div>
+          <div style="overflow-x:auto;padding:0 19px 19px"><table><thead><tr><th>时段</th><th>时间</th><th>值</th><th>值状态</th><th>质控状态</th></tr></thead><tbody id="series-rows"></tbody></table></div></div>
+        </div>
+        <div class="panel"><div class="panel-head"><div><h3>质控状态计数</h3><p>服务端按所选站点与场次返回。</p></div></div><div class="panel-body"><div class="row" id="qc-counts"></div></div></div>
+      </section>
+
+      <section id="page-qc" hidden>
+        <div class="panel"><div class="panel-head"><div><h3>质控告警与隔离来报</h3><p>缺测 / 负值 / 乱序由校验器识别；异常来报生成告警并保留在隔离收件箱，不参与正式签发。</p></div></div><div class="panel-body"><div class="row"><span class="small muted">状态</span><select id="alert-status"><option value="">全部</option><option value="open">待确认 open</option><option value="acknowledged">已确认</option><option value="closed">已关闭</option></select><span class="small muted">场次</span><select id="alert-event"><option value="">全部场次</option></select><span class="tag" id="alert-total">0 条</span></div></div>
+        <div id="alerts-body"><div class="loading">加载中…</div></div></div>
+        <div class="notice"><b>处置边界：</b>仅巡检员与管理员可读取告警，仅巡检员可确认。确认只记录结论和操作者，不修改原始观测；未澄清的 P1 会阻断关联场次的正式签发。</div>
+      </section>
+
+      <section id="page-monitoring" hidden>
+        <div class="panel"><div class="panel-head"><div><h3>每日运行监控</h3><p>按 Asia/Shanghai 自然日统计；无样本时返回空值而非虚构指标。</p></div><div class="row"><input type="date" id="monitor-date" aria-label="统计日期"><button class="btn sm" id="monitor-refresh" type="button">查询</button></div></div><div class="panel-body">
+          <div id="monitor-summary" class="metricgrid"></div>
+          <div id="monitor-meta" class="small muted"></div>
+        </div></div>
+        <div class="panel"><div class="panel-head"><div><h3>通知投递健康</h3><p>签发与更正产品按持久化 outbox 异步投递；失败按退避策略重试，不阻塞已提交的签发。</p></div><button class="btn ghost sm" id="notify-refresh" type="button">刷新投递状态</button></div><div class="panel-body" id="notify-body"><div class="loading">加载中…</div></div></div>
+      </section>
+
+      <section id="page-audit" hidden>
+        <div class="panel"><div class="panel-head"><div><h3>全链审计</h3><p>仅管理员可读；追加式哈希链按发生顺序展示，记录操作者、状态迁移与原因。</p></div></div>
+          <div class="panel-body"><form id="audit-filter" class="formgrid" autocomplete="off">
+            <div class="field"><label for="audit-action">动作</label><select id="audit-action"><option value="">全部动作</option></select></div>
+            <div class="field"><label for="audit-entity">实体类型</label><input id="audit-entity" placeholder="如 forecast / product / scheme"></div>
+            <div class="field"><label for="audit-entity-id">实体编号</label><input id="audit-entity-id" placeholder="完整编号"></div>
+            <div class="field"><label for="audit-actor">操作者用户编号</label><input id="audit-actor" placeholder="usr_…"></div>
+            <div class="field"><label>&nbsp;</label><button class="btn" type="submit">筛选审计</button></div>
+          </form></div>
+          <div id="audit-body"><div class="loading">加载中…</div></div>
+        </div>
+      </section>
+
+      <section id="page-params" hidden>
+        <div class="panel"><div class="panel-head"><div><h3>参数集登记</h3><p>参数真值仅保存在只读 YAML；API 返回版本引用、摘要和校验信息，模型服务不接受调用方直接透传参数。</p></div></div><div id="params-body"><div class="loading">加载中…</div></div></div>
+      </section>
+
+      <section id="page-forecast" hidden>
+        <div class="panel"><div class="panel-head"><div><h3>一键起报 · 历史复盘</h3><p>选择已激活方案与黄金场次；应用冻结输入快照与版本后，由独立模型服务异步计算。</p></div><button class="btn ghost sm" id="forecast-refresh" type="button">刷新记录</button></div><div class="panel-body">
+          <div id="forecast-role-note" class="notice blue" hidden style="margin-bottom:14px">当前角色可查看方案、预报结果并导出 CSV；仅<b>预报员（forecaster）</b>可以发起新的起报或快照回放。</div>
+          <form id="forecast-form" class="formgrid" autocomplete="off">
+            <div class="field"><label for="f-scheme">活动方案</label><select id="f-scheme" aria-label="活动方案"></select></div>
+            <div class="field"><label for="f-event">历史场次</label><select id="f-event" aria-label="历史场次"></select></div>
+            <div class="field"><label for="f-priority">任务优先级</label><select id="f-priority"><option value="normal">normal · 普通</option><option value="urgent">urgent · 加急</option></select></div>
+            <div class="field"><label>预报类型（冻结）</label><input value="historical_replay · 历史复盘" readonly aria-label="预报类型"></div>
+            <div class="field"><label>&nbsp;</label><button id="start-button" class="btn" type="submit" style="margin-bottom:12px">一键起报</button></div>
+          </form>
+          <p class="hint" id="forecast-form-hint" style="margin:0">提交只创建任务（HTTP 202），不等同于签发产品；本阶段不提供签发、人工修正或发布入口。</p>
+        </div></div>
+
+        <div class="panel"><div class="panel-head"><div><h3>预报记录</h3><p id="forecast-total">正在读取…</p></div></div><div class="panel-body">
+          <div class="toolbar" style="margin-bottom:13px">
+            <span class="small muted">任务状态</span><select id="record-status" aria-label="任务状态"><option value="">全部</option><option value="queued">queued · 排队</option><option value="running">running · 执行中</option><option value="succeeded">succeeded · 成功</option><option value="failed">failed · 失败</option></select>
+            <span class="small muted">方案</span><select id="record-scheme" aria-label="按方案筛选"><option value="">全部方案</option></select>
+            <span class="grow"></span><span class="small muted" id="forecast-refreshed"></span>
+          </div>
+          <div id="forecasts-body"><div class="loading">加载中…</div></div>
+        </div></div>
+
+        <div class="panel" id="detail-panel" hidden><div class="panel-head"><div><h3 id="detail-title">预报详情</h3><p id="detail-sub"></p></div><div class="row" id="detail-actions"></div></div><div id="detail-body"></div></div>
+      </section>
+
+      <section id="page-schemes" hidden>
+        <div class="panel"><div class="panel-head"><div><h3>预报方案</h3><p>方案固定“模型版本 + 参数集版本 + 调度方式”；所有角色的读接口可用，写操作仅管理员。</p></div><button class="btn ghost sm" id="schemes-refresh" type="button">刷新</button></div><div class="panel-body" id="schemes-body"><div class="loading">加载中…</div></div></div>
+        <div class="panel" id="scheme-admin" hidden><div class="panel-head"><div><h3>登记新方案</h3><p>新方案以 draft 状态创建；登记后需显式激活，成功起报只接受活动方案。</p></div></div><div class="panel-body">
+          <form id="scheme-form" class="formgrid" autocomplete="off">
+            <div class="field"><label for="sf-name">方案名称</label><input id="sf-name" required maxlength="100" placeholder="如：青河基准方案-A"></div>
+            <div class="field"><label for="sf-param">参数集（版本化引用）</label><select id="sf-param" required></select></div>
+            <div class="field"><label for="sf-mode">调度方式</label><select id="sf-mode" required><option value="manual">manual · 手工起报</option></select></div>
+            <div class="field"><label>&nbsp;</label><button id="scheme-create" class="btn" type="submit" style="margin-bottom:12px">登记方案</button></div>
+          </form>
+          <p class="hint" style="margin:0">模型固定为 xaj / 1.0.0，流域固定为 qinghe；参数值与阈值由参数登记/质控配置提供，页面与请求体不接受直接透传。</p>
+        </div></div>
+        <div class="notice"><b>审计：</b>方案的登记、激活/切换、停用与回滚均在服务端记录追加式审计链；回滚只能指向非活动方案，操作必须填写原因（至少 2 个字符）。</div>
+      </section>
+      <div class="foot">青河流域洪水预报系统（二期） · 阶段 28 复核签发、巡检与监控 · 接口契约 QH-API-001 v0.1.0<br>本页面为零依赖静态资源（过程线为原生 SVG），由应用服务同源托管于 /ui/；不直接访问数据库或模型进程。</div>
+    </main>
+  </div>
+  <script>
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const state = { token: sessionStorage.getItem('qh_token') || '', user: null, events: [], page: 'forecast', schemes: [], paramSets: [], selectedForecast: null, forecastItems: [], forecastTotal: 0, forecastTimer: null, forecastLoading: false, forecastDirty: false, productSeq: 0, auditOffset: 0, auditTotal: 0 };
+    const roleNames = {forecaster:'预报员', chief:'值班长', admin:'管理员', inspector:'巡检员'};
+    const qcNames = {passed:'通过', warning:'告警', rejected:'拒绝', pending:'待检查'};
+    const eventNames = {event1:'率定场 1',event2:'率定场 2',event3:'率定场 3',event4:'独立检验场'};
+    function eventLabel(ev){ return ev.event_id+' · '+(eventNames[ev.event_id]||(ev.purpose==='validation'?'检验场':'率定场')); }
+    const titles = {
+      overview:['总览','阶段 28 的可运行能力与依赖状态。'],
+      data:['场次与观测','只读黄金数据：面平均雨量、蒸发与出口流量。'],
+      qc:['质控告警','隔离来报、巡检确认与正式签发阻断。'],
+      monitoring:['运行监控','每日数据到达、预报执行与通知投递情况。'],
+      params:['参数登记','冻结参数集及其版本引用。'],
+      forecast:['预报工作台','起报、过程线复核、值班长签发/退回/更正、只读产品与导出。'],
+      schemes:['方案管理','方案固定模型版本、参数集版本与调度方式，切换与回滚全程留痕。'],
+      audit:['审计留痕','管理员查看追加式哈希链、操作者、状态迁移、原因与幂等请求。']
+    };
+    function el(tag, cls, text){ const n=document.createElement(tag); if(cls) n.className=cls; if(text!==undefined) n.textContent=text; return n; }
+    async function api(path, options={}){
+      const headers = Object.assign({'Accept':'application/json'}, options.headers||{});
+      if(state.token) headers.Authorization='Bearer '+state.token;
+      if(options.body) headers['Content-Type']='application/json';
+      const res=await fetch(path, Object.assign({},options,{headers}));
+      if(res.status===204) return null;
+      let data=null; try{ data=await res.json(); }catch(_){}
+      if(!res.ok){ const err=new Error((data && data.error && (data.error.message || data.error.code)) || ('请求失败（HTTP '+res.status+'）')); err.status=res.status; throw err; }
+      return data;
+    }
+    function showLogin(message){ clearForecastTimer(); $('app-view').hidden=true; $('login-view').hidden=false; $('password').value=''; if(message){ $('login-error').textContent=message; $('login-error').hidden=false; } else $('login-error').hidden=true; }
+    function flash(message,kind){ $('flash').textContent=message||''; $('flash').hidden=!message; $('flash').classList.toggle('ok',kind==='ok'); }
+    function clearForecastTimer(){ if(state.forecastTimer){ clearTimeout(state.forecastTimer); state.forecastTimer=null; } }
+    function newKey(){ return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'ui-'+Date.now()+'-'+Math.random().toString(16).slice(2); }
+    function fmtNum(value,digits=3){ return (typeof value==='number' && Number.isFinite(value)) ? value.toFixed(digits) : '—'; }
+    function shortId(value){ const s=String(value||''); return s.length>18?s.slice(0,8)+'…'+s.slice(-6):s; }
+    $('login-form').addEventListener('submit', async event=>{
+      event.preventDefault(); $('login-button').disabled=true; $('login-error').hidden=true;
+      try{
+        const data=await api('/api/v1/auth/login',{method:'POST',body:JSON.stringify({username:$('username').value,password:$('password').value})});
+        state.token=data.access_token; state.user=data.user; sessionStorage.setItem('qh_token',state.token); $('password').value=''; await enterApp();
+      }catch(error){ $('login-error').textContent=error.message; $('login-error').hidden=false; }finally{ $('login-button').disabled=false; }
+    });
+    $('logout').addEventListener('click', async()=>{ clearForecastTimer(); try{ await api('/api/v1/auth/logout',{method:'POST'}); }catch(_){} state.token=''; state.user=null; state.selectedForecast=null; state.forecastItems=[]; sessionStorage.removeItem('qh_token'); showLogin(''); });
+    document.querySelectorAll('.nav').forEach(btn=>btn.addEventListener('click',()=>go(btn.dataset.page)));
+    async function enterApp(){
+      state.user=await api('/api/v1/auth/me'); $('login-view').hidden=true; $('app-view').hidden=false;
+      $('who').textContent=state.user.display_name || state.user.username; $('role-label').textContent=(roleNames[state.user.role]||state.user.role)+' · '+state.user.username;
+      document.querySelectorAll('.nav').forEach(b=>b.hidden=!hasRole(b.dataset.page));
+      const base=await Promise.all([api('/api/v1/events'),api('/api/v1/schemes')]);
+      state.events=base[0].items; state.schemes=base[1].items;
+      fillForecastFilters(); renderForecastFormOptions();
+      await go('forecast');
+    }
+    function hasRole(page){ if(!state.user) return false; if(page==='qc'||page==='monitoring') return ['inspector','admin'].includes(state.user.role); if(page==='params'||page==='audit') return state.user.role==='admin'; return true; }
+    async function go(page){
+      if(!hasRole(page)) return;
+      clearForecastTimer(); state.page=page; document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+      for(const key of Object.keys(titles)) $('page-'+key).hidden=key!==page; $('page-title').textContent=titles[page][0]; $('page-subtitle').textContent=titles[page][1]; flash('');
+      try{ if(page==='overview') await loadOverview(); if(page==='data') await loadData(); if(page==='qc') await loadAlerts(); if(page==='monitoring') await loadMonitoring(); if(page==='params') await loadParams(); if(page==='forecast'){ renderForecastFormOptions(); await loadForecasts(); } if(page==='schemes') await loadSchemes(); if(page==='audit') await loadAudit(); }
+      catch(error){ if(error.status===401){ state.token=''; sessionStorage.removeItem('qh_token'); showLogin('会话已过期，请重新登录。'); return; } flash(error.message); }
+    }
+    async function loadOverview(){
+      $('stat-role').textContent=roleNames[state.user.role]||state.user.role; $('stat-events').textContent=String(state.events.length);
+      let observations=0; for(const ev of state.events){ const series=await api('/api/v1/series/QH-AREA?event_id='+encodeURIComponent(ev.event_id)); observations+=series.points.length; }
+      if(state.page!=='overview') return; $('stat-observations').textContent=String(observations);
+      const health=await refreshHealth(); if(!health || state.page!=='overview') return;
+      const box=$('health-body'); box.replaceChildren();
+      const labels={database:'数据库',param_registry:'参数登记校验和',model_service:'模型服务',notification_delivery:'通知投递'};
+      const table=el('table'); const head=el('thead'); const hr=el('tr'); ['依赖','状态','延迟','说明'].forEach(t=>hr.append(el('th','',t))); head.append(hr); table.append(head); const body=el('tbody');
+      for(const [key,item] of Object.entries(health.checks)){ const tr=el('tr'); tr.append(el('td','',labels[key]||key)); const s=el('td'); s.append(el('span','tag '+(item.status==='ok'?'ok':'warning'),item.status)); tr.append(s); tr.append(el('td',item.latency_ms!==undefined?item.latency_ms+' ms':'—')); tr.append(el('td',item.message||'正常')); body.append(tr); }
+      table.append(body); box.append(table);
+    }
+    async function refreshHealth(){
+      $('stat-health').textContent='检查中'; $('stat-health-sub').textContent='正在请求 /health';
+      try{ const h=await api('/health'); $('stat-health').textContent=h.status==='ok'?'正常':'已降级'; $('stat-health').style.color=h.status==='ok'?'#176d4d':'#a65b16'; $('stat-health-sub').textContent=h.status==='ok'?'数据库、参数与模型均可用':'部分依赖不可用 · 详见下方'; return h; }catch(error){ $('stat-health').textContent='不可达'; $('stat-health').style.color='#a3332e'; $('stat-health-sub').textContent=error.message; return null; }
+    }
+    $('refresh-health').addEventListener('click',()=>refreshHealth().catch(error=>flash(error.message)));
+    async function loadData(){
+      const select=$('event-select'); const previous=select.value; select.replaceChildren(); for(const ev of state.events){ const o=el('option','',eventLabel(ev)); o.value=ev.event_id; select.append(o); }
+      if(previous && state.events.some(e=>e.event_id===previous)) select.value=previous;
+      const ev=state.events.find(e=>e.event_id===select.value) || state.events[0]; if(!ev) return; $('event-meta').textContent='时段 '+ev.start_at+' → '+ev.end_at+' · '+ev.n_periods+' 个时段'+(ev.is_holdout?' · 独立检验场':'');
+      const stations=[['QH-AREA','面平均雨量','mm'],['QH-EVAP','蒸发观测','mm'],['QH-OUTLET','出口流量','m³/s']];
+      const pills=$('station-pills'); pills.replaceChildren(); for(const [code,label] of stations){ const b=el('button','pill',label+' · '+code); b.dataset.station=code; b.classList.toggle('on',b.dataset.station===state.station); b.addEventListener('click',()=>{ state.station=code; loadData().catch(error=>flash(error.message)); }); pills.append(b); }
+      if(!state.station) state.station='QH-AREA'; pills.querySelectorAll('.pill').forEach(b=>b.classList.toggle('on',b.dataset.station===state.station));
+      $('series-loading').textContent='正在读取 '+state.station+' …'; $('series-loading').hidden=false; $('series-content').hidden=true;
+      const data=await api('/api/v1/series/'+encodeURIComponent(state.station)+'?event_id='+encodeURIComponent(select.value));
+      if(state.page!=='data') return;
+      $('series-title').textContent=data.station_name+' · '+data.station_code+' · '+data.unit; $('series-note').textContent='场次 '+data.event_id+' · 共 '+data.points.length+' 时段。缺测保留为空，不插值；曲线按原始值绘制。';
+      $('series-loading').hidden=true; $('series-content').hidden=false; drawChart($('chart'),data.points,data.station_code); renderRows($('series-rows'),data.points);
+      const counts=$('qc-counts'); counts.replaceChildren(); for(const [key,n] of Object.entries(data.qc_summary)){ const t=el('span','tag '+key); t.textContent=(qcNames[key]||key)+' · '+n; counts.append(t); }
+    }
+    $('event-select').addEventListener('change',()=>loadData().catch(error=>flash(error.message)));
+    function renderRows(tbody,points){ tbody.replaceChildren(); for(let i=0;i<points.length;i++){ const p=points[i]; const tr=el('tr'); tr.append(el('td','',String(i+1).padStart(2,'0'))); tr.append(el('td','',p.timestamp)); tr.append(el('td','',p.value===null||p.value===undefined?'—（缺测）':String(p.value))); tr.append(el('td','',p.value_status)); const s=el('td'); s.append(el('span','tag '+(p.qc_status==='passed'?'ok':p.qc_status),qcNames[p.qc_status]||p.qc_status)); tr.append(s); tbody.append(tr); } }
+    function drawChart(svg,points,station){
+      const NS='http://www.w3.org/2000/svg'; while(svg.firstChild) svg.firstChild.remove();
+      const add=(tag,attrs,text)=>{ const n=document.createElementNS(NS,tag); for(const [k,v] of Object.entries(attrs||{})) n.setAttribute(k,String(v)); if(text!==undefined) n.textContent=text; svg.append(n); return n; };
+      const W=960,H=310,L=55,R=24,T=18,B=40; const plotW=W-L-R, plotH=H-T-B;
+      if(!points.length){ add('text',{x:W/2,y:H/2,'text-anchor':'middle',class:'axis'},'该场次暂无观测'); return; }
+      const numeric=points.map(p=>p.value).filter(v=>typeof v==='number'&&Number.isFinite(v)); const isFlow=station==='QH-OUTLET', isRain=station==='QH-AREA';
+      const max=Math.max(...(numeric.length?numeric:[1]),isFlow?1:0.1); const rainMax=isRain?max:0; const upper=isFlow?Math.max(...numeric,1)*1.15:(isRain?max*1.15:(numeric.length?Math.max(...numeric)*1.15:1)); const bottom=isFlow?0:0;
+      for(let i=0;i<=4;i++){ const y=T+plotH*i/4; add('line',{x1:L,x2:W-R,y1:y,y2:y,class:'gridline'}); const val=upper*(1-i/4); add('text',{x:L-9,y:y+3,'text-anchor':'end',class:'axis'},isFlow||isRain?val.toFixed(1):val.toFixed(2)); }
+      const x=i=>L+plotW*i/Math.max(points.length-1,1); const yQ=v=>T+plotH*(1-v/upper);
+      if(isRain){ const bw=Math.max(2,Math.min(12,plotW/Math.max(points.length,1)*0.55)); points.forEach((p,i)=>{ if(typeof p.value==='number'&&p.value>0){ const h=Math.max(1,plotH*0.32*p.value/max); add('rect',{x:x(i)-bw/2,y:T,width:bw,height:h,class:'rain',rx:0.5}); } }); }
+      else { let d=''; let pen=false; points.forEach((p,i)=>{ if(typeof p.value==='number'&&Number.isFinite(p.value)){ d+=(pen?'L':'M')+x(i).toFixed(1)+' '+yQ(p.value).toFixed(1)+' '; pen=true; } else pen=false; }); if(points.length===1&&numeric.length){ add('circle',{cx:x(0),cy:yQ(points[0].value),r:3.5,fill:'#0b6270'}); } else add('path',{d,class:'qline'}); }
+      const n=points.length; const stride=Math.max(1,Math.ceil(n/6)); for(let i=0;i<n;i+=stride){ const label=points[i].timestamp.replace('T',' ').slice(5,16); add('text',{x:x(i),y:H-16,'text-anchor':'middle',class:'axis'},label); } if((n-1)%stride!==0&&n>1) add('text',{x:x(n-1),y:H-16,'text-anchor':'end',class:'axis'},points[n-1].timestamp.replace('T',' ').slice(5,16));
+      add('line',{x1:L,x2:W-R,y1:T+plotH,y2:T+plotH,stroke:'#9bb9bd','stroke-width':1});
+    }
+    async function loadAlerts(){
+      const eventSelect=$('alert-event'); const old=eventSelect.value; eventSelect.replaceChildren(); const all=el('option','','全部场次'); all.value=''; eventSelect.append(all); for(const ev of state.events){ const o=el('option','',eventLabel(ev)); o.value=ev.event_id; eventSelect.append(o); } eventSelect.value=old;
+      const query=new URLSearchParams({limit:'100'}); if($('alert-status').value) query.set('status',$('alert-status').value); if(eventSelect.value) query.set('event_id',eventSelect.value);
+      const data=await api('/api/v1/qc/alerts?'+query.toString()); if(state.page!=='qc') return; $('alert-total').textContent=data.total+' 条（当前显示 '+data.items.length+'）'; const box=$('alerts-body');
+      if(!data.items.length){ box.replaceChildren(el('div','empty','当前筛选条件下没有质控告警。')); return; }
+      const scroll=el('div','scrollx'); const table=el('table','dense'); const thead=el('thead'); const hr=el('tr'); ['场次 / 时段','站点 / 列','规则','级别','状态与通知','说明','处置'].forEach(t=>hr.append(el('th','',t))); thead.append(hr); table.append(thead); const tbody=el('tbody');
+      for(const a of data.items){ const tr=el('tr'); if(a.status==='open' && a.severity==='P1') tr.className='alert-open';
+        const when=el('td'); when.append(el('b','',a.event_id),el('div','small muted',formatTime(a.obs_time)));
+        const where=el('td'); where.append(el('b','',a.station_code),el('div','small muted',a.column_name));
+        const status=el('td'); status.append(el('span','tag '+a.status,a.status==='open'?'待确认 open':(a.status==='acknowledged'?'已确认':'已关闭')),el('div','small muted','检测 '+formatTime(a.detected_at)));
+        if(a.notification_channels&&a.notification_channels.length) status.append(el('div','small muted','通知：'+a.notification_channels.join('、')+' · '+formatTime(a.notified_at)));
+        if(a.acknowledged_at) status.append(el('div','small muted','确认：'+formatTime(a.acknowledged_at)+' · '+shortId(a.acknowledged_by)));
+        const message=el('td'); message.append(el('div','',a.message)); if(a.note) message.append(el('div','small muted','确认说明：'+a.note));
+        const action=el('td'); if(a.status==='open' && state.user.role==='inspector'){ const b=el('button','btn sm','确认告警'); b.type='button'; b.addEventListener('click',()=>acknowledgeAlert(a,b)); action.append(b); } else action.append(el('span','small muted',a.status==='open'?'等待巡检员确认':'已留痕'));
+        tr.append(when,where,el('td','',a.rule_code),el('td','',a.severity),status,message,action); tbody.append(tr); }
+      table.append(tbody); scroll.append(table); box.replaceChildren(scroll);
+      box.append(el('p','small muted','共 '+data.total+' 条。确认动作仅追加确认状态、说明、操作者与时间，不改写原始观测或删除告警。'));
+    }
+    async function acknowledgeAlert(alert,button){
+      if(state.user.role!=='inspector') return;
+      const note=window.prompt('请输入确认说明（可选，最多 500 字符）。确认将记录操作者与时间，不修改原始观测。','巡检已核实，确认告警并继续跟踪。'); if(note===null) return;
+      if(note.length>500){ flash('确认说明不能超过 500 个字符'); return; }
+      button.disabled=true; flash('');
+      try{ const result=await api('/api/v1/qc/alerts/'+encodeURIComponent(alert.alert_id)+'/acknowledge',{method:'POST',headers:{'Idempotency-Key':newKey()},body:JSON.stringify(note.trim()?{note:note.trim()}:{})}); await loadAlerts(); if(state.page==='qc') flash('告警 '+shortId(result.alert_id)+' 已确认（'+result.status+'），操作已留痕；原始观测量未修改。','ok'); }
+      catch(error){ handleApiError(error); button.disabled=false; }
+    }
+    $('alert-status').addEventListener('change',()=>loadAlerts().catch(error=>flash(error.message))); $('alert-event').addEventListener('change',()=>loadAlerts().catch(error=>flash(error.message)));
+    async function loadParams(){
+      const data=await api('/api/v1/param-sets'); if(state.page!=='params') return; const box=$('params-body');
+      const table=el('table'); const thead=el('thead'); const hr=el('tr'); ['名称','版本','参数来源 / 说明','YAML SHA-256'].forEach(t=>hr.append(el('th','',t))); thead.append(hr); table.append(thead); const tbody=el('tbody');
+      for(const p of data.items){ const provenance=typeof p.provenance==='string'?p.provenance:JSON.stringify(p.provenance); const tr=el('tr'); [p.name,p.version,provenance||'—',p.yaml_sha256||'—'].forEach((v,i)=>{ const td=el('td'); if(i===3) td.style.fontFamily='Consolas, monospace'; td.textContent=String(v); tr.append(td); }); tbody.append(tr); }
+      table.append(tbody); box.replaceChildren(table);
+      box.append(el('p','small muted','共 '+data.total+' 个冻结参数集。参数登记只读；校验由 /health 的 param_registry 检查项报告。'));
+    }
+    const taskLabels={queued:'排队 queued',running:'执行中 running',succeeded:'成功 succeeded',failed:'失败 failed'};
+    const publishLabels={draft:'草案 draft',returned:'已退回 returned',issued:'已签发 issued'};
+    function handleApiError(error){ if(error && error.status===401){ state.token=''; sessionStorage.removeItem('qh_token'); showLogin('会话已过期，请重新登录。'); return; } flash((error && error.message) || '请求失败'); }
+    function formatTime(value){ if(!value) return '—'; const d=new Date(value); if(Number.isNaN(d.getTime())) return String(value); return d.toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}); }
+    function formatDuration(ms){ if(typeof ms!=='number' || !Number.isFinite(ms)) return '—'; return ms>=1000?(ms/1000).toFixed(2)+' s':Math.round(ms)+' ms'; }
+    function signed(value,digits){ return (typeof value==='number' && Number.isFinite(value))?(value>=0?'+':'')+value.toFixed(digits):'—'; }
+    function schemeName(id){ const s=state.schemes.find(x=>x.scheme_id===id); return s?s.name:shortId(id); }
+
+    // ---------- 预报表单 / 筛选 ----------
+    function fillForecastEventOptions(){
+      const sel=$('f-event'); const previous=sel.value; sel.replaceChildren();
+      for(const ev of state.events){ const o=el('option','',eventLabel(ev)); o.value=ev.event_id; sel.append(o); }
+      if(previous && state.events.some(e=>e.event_id===previous)) sel.value=previous;
+    }
+    function fillRecordSchemeFilter(){
+      const sel=$('record-scheme'); const previous=sel.value; sel.replaceChildren(); const all=el('option','','全部方案'); all.value=''; sel.append(all);
+      for(const s of state.schemes){ const o=el('option','',s.name+' · '+(s.status==='active'?'活动':'非活动')+' · rev '+s.revision); o.value=s.scheme_id; sel.append(o); }
+      if(previous && state.schemes.some(s=>s.scheme_id===previous)) sel.value=previous;
+    }
+    function fillForecastFilters(){ fillForecastEventOptions(); fillRecordSchemeFilter(); }
+    function renderForecastFormOptions(){
+      if(!state.user) return; const sel=$('f-scheme'); const previous=sel.value; sel.replaceChildren();
+      const actives=state.schemes.filter(s=>s.status==='active');
+      if(!actives.length){ const o=el('option','','暂无活动方案，请管理员先登记并激活'); o.value=''; sel.append(o); }
+      else { for(const s of actives){ const o=el('option','',s.name+' · rev '+s.revision+' · '+s.param_set_name+'/'+s.param_set_version); o.value=s.scheme_id; sel.append(o); } if(previous && actives.some(s=>s.scheme_id===previous)) sel.value=previous; }
+      const forecaster=state.user.role==='forecaster';
+      $('forecast-role-note').hidden=forecaster;
+      $('start-button').disabled=!forecaster || !actives.length;
+      $('forecast-form-hint').textContent=!forecaster ? '当前角色为'+(roleNames[state.user.role]||state.user.role)+'，仅预报员可以发起起报；你仍可查看列表、详情并导出，值班长可在详情页复核。' : (actives.length?'提交只创建任务（HTTP 202），不等同于签发产品；成功后由值班长复核、签发或退回。':'当前没有已激活方案，请管理员在「方案管理」登记并激活方案后再起报。');
+      $('f-priority').disabled=!forecaster; $('f-scheme').disabled=!forecaster; $('f-event').disabled=!forecaster;
+    }
+
+    // ---------- C1 方案管理（管理员写操作，其余角色只读） ----------
+    async function loadSchemes(){
+      const data=await api('/api/v1/schemes'); state.schemes=data.items;
+      if(state.user.role==='admin'){ const ps=await api('/api/v1/param-sets'); state.paramSets=ps.items; }
+      renderForecastFormOptions(); fillRecordSchemeFilter();
+      if(state.page==='schemes') renderSchemes();
+    }
+    function fillSchemeParams(){
+      const sel=$('sf-param'); const previous=sel.value; sel.replaceChildren();
+      if(!state.paramSets.length){ const o=el('option','','无可用冻结参数集'); o.value=''; sel.append(o); }
+      else { state.paramSets.forEach((p,i)=>{ const o=el('option','',p.name+' / '+p.version); o.value=String(i); sel.append(o); }); if(previous && Number(previous)<state.paramSets.length) sel.value=previous; else sel.value='0'; }
+      $('scheme-create').disabled=!state.paramSets.length;
+    }
+    function renderSchemes(){
+      const admin=state.user.role==='admin'; $('scheme-admin').hidden=!admin; if(admin) fillSchemeParams();
+      const box=$('schemes-body'); box.replaceChildren();
+      if(!state.schemes.length){ box.append(el('div','empty','暂无方案。管理员可在下方登记第一个方案，然后激活它。')); return; }
+      const scroll=el('div','scrollx'); const table=el('table','dense'); const thead=el('thead'); const hr=el('tr');
+      ['方案','方案编号','模型 / 参数集版本','调度','状态','修订','操作'].forEach(t=>hr.append(el('th','',t))); thead.append(hr); table.append(thead);
+      const tbody=el('tbody');
+      for(const s of state.schemes){
+        const tr=el('tr'); const nameTd=el('td'); nameTd.append(el('b','',s.name)); nameTd.append(el('div','small muted','登记 '+formatTime(s.created_at)+' · '+s.basin_id));
+        const idTd=el('td'); const idSpan=el('span','mono',shortId(s.scheme_id)); idSpan.title=s.scheme_id; idTd.append(idSpan);
+        const modelTd=el('td'); modelTd.append(el('b','',s.model_name+' / '+s.model_version)); modelTd.append(el('div','small muted',s.param_set_name+' / '+s.param_set_version));
+        const scheduleTd=el('td'); scheduleTd.append(el('span','tag',s.schedule_mode));
+        const statusTd=el('td'); statusTd.append(el('span','tag '+(s.status==='active'?'ok':s.status),s.status==='active'?'活动 active':(s.status==='inactive'?'已停用 inactive':'草稿 draft')));
+        if(s.first_activated_at) statusTd.append(el('div','small muted','首次激活 '+formatTime(s.first_activated_at)));
+        const actionTd=el('td'); const actions=el('div','row');
+        if(admin){
+          if(s.status==='active'){ const b=el('button','btn sm ghost','停用'); b.type='button'; b.addEventListener('click',()=>schemeAction(s.scheme_id,'deactivate','停用')); actions.append(b); }
+          else {
+            const b=el('button','btn sm','激活 / 切换'); b.type='button'; b.addEventListener('click',()=>schemeAction(s.scheme_id,'activate','激活 / 切换')); actions.append(b);
+            if(s.first_activated_at){ const r=el('button','btn sm ghost','回滚至该版本'); r.type='button'; r.addEventListener('click',()=>schemeAction(s.scheme_id,'rollback','回滚')); actions.append(r); }
+          }
+        } else actions.append(el('span','small muted','仅管理员可操作'));
+        actionTd.append(actions); tr.append(nameTd,idTd,modelTd,scheduleTd,statusTd,el('td','',String(s.revision)),actionTd); tbody.append(tr);
+      }
+      table.append(tbody); scroll.append(table); box.append(scroll);
+      box.append(el('p','small muted','共 '+state.schemes.length+' 个方案。活动方案最多一个；每次写操作由服务端返回 audit_id 并写入不可篡改审计链。'));
+    }
+    async function schemeAction(id,action,label){
+      if(state.user.role!=='admin') return;
+      const reason=window.prompt('请输入「'+label+'」原因（至少 2 个字符）：','管理员界面操作'); if(reason===null) return;
+      if(reason.trim().length<2){ flash('操作原因去除空白后至少 2 个字符'); return; }
+      flash('');
+      try{ const result=await api('/api/v1/schemes/'+encodeURIComponent(id)+'/'+action,{method:'POST',headers:{'Idempotency-Key':newKey()},body:JSON.stringify({reason:reason.trim()})}); await loadSchemes(); if(state.page==='schemes') flash('方案已执行「'+label+'」：'+(result.scheme?result.scheme.name:id)+' · 审计 '+shortId(result.audit_id),'ok'); }
+      catch(error){ handleApiError(error); }
+    }
+    $('schemes-refresh').addEventListener('click',()=>{ flash(''); loadSchemes().catch(handleApiError); });
+    $('scheme-form').addEventListener('submit', async event=>{
+      event.preventDefault(); if(state.user.role!=='admin') return;
+      const name=$('sf-name').value.trim(); const ps=state.paramSets[Number($('sf-param').value)];
+      if(!name){ flash('请输入方案名称'); return; } if(!ps){ flash('请选择冻结参数集'); return; }
+      $('scheme-create').disabled=true;
+      try{ const created=await api('/api/v1/schemes',{method:'POST',headers:{'Idempotency-Key':newKey()},body:JSON.stringify({name:name,basin_id:'qinghe',model_name:'xaj',model_version:'1.0.0',param_set_name:ps.name,param_set_version:ps.version,schedule_mode:'manual'})});
+        $('sf-name').value=''; state.schemes=(await api('/api/v1/schemes')).items; renderSchemes(); renderForecastFormOptions(); fillRecordSchemeFilter();
+        flash('新方案已登记为 draft：'+created.name+'（'+shortId(created.scheme_id)+'），请激活后起报。','ok');
+      }catch(error){ handleApiError(error); } finally{ $('scheme-create').disabled=!state.paramSets.length; }
+    });
+
+    // ---------- C2/C3 预报记录轮询 ----------
+    async function loadForecasts(){
+      if(state.page!=='forecast') return;
+      if(state.forecastLoading){ state.forecastDirty=true; return; }
+      clearForecastTimer(); state.forecastLoading=true;
+      try{
+        const query=new URLSearchParams({limit:'100'}); if($('record-status').value) query.set('task_status',$('record-status').value); if($('record-scheme').value) query.set('scheme_id',$('record-scheme').value);
+        const data=await api('/api/v1/forecasts?'+query.toString()); if(state.page!=='forecast') return;
+        const items=await Promise.all(data.items.map(async item=>{ try{ return await api('/api/v1/forecasts/'+encodeURIComponent(item.forecast_id)); }catch(error){ return Object.assign({},item,{_detailError:error.message}); } }));
+        if(state.page!=='forecast') return;
+        state.forecastItems=items; state.forecastTotal=data.total; renderForecastsTable();
+        if(state.selectedForecast){ const chosen=items.find(x=>x.forecast_id===state.selectedForecast); if(chosen) renderForecastDetail(chosen); else { state.selectedForecast=null; $('detail-panel').hidden=true; } }
+        if(items.some(x=>x.task_status==='queued'||x.task_status==='running')) state.forecastTimer=setTimeout(()=>{ state.forecastTimer=null; loadForecasts().catch(handleApiError); },1500);
+      } finally { state.forecastLoading=false; if(state.forecastDirty){ state.forecastDirty=false; clearForecastTimer(); state.forecastTimer=setTimeout(()=>{ state.forecastTimer=null; loadForecasts().catch(handleApiError); },60); } }
+    }
+    function renderForecastsTable(){
+      const items=state.forecastItems; const box=$('forecasts-body'); const succeeded=items.filter(x=>x.task_status==='succeeded').length, active=items.filter(x=>x.task_status==='queued'||x.task_status==='running').length, failed=items.filter(x=>x.task_status==='failed').length;
+      $('forecast-total').textContent='共 '+state.forecastTotal+' 条记录 · 当前列出的成功 '+succeeded+' · 排队/执行中 '+active+' · 失败 '+failed+(active?' · 自动刷新中…':'');
+      $('forecast-refreshed').textContent='最近刷新 '+new Date().toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false});
+      box.replaceChildren();
+      if(!items.length){ box.append(el('div','empty','当前筛选条件下暂无预报记录。预报员可在上方选择活动方案与历史场次，一键起报。')); return; }
+      const scroll=el('div','scrollx'); const table=el('table','dense'); const thead=el('thead'); const hr=el('tr');
+      ['起报时间','预报编号','场次','方案 / 修订','任务状态','发布状态','DC','操作'].forEach(t=>hr.append(el('th','',t))); thead.append(hr); table.append(thead); const tbody=el('tbody');
+      for(const d of items){
+        const tr=el('tr'); if(state.selectedForecast===d.forecast_id) tr.className='sel';
+        tr.append(el('td','',formatTime(d.created_at)));
+        const idTd=el('td'); const idSpan=el('span','mono',shortId(d.forecast_id)); idSpan.title=d.forecast_id; idTd.append(idSpan); tr.append(idTd);
+        const eventTd=el('td'); eventTd.append(el('b','',d.snapshot&&d.snapshot.event_id?d.snapshot.event_id:'窗口时段')); if(d.forecast_kind==='operational') eventTd.append(el('span','small muted',' · 业务')); tr.append(eventTd);
+        const schemeTd=el('td'); schemeTd.append(el('b','',schemeName(d.scheme_id))); schemeTd.append(el('div','small muted','rev '+d.scheme_revision+' · '+shortId(d.scheme_id))); tr.append(schemeTd);
+        const statusTd=el('td'); statusTd.append(el('span','tag '+d.task_status,taskLabels[d.task_status]||d.task_status)); if(d.replay_of_forecast_id) statusTd.append(el('div','small muted','回放自 '+shortId(d.replay_of_forecast_id))); tr.append(statusTd);
+        const pubTd=el('td'); pubTd.append(el('span','tag '+d.publish_status,publishLabels[d.publish_status]||d.publish_status)); tr.append(pubTd);
+        tr.append(el('td','',d.task_status==='succeeded'?fmtNum(d.metrics&&d.metrics.dc,4):'—'));
+        const actionTd=el('td'); const view=el('button','link','查看详情'); view.type='button'; view.addEventListener('click',()=>selectForecast(d.forecast_id)); actionTd.append(view); tr.append(actionTd);
+        tbody.append(tr);
+      }
+      table.append(tbody); scroll.append(table); box.append(scroll);
+    }
+    function selectForecast(id){ state.selectedForecast=id; renderForecastsTable(); const chosen=state.forecastItems.find(x=>x.forecast_id===id); if(chosen){ renderForecastDetail(chosen); if($('detail-panel').scrollIntoView) $('detail-panel').scrollIntoView({behavior:'smooth',block:'start'}); } }
+    $('forecast-refresh').addEventListener('click',()=>{ flash(''); loadForecasts().catch(handleApiError); });
+    ['record-status','record-scheme'].forEach(id=>$(id).addEventListener('change',()=>{ flash(''); loadForecasts().catch(handleApiError); }));
+    $('forecast-form').addEventListener('submit', async event=>{
+      event.preventDefault(); if(state.user.role!=='forecaster'){ flash('仅预报员（forecaster）可以发起起报'); return; }
+      const schemeId=$('f-scheme').value, eventId=$('f-event').value;
+      if(!schemeId){ flash('当前没有活动方案，请管理员先登记并激活方案。'); return; } if(!eventId){ flash('请选择历史场次'); return; }
+      $('start-button').disabled=true; flash('');
+      try{ const created=await api('/api/v1/forecasts',{method:'POST',headers:{'Idempotency-Key':newKey()},body:JSON.stringify({scheme_id:schemeId,forecast_kind:'historical_replay',priority:$('f-priority').value,input:{event_id:eventId}})});
+        state.selectedForecast=created.forecast_id; await loadForecasts();
+        if(state.page==='forecast') flash('已受理起报：'+created.forecast_id+'（'+created.task_status+'）。后台执行器正在异步调用模型服务，记录会自动刷新到任务终态。','ok');
+      }catch(error){ handleApiError(error); } finally{ renderForecastFormOptions(); }
+    });
+
+    async function downloadForecastCsv(id){
+      try{ const res=await fetch('/api/v1/forecasts/'+encodeURIComponent(id)+'/export',{headers:{'Authorization':'Bearer '+state.token,'Accept':'text/csv'}});
+        if(!res.ok){ let data=null; try{ data=await res.json(); }catch(_){} const error=new Error((data&&data.error&&data.error.message)||('导出失败（HTTP '+res.status+'）')); error.status=res.status; throw error; }
+        const blob=await res.blob(); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='forecast-'+id+'.csv'; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),2000);
+      }catch(error){ handleApiError(error); }
+    }
+    async function replayForecast(id){
+      flash('');
+      try{ const created=await api('/api/v1/forecasts/'+encodeURIComponent(id)+'/replay',{method:'POST',headers:{'Idempotency-Key':newKey()}}); state.selectedForecast=created.forecast_id; await loadForecasts(); if(state.page==='forecast') flash('已受理快照回放：新任务 '+created.forecast_id+'，来源预报 '+id+'；将按留存输入快照与版本重新计算。','ok'); }
+      catch(error){ handleApiError(error); }
+    }
+
+    // ---------- D3 值班长复核：退回、签发、更正与不可变产品 ----------
+    async function returnForecast(detail){
+      if(state.user.role!=='chief') return;
+      const opinion=window.prompt('请输入退回意见（至少 2 个字符）；退回不删除预报和结果，预报员可重新起报。','请复核输入与过程线后重新起报。'); if(opinion===null) return;
+      if(opinion.trim().length<2 || opinion.trim().length>2000){ flash('退回意见去除空白后应为 2–2000 个字符'); return; }
+      flash('');
+      try{ const result=await api('/api/v1/forecasts/'+encodeURIComponent(detail.forecast_id)+'/return',{method:'POST',headers:{'Idempotency-Key':newKey()},body:JSON.stringify({opinion:opinion.trim()})}); await loadForecasts(); if(state.page==='forecast') flash('已退回 '+shortId(result.forecast_id||detail.forecast_id)+'，状态 '+((result.forecast&&result.forecast.publish_status)||result.publish_status||'returned')+'；意见已与操作者留痕。','ok'); }
+      catch(error){ handleApiError(error); }
+    }
+    async function issueForecast(detail,isCorrection){
+      if(state.user.role!=='chief') return;
+      const opinion=window.prompt(isCorrection?'请输入更正签发意见（至少 2 个字符）。更正将生成新的不可变产品，不覆盖原产品。':'请输入签发意见（至少 2 个字符）；签发后冻结内容与 SHA-256，产品不可修改。','审核通过，同意签发。'); if(opinion===null) return;
+      if(opinion.trim().length<2 || opinion.trim().length>2000){ flash((isCorrection?'更正签发意见':'签发意见')+'去除空白后应为 2–2000 个字符'); return; }
+      const payload={opinion:opinion.trim()};
+      if(isCorrection){
+        const target=window.prompt('请输入被更正的既有产品编号（prd_…）。更正必须指向已签发产品；同一链不可分叉，一个产品最多更正一次。',''); if(target===null) return;
+        payload.supersedes_product_id=target.trim(); if(!payload.supersedes_product_id){ flash('签发更正产品必须填写被更正的产品编号'); return; }
+      }
+      flash('');
+      try{ const product=await api('/api/v1/forecasts/'+encodeURIComponent(detail.forecast_id)+'/issue',{method:'POST',headers:{'Idempotency-Key':newKey()},body:JSON.stringify(payload)}); await loadForecasts(); if(state.page==='forecast') flash((isCorrection?'已签发更正产品 ':'已签发产品 ')+product.product_id+'；内容摘要 '+shortId(product.content_sha256)+'，产品不可修改，原预报结果与产品保持不变。','ok'); }
+      catch(error){ handleApiError(error); }
+    }
+    function downloadProductJson(product){
+      const blob=new Blob([JSON.stringify(product,null,2)],{type:'application/json;charset=utf-8'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='product-'+product.product_id+'.json'; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),2000);
+    }
+    function renderProduct(box,product,detail){
+      box.className='product'; box.replaceChildren(); const content=product.content||{};
+      const head=el('div','product-head'); const titleWrap=el('div'); titleWrap.append(el('h4','','已签发产品 · 不可变只读'),el('div','small muted','签发即冻结；读取与导出不会重新计算或覆盖原始产品。')); const download=el('button','btn ghost sm','下载产品 JSON'); download.type='button'; download.addEventListener('click',()=>downloadProductJson(product)); head.append(titleWrap,el('span','tag issued','签发冻结 immutable'),download); box.append(head);
+      const dl=el('dl','kv'); const add=(k,v,title)=>{ const item=el('div'); const dd=el('dd','',v===null||v===undefined||v===''?'—':String(v)); if(title) dd.title=title; item.append(el('dt','',k),dd); dl.append(item); };
+      add('产品编号 / 预报编号',product.product_id+' / '+product.forecast_id); add('签发人 / 签发时间',product.issued_by+' · '+formatTime(product.issued_at)); add('产品内容 SHA-256',product.content_sha256,product.content_sha256); add('被更正的前序产品',product.supersedes_product_id,product.supersedes_product_id); add('流域 / 方案 / 修订',(content.basin_id||'—')+' · '+(content.scheme_id||'—')+' · rev '+(content.scheme_revision===undefined?'—':content.scheme_revision)); add('预报类型 / 冻结时段数',(content.forecast_kind||'—')+' · '+(Array.isArray(content.points)?content.points.length:0)+' 个时段'); add('冻结输入快照 ID',content.snapshot&&content.snapshot.snapshot_id,content.snapshot&&content.snapshot.snapshot_id); box.append(dl);
+      const opinion=el('p','product-opinion'); opinion.append(el('b','','签发意见：'),document.createTextNode(product.opinion||'—')); box.append(opinion);
+      const frozen=el('details'); const summary=el('summary','small muted','查看完整冻结内容（含过程点、指标、版本与快照）'); const pre=el('pre','jsonbox',JSON.stringify(product,null,2)); frozen.append(summary,pre); box.append(frozen);
+    }
+    async function loadForecastProduct(forecastId,ticket){
+      const box=$('product-view'); if(!box) return;
+      try{ const product=await api('/api/v1/forecasts/'+encodeURIComponent(forecastId)+'/product'); if(ticket!==state.productSeq || state.page!=='forecast' || state.selectedForecast!==forecastId) return; const live=$('product-view'); if(live) renderProduct(live,product,state.forecastItems.find(x=>x.forecast_id===forecastId)); }
+      catch(error){ if(ticket!==state.productSeq || state.page!=='forecast') return; const live=$('product-view'); if(live) live.replaceChildren(el('div','notice','产品读取失败：'+error.message)); }
+    }
+
+    // ---------- D2 详情：指标卡 + 原生 SVG 模拟/实测过程线 + 版本/快照 ----------
+    function renderForecastDetail(depth){
+      const detail=depth; state.productSeq+=1; const panel=$('detail-panel'); panel.hidden=false; $('detail-title').textContent='预报详情 · '+shortId(detail.forecast_id);
+      $('detail-sub').textContent=(detail.forecast_kind==='historical_replay'?'历史复盘':'业务预报')+' · '+formatTime(detail.created_at)+' · 请求人 '+detail.requested_by+' · 发布状态 '+(publishLabels[detail.publish_status]||detail.publish_status);
+      const actions=$('detail-actions'); actions.replaceChildren();
+      if(detail.task_status==='succeeded'){
+        const exportBtn=el('button','btn sm','导出 CSV'); exportBtn.type='button'; exportBtn.addEventListener('click',()=>downloadForecastCsv(detail.forecast_id)); actions.append(exportBtn);
+        if(state.user.role==='chief'){
+          if(detail.publish_status==='draft'){ const back=el('button','btn ghost sm','退回'); back.type='button'; back.addEventListener('click',()=>returnForecast(detail)); actions.append(back); }
+          if(detail.publish_status==='draft'){
+            const sign=el('button','btn sm','签发'); sign.type='button'; sign.dataset.action='issue'; sign.addEventListener('click',()=>issueForecast(detail,false)); actions.append(sign);
+            const correct=el('button','btn ghost sm','签发更正产品'); correct.type='button'; correct.dataset.action='issue-correction'; correct.addEventListener('click',()=>issueForecast(detail,true)); actions.append(correct);
+          }
+          if(detail.publish_status==='returned') actions.append(el('span','small muted','已退回：请重新起报；原预报保留只读，不可再签发'));
+        }
+        if(state.user.role==='forecaster' && !detail.replay_of_forecast_id){ const replayBtn=el('button','btn ghost sm','快照回放'); replayBtn.type='button'; replayBtn.addEventListener('click',()=>replayForecast(detail.forecast_id)); actions.append(replayBtn); }
+      }
+      const closeBtn=el('button','btn ghost sm','收起'); closeBtn.type='button'; closeBtn.addEventListener('click',()=>{ state.selectedForecast=null; panel.hidden=true; renderForecastsTable(); }); actions.append(closeBtn);
+      const body=$('detail-body'); body.replaceChildren();
+      if(detail._detailError){ const warn=el('div','notice'); warn.textContent='详情读取失败：'+detail._detailError+'（列表摘要仍可参考）'; body.append(warn); }
+      if(detail.task_status==='failed'){ const failed=el('div','notice'); const err=detail.error||{}; failed.append(el('b','',(err.code||'FORECAST_FAILED')+' · ')); failed.append(document.createTextNode((err.message||'模型执行失败')+'；可重试：'+(err.retryable?'是':'否')+'。失败任务不产生过程线或指标，也不能导出。')); body.append(failed); }
+      if(detail.task_status==='queued'||detail.task_status==='running'){ const pending=el('div','notice blue'); pending.textContent=(detail.task_status==='queued'?'任务已受理，正在排队等待执行器。':'任务执行中，应用正在轮询独立模型服务。')+' 页面每 1.5 秒自动刷新；请保持本页打开。'; body.append(pending); }
+      if(detail.task_status==='succeeded' && detail.publish_status==='issued'){ const pv=el('div','loading','正在读取已签发产品…'); pv.id='product-view'; body.append(pv); void loadForecastProduct(detail.forecast_id,state.productSeq); }
+      if(detail.task_status==='succeeded'){
+        const m=detail.metrics||{}; const grid=el('div','metricgrid');
+        const addMetric=(label,value,sub)=>{ const card=el('div','metric'); card.append(el('div','mk',label),el('div','mv',value),el('div','ms',sub)); grid.append(card); };
+        addMetric('DC · 确定性系数',fmtNum(m.dc,4),m.na_reason?('不可计算：'+m.na_reason):'越接近 1 拟合越好');
+        addMetric('RMSE · 均方根误差',fmtNum(m.rmse,3),'单位 m³/s，越小越好');
+        addMetric('KGE · 综合效率',fmtNum(m.kge,4),'越接近 1 越好');
+        addMetric('洪峰流量误差',m.peak_err_pct===null||m.peak_err_pct===undefined?'—':signed(m.peak_err_pct,2)+'%','实测 '+fmtNum(m.peak_obs_m3s,1)+' / 模拟 '+fmtNum(m.peak_sim_m3s,1)+' m³/s');
+        addMetric('峰现时间误差',m.peak_time_err_h===null||m.peak_time_err_h===undefined?'—':signed(m.peak_time_err_h,1)+' h','模拟洪峰相对实测洪峰的时差');
+        addMetric('径流深误差',m.runoff_depth_err_pct===null||m.runoff_depth_err_pct===undefined?'—':signed(m.runoff_depth_err_pct,2)+'%','实测 '+fmtNum(m.runoff_depth_obs_mm,2)+' / 模拟 '+fmtNum(m.runoff_depth_sim_mm,2)+' mm');
+        addMetric('任务耗时',formatDuration(detail.duration_ms),'尝试 '+detail.attempt_count+' 次 · '+(detail.finished_at?'已完成':'—'));
+        body.append(grid);
+        body.append(el('div','subhead','模拟 vs 实测过程线 · 逐时段雨量'));
+        const wrap=el('div','chartwrap'); wrap.append(drawForecastChart(detail.points||[])); body.append(wrap);
+        const legend=el('div','legend'); [['','模拟流量 Qsim (m³/s)'],['obs','实测流量 Qobs (m³/s)'],['rain','逐时段雨量 P (mm，顶部倒挂)']].forEach(([cls,text])=>{ const span=el('span'); const i=el('i','legendline '+cls); span.append(i,document.createTextNode(text)); legend.append(span); }); body.append(legend);
+        if(detail.state_end){ body.append(el('div','subhead','预报末状态 state_end')); const stateDl=el('dl','kv'); ['WU','WL','WD','S','QS','QI','QG'].forEach(key=>{ const item=el('div'); item.append(el('dt','',key),el('dd','',fmtNum(detail.state_end[key],4))); stateDl.append(item); }); body.append(stateDl); }
+        const points=detail.points||[]; body.append(el('div','subhead','逐时段结果（'+points.length+' 个时段，按 period_index 升序）'));
+        const pointScroll=el('div','scrollx'); const pointTable=el('table','dense'); const pthead=el('thead'); const phr=el('tr');
+        ['时段','时间','雨量 mm','蒸发 mm','模拟流量 m³/s','实测流量 m³/s','地表径流 QS','壤中流 QI','地下水 QG','张力水 W mm','壤中水 S mm','产流 R mm'].forEach(t=>phr.append(el('th','',t))); pthead.append(phr); pointTable.append(pthead); const pbody=el('tbody');
+        for(const p of points){ const tr=el('tr'); [String(p.period_index),formatTime(p.timestamp),fmtNum(p.rain_mm,2),fmtNum(p.evap_mm,2),fmtNum(p.sim_q_m3s,3),p.observed_q_m3s===null||p.observed_q_m3s===undefined?'—（无实测）':fmtNum(p.observed_q_m3s,3),fmtNum(p.qs_m3s,3),fmtNum(p.qi_m3s,3),fmtNum(p.qg_m3s,3),fmtNum(p.w_mm,3),fmtNum(p.s_mm,3),fmtNum(p.r_mm,3)].forEach(v=>tr.append(el('td','',v))); pbody.append(tr); }
+        pointTable.append(pbody); pointScroll.append(pointTable); body.append(pointScroll);
+      }
+      body.append(el('div','subhead','版本与输入快照（随预报冻结）'));
+      const dl=el('dl','kv'); const addKV=(k,v,title)=>{ const item=el('div'); const dd=el('dd','',v===null||v===undefined||v===''?'—':String(v)); if(title) dd.title=title; item.append(el('dt','',k),dd); dl.append(item); };
+      const versions=detail.versions||{}, snap=detail.snapshot||{};
+      addKV('方案 / 修订',schemeName(detail.scheme_id)+' · '+detail.scheme_id+' · rev '+detail.scheme_revision);
+      addKV('预报类型 / 优先级',detail.forecast_kind+' · '+detail.priority);
+      addKV('任务状态 / 发布状态',detail.task_status+' · '+detail.publish_status);
+      addKV('模型版本',(versions.model_name||'—')+' / '+(versions.model_version||'—'));
+      addKV('参数集版本',(versions.param_set_name||'—')+' / '+(versions.param_set_version||'—'));
+      addKV('参数 YAML SHA-256',versions.yaml_sha256,versions.yaml_sha256);
+      addKV('输入快照 ID',snap.snapshot_id,snap.snapshot_id);
+      addKV('场次 / 窗口',snap.event_id?snap.event_id:'时间窗口（业务预报）');
+      addKV('快照载荷 SHA-256',snap.payload_sha256,snap.payload_sha256);
+      addKV('快照创建时间',formatTime(snap.created_at));
+      addKV('请求人',detail.requested_by);
+      addKV('起报受理时间',formatTime(detail.created_at));
+      addKV('开始 → 完成',detail.started_at?formatTime(detail.started_at)+' → '+formatTime(detail.finished_at):'尚未开始');
+      addKV('尝试次数 / 耗时',detail.attempt_count+' 次 · '+formatDuration(detail.duration_ms));
+      addKV('请求 ID / 受理审计 ID',detail.request_id+' / '+detail.audit_id);
+      if(detail.replay_of_forecast_id) addKV('回放来源预报',detail.replay_of_forecast_id,detail.replay_of_forecast_id);
+      body.append(dl);
+    }
+    function drawForecastChart(points){
+      const NS='http://www.w3.org/2000/svg'; const svg=document.createElementNS(NS,'svg'); svg.setAttribute('viewBox','0 0 980 420'); svg.setAttribute('role','img'); svg.setAttribute('aria-label','模拟流量与实测流量过程线，附逐时段雨量柱');
+      const add=(tag,attrs,text)=>{ const n=document.createElementNS(NS,tag); for(const [k,v] of Object.entries(attrs||{})) n.setAttribute(k,String(v)); if(text!==undefined) n.textContent=text; svg.append(n); return n; };
+      const W=980,H=420,L=64,R=24,T=36,B=38; const n=points.length;
+      if(!n){ add('text',{x:W/2,y:H/2,'text-anchor':'middle',class:'fcaxis'},'暂无过程线数据'); return svg; }
+      const plotW=W-L-R; const x=i=>L+(n===1?plotW/2:plotW*i/(n-1));
+      const rainTop=T, rainHeight=74; const rains=points.map(p=>typeof p.rain_mm==='number'&&Number.isFinite(p.rain_mm)?p.rain_mm:0); const maxRain=Math.max(1,...rains);
+      add('text',{x:L,y:T-14,class:'fcaxis'},'雨量 P (mm) · 顶部倒挂'); add('text',{x:W-R,y:T-14,'text-anchor':'end',class:'fcaxis'},'最大 '+maxRain.toFixed(1)+' mm');
+      add('line',{x1:L,x2:W-R,y1:rainTop,y2:rainTop,class:'fcgrid'});
+      const bw=Math.max(2,Math.min(10,plotW/Math.max(n,1)*0.55));
+      points.forEach((p,i)=>{ const value=rains[i]; if(value>0){ const h=Math.max(1,rainHeight*value/maxRain); add('rect',{x:x(i)-bw/2,y:rainTop,width:bw,height:h,class:'fcrain',rx:0.6}); } });
+      const values=[]; points.forEach(p=>{ if(typeof p.sim_q_m3s==='number'&&Number.isFinite(p.sim_q_m3s)) values.push(p.sim_q_m3s); if(typeof p.observed_q_m3s==='number'&&Number.isFinite(p.observed_q_m3s)) values.push(p.observed_q_m3s); });
+      const qTop=T+rainHeight+40, qBottom=H-B, qH=qBottom-qTop; const maxQ=Math.max(1,...values)*1.12;
+      add('text',{x:L,y:qTop-12,class:'fcaxis'},'流量 Q (m³/s)');
+      for(let i=0;i<=4;i++){ const y=qTop+qH*i/4; add('line',{x1:L,x2:W-R,y1:y,y2:y,class:'fcgrid'}); const value=maxQ*(1-i/4); add('text',{x:L-8,y:y+3,'text-anchor':'end',class:'fcaxis'},value>=100?value.toFixed(0):value.toFixed(1)); }
+      add('line',{x1:L,x2:W-R,y1:qBottom,y2:qBottom,class:'fcbase'});
+      const line=(key,cls)=>{ let d=''; let pen=false; points.forEach((p,i)=>{ const v=p[key]; if(typeof v==='number'&&Number.isFinite(v)){ const yy=qBottom-qH*v/maxQ; d+=(pen?' L ':' M ')+x(i).toFixed(1)+' '+yy.toFixed(1); pen=true; } else pen=false; }); if(d) add('path',{d:d.trim(),class:cls}); };
+      line('sim_q_m3s','fcsim'); line('observed_q_m3s','fcobs');
+      const stride=Math.max(1,Math.ceil(n/8)); for(let i=0;i<n;i+=stride){ const label=String(points[i].timestamp||'').replace('T',' ').slice(5,16); add('text',{x:x(i),y:H-14,'text-anchor':'middle',class:'fcaxis'},label); }
+      if((n-1)%stride!==0 && n>1){ add('text',{x:x(n-1),y:H-14,'text-anchor':'end',class:'fcaxis'},String(points[n-1].timestamp||'').replace('T',' ').slice(5,16)); }
+      return svg;
+    }
+    // ---------- D4 每日运行监控与通知投递健康 ----------
+    function rateText(value){ return typeof value==='number'&&Number.isFinite(value)?(value*100).toFixed(1)+'%':'—'; }
+    function renderMonitorSummary(host,items){ host.replaceChildren(); for(const [label,value,sub] of items){ const card=el('div','metric'); card.append(el('div','mk',label),el('div','mv',String(value)),el('div','ms',sub)); host.append(card); } }
+    function renderNotificationHealth(health){
+      const box=$('notify-body'); box.replaceChildren(); const item=health&&health.checks&&health.checks.notification_delivery;
+      if(!item){ box.append(el('div','notice','健康检查未返回通知投递摘要。')); return; }
+      const grid=el('div','metricgrid');
+      const add=(label,value,sub)=>{ const card=el('div','metric'); card.append(el('div','mk',label),el('div','mv',String(value)),el('div','ms',sub)); grid.append(card); };
+      add('投递状态',item.status==='ok'?'正常':'已降级',item.message||'没有待重试的失败投递'); add('已送达',item.delivered===undefined?'—':item.delivered,'本地日志 / 配置的 webhook 成功记录'); add('待投递',item.pending===undefined?'—':item.pending,'已入箱，等待异步执行'); add('待重试失败',item.failed===undefined?'—':item.failed,'超过最大尝试次数前会按退避重试'); add('最早未送达时间',formatTime(item.oldest_undelivered_at),'pending 或 failed 的最早入箱时间'); box.append(grid);
+      box.append(el('p','small muted','本地渠道逐条写入应用数据库同目录的 notifications.jsonl（JSON Lines）；数据库保留渠道投递状态、尝试次数、最后失败原因与下次重试时间。若配置 webhook，将同时投递本地与 webhook。失败不会回滚已经签发的产品。'));
+    }
+    async function loadMonitoring(){
+      const input=$('monitor-date'); if(!input.value) input.value=new Date(Date.now()+8*3600*1000).toISOString().slice(0,10);
+      const [data,health]=await Promise.all([api('/api/v1/monitoring/daily?date='+encodeURIComponent(input.value)),api('/health')]); if(state.page!=='monitoring') return;
+      renderMonitorSummary($('monitor-summary'),[
+        ['数据到达率',rateText(data.data_arrival_rate),'已观察到且非拒绝 ÷ 已入库观测单元；无样本为 —'],
+        ['缺测数',data.missing_count,'value_status=missing 的入库观测单元'],
+        ['预报成功率',rateText(data.forecast_success_rate),'成功 '+data.forecast_succeeded+' / 全部 '+data.forecast_total+' 个当日任务'],
+        ['平均任务耗时',formatDuration(data.avg_duration_ms),'仅统计成功且记录 duration_ms 的任务'],
+        ['7 日滚动 DC',fmtNum(data.rolling_dc,4),'截至该日最近 7 个自然日的非空 DC 算术平均'],
+        ['统计生成时间',formatTime(data.generated_at),'业务日按 Asia/Shanghai 自然日归属']
+      ]);
+      $('monitor-meta').textContent='统计日期 '+data.date+' · 时区 '+data.timezone+' · 预报归属按创建时间，到达率/缺测按入库观测时段，滚动 DC 无样本为空。';
+      renderNotificationHealth(health);
+    }
+    $('monitor-refresh').addEventListener('click',()=>{ flash(''); loadMonitoring().catch(handleApiError); });
+    $('notify-refresh').addEventListener('click',()=>{ flash(''); api('/health').then(renderNotificationHealth).catch(handleApiError); });
+
+    // ---------- D5 管理员全链审计 ----------
+    const auditActions=['SCHEME_CREATED','SCHEME_ACTIVATED','SCHEME_DEACTIVATED','SCHEME_ROLLED_BACK','FORECAST_REQUESTED','FORECAST_SUCCEEDED','FORECAST_FAILED','FORECAST_REPLAYED','FORECAST_RETURNED','PRODUCT_ISSUED','PRODUCT_CORRECTION_ISSUED','QC_ALERT_ACKNOWLEDGED'];
+    async function loadAudit(offset){
+      const sel=$('audit-action'); if(sel.options.length===1) auditActions.forEach(a=>{ const o=el('option','',a); o.value=a; sel.append(o); });
+      if(typeof offset==='number') state.auditOffset=Math.max(0,offset);
+      const query=new URLSearchParams({limit:'50',offset:String(state.auditOffset||0)});
+      for(const [id,key] of [['audit-action','action'],['audit-entity','entity_type'],['audit-entity-id','entity_id'],['audit-actor','actor_user_id']]){ const value=$(id).value.trim(); if(value) query.set(key,value); }
+      const data=await api('/api/v1/audit-logs?'+query.toString()); if(state.page!=='audit') return; state.auditTotal=data.total; state.auditOffset=data.offset;
+      const box=$('audit-body'); box.replaceChildren(); const summary=el('div','row'); summary.append(el('span','tag',data.total+' 条'),el('span','small muted','当前第 '+(data.total?data.offset+1:0)+'–'+Math.min(data.offset+data.items.length,data.total)+' 条 · 服务端倒序返回，最上方为最新记录')); box.append(summary);
+      if(!data.items.length){ box.append(el('div','empty','当前筛选条件下没有审计记录。')); return; }
+      const scroll=el('div','scrollx'); const table=el('table','dense'); const thead=el('thead'); const hr=el('tr'); ['发生时间（上海）','操作者','动作','实体与迁移','原因 / 上下文','追加链哈希','请求 ID'].forEach(t=>hr.append(el('th','',t))); thead.append(hr); table.append(thead); const tbody=el('tbody');
+      for(const a of data.items){ const tr=el('tr');
+        tr.append(el('td','',formatTime(a.occurred_at)));
+        const who=el('td'); who.append(el('b','',a.actor_label||shortId(a.actor_user_id)),el('div','small muted',(roleNames[a.actor_role]||a.actor_role||'—')+' · '+a.actor_user_id)); tr.append(who);
+        tr.append(el('td','',a.action));
+        const entity=el('td'); entity.append(el('b','',a.entity_type),el('div','small muted mono',a.entity_id)); entity.title=a.entity_type+' / '+a.entity_id; const move=el('div','small muted',(a.from_state||'—')+' → '+(a.to_state||'—')); entity.append(move); tr.append(entity);
+        const context=el('td'); context.append(el('div','',a.reason||'—')); if(a.details && Object.keys(a.details).length){ const details=el('details'); details.append(el('summary','small muted','查看上下文'),el('div','small audit-detail',JSON.stringify(a.details))); context.append(details); } tr.append(context);
+        const chain=el('td'); const hash=el('div','mono small',shortId(a.entry_hash)); hash.title=a.entry_hash; const prev=el('div','mono small muted','prev '+shortId(a.prev_hash)); prev.title=a.prev_hash; chain.append(hash,prev); tr.append(chain);
+        const req=el('td'); const reqText=el('span','mono small',shortId(a.request_id)); reqText.title=a.request_id; req.append(reqText); tr.append(req);
+        tbody.append(tr);
+      }
+      table.append(tbody); scroll.append(table); box.append(scroll);
+      const pager=el('div','row'); pager.style.marginTop='14px'; const prevBtn=el('button','btn ghost sm','上一页'); prevBtn.type='button'; prevBtn.disabled=data.offset<=0; prevBtn.addEventListener('click',()=>loadAudit(Math.max(0,data.offset-50)).catch(handleApiError)); const nextBtn=el('button','btn ghost sm','下一页'); nextBtn.type='button'; nextBtn.disabled=data.offset+data.items.length>=data.total; nextBtn.addEventListener('click',()=>loadAudit(data.offset+50).catch(handleApiError)); pager.append(prevBtn,nextBtn); box.append(pager);
+    }
+    $('audit-filter').addEventListener('submit',event=>{ event.preventDefault(); flash(''); loadAudit(0).catch(handleApiError); });
+    (async()=>{ if(!state.token){ showLogin(''); return; } try{ await enterApp(); }catch(error){ state.token=''; sessionStorage.removeItem('qh_token'); showLogin(error.status===401?'会话已失效，请重新登录。':error.message); } })();
+  </script>
+</body>
+</html>
