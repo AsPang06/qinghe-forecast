@@ -44,6 +44,21 @@ jobs:
       - name: Contract structure, RBAC and trust boundary checks
         run: python -X utf8 tools/validate_contract.py
 
+      - name: Isolated backup, restore, and restart drill on loopback
+        run: |
+          python -X utf8 scripts/smoke_day28.py --work-dir _probe/ci-closure/source --result-json _probe/ci-closure/source/http-e2e.json
+          python -X utf8 scripts/backup_restore_drill.py --source-dir _probe/ci-closure/source --backup-dir _probe/ci-closure/backup --restore-dir _probe/ci-closure/restore --result-json _probe/ci-closure/backup-restore-result.json
+
+      - name: Upload backup and restore drill results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-backup-restore-${{ github.sha }}
+          if-no-files-found: warn
+          path: |
+            _probe/ci-closure/source/http-e2e.json
+            _probe/ci-closure/backup-restore-result.json
+
       - name: Final report TOC, page map and text-quality anchors
         run: python -X utf8 tools/check_report.py --expect report/build/v20-pages-actual.json
 
@@ -53,3 +68,61 @@ jobs:
 
       - name: External OpenAPI 3.1 lint (Redocly CLI 2.99.0)
         run: npx --yes @redocly/cli@2.99.0 lint openapi.yaml --extends=minimal
+
+  container-build-and-http:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+      QINGHE_HTTP_PORT: "18000"
+      # 仅用于本作业的临时回环栈；随 GitHub 托管运行器销毁，不是生产凭据。
+      QINGHE_BOOTSTRAP_PASSWORD: "Qinghe-CI-ephemeral-only"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Install verified HTTP acceptance dependencies
+        run: python -X utf8 -m pip install -r requirements-dev.txt
+
+      - name: Build final images from source without a pre-existing application image
+        run: |
+          docker image rm qinghe-forecast:day28-local || true
+          docker compose build --no-cache
+
+      - name: Start the two-service stack and wait for health
+        run: docker compose up -d --wait --wait-timeout 300
+
+      - name: Real HTTP golden path against the built Compose stack
+        run: >-
+          python -X utf8 scripts/smoke_day28.py
+          --base-url http://127.0.0.1:18000
+          --bootstrap-password "$QINGHE_BOOTSTRAP_PASSWORD"
+          --key-prefix ci-container-
+          --work-dir _probe/ci-container
+          --result-json _probe/ci-container/http-e2e.json
+
+      - name: Capture container health and diagnostics
+        if: always()
+        run: |
+          mkdir -p _probe/ci-container
+          docker compose ps -a > _probe/ci-container/compose-ps.txt
+          docker compose logs --no-color > _probe/ci-container/compose.log || true
+
+      - name: Upload container acceptance results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-container-http-${{ github.sha }}
+          if-no-files-found: warn
+          path: |
+            _probe/ci-container/http-e2e.json
+            _probe/ci-container/compose-ps.txt
+            _probe/ci-container/compose.log
+
+      - name: Stop and remove the ephemeral Compose stack
+        if: always()
+        run: docker compose down -v --remove-orphans
