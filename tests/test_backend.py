@@ -498,7 +498,9 @@ class ModelServiceContractTests(unittest.TestCase):
                     payload = result.json()
                     if payload["status"] == "succeeded":
                         break
-                    self.assertEqual(payload["status"], "running")
+                    # 重启恢复会先把中断作业重新排入 queued，再由后台 worker 领取为 running；
+                    # 轮询可能观察到任一过渡态，不应把合法的 queued 瞬间误判为失败。
+                    self.assertIn(payload["status"], {"queued", "running"})
                     time.sleep(0.01)
                 self.assertEqual(payload["status"], "succeeded", payload)
                 self.assertEqual(len(payload["result"]["points"]), 4)
