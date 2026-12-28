@@ -31,15 +31,15 @@ python -X utf8 -m coverage report -m --fail-under=80
 python -X utf8 -m ruff check .
 python -X utf8 tools/validate_contract.py
 python -X utf8 tools/check_docs.py
-python -X utf8 tools/check_report_v22.py
+python -X utf8 tools/check_report_v23.py
 npx --yes @redocly/cli@2.99.0 lint openapi.yaml --extends=minimal
 ```
 
 - 先安装运行与测试依赖；完整依赖清单见 `requirements.txt`、`requirements-dev.txt`。测试应无跳过；若环境缺 pandas 等依赖导致跳过，请在 PR 与验证记录里如实写明覆盖范围。
 - 数值/资料改动：贴出四场 DC/RMSE 与门禁结果，说明与基线差异。
-- 仅文档改动：至少运行 `tools/check_docs.py`；改动契约还需跑契约检查，涉及报告内容还需跑 `tools/check_report_v22.py` 或必要的渲染检查。重新生成设计图时运行 `python -X utf8 tools/generate_diagrams.py` 并目检三张 PNG。
+- 仅文档改动：至少运行 `tools/check_docs.py`；改动契约还需跑契约检查，涉及报告内容还需跑 `tools/check_report_v23.py` 或必要的渲染检查。重新生成设计图时运行 `python -X utf8 tools/generate_diagrams.py` 并目检三张 PNG。
 - 契约变更：重跑 `validate_contract.py`、Redocly lint 和全套测试，并同步需求、架构、测试报告与运行手册；外部 lint 通过不代表运行时行为已实现，业务规则仍需集成测试。
-- 新的验证记录按验证主题归档，附环境、命令、结果和限制，保存在 PR 或新的主题证据目录中；目录名、文件名和正文不以具体日期或时刻命名，原始日志中的机器时间字段保留。不要覆盖 `report/build/v22-*` 的核验记录。`_evidence/` 保存原始运行证据，其结论应结合对应验证范围与[测试报告](docs/测试报告.md)阅读。截图与图表以仓库内实际文件为准，不伪造终端或通过记录。
+- 新的验证记录按验证主题归档，附环境、命令、结果和限制，保存在 PR 或新的主题证据目录中；目录名、文件名和正文不以具体日期或时刻命名，原始日志中的机器时间字段保留。不要覆盖 `report/build/v22-*`、`report/build/v23-*` 的核验记录。`_evidence/` 保存原始运行证据，其结论应结合对应验证范围与[测试报告](docs/测试报告.md)阅读。截图与图表以仓库内实际文件为准，不伪造终端或通过记录。
 
 ## 4. 简短评审与合并
 

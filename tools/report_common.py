@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Shared presentation helpers for the current report builders and checkers.
 
-Only active v2.2 tooling depends on this module. Frozen report versions and
-their build scripts are archived in Git history instead of the current tree.
+The v2.3 result-oriented report is the active edition.  The earlier v2.2
+builder remains in the tree as a frozen historical generator, and the optional
+arguments added for v2.3 preserve its original defaults.
 """
 from __future__ import annotations
 
@@ -168,6 +169,54 @@ def add_page_field(paragraph, size=8.5, color=MUTED):
     set_run(paragraph.add_run(" 页"), size=size, color=color)
 
 
+def add_bookmark(paragraph, name: str, bookmark_id: int):
+    """Wrap a heading's content in a named Word bookmark."""
+    start = OxmlElement("w:bookmarkStart")
+    start.set(qn("w:id"), str(bookmark_id))
+    start.set(qn("w:name"), name)
+    end = OxmlElement("w:bookmarkEnd")
+    end.set(qn("w:id"), str(bookmark_id))
+    ppr = paragraph._p.pPr
+    paragraph._p.insert(1 if ppr is not None else 0, start)
+    paragraph._p.append(end)
+    return paragraph
+
+
+def add_internal_link(paragraph, anchor: str, text: str, **run_kwargs):
+    """Add a clickable internal hyperlink to a bookmark in the same document."""
+    hyperlink = OxmlElement("w:hyperlink")
+    hyperlink.set(qn("w:anchor"), anchor)
+    hyperlink.set(qn("w:history"), "1")
+    run = paragraph.add_run(text)
+    set_run(run, **run_kwargs)
+    hyperlink.append(run._r)
+    paragraph._p.append(hyperlink)
+    return hyperlink
+
+
+def add_pageref_field(paragraph, bookmark: str, placeholder: str = "00", **run_kwargs):
+    """Add a PAGEREF field with a cached placeholder for deterministic export."""
+    run = paragraph.add_run()
+    set_run(run, **run_kwargs)
+    begin = OxmlElement("w:fldChar")
+    begin.set(qn("w:fldCharType"), "begin")
+    run._r.append(begin)
+    instr = OxmlElement("w:instrText")
+    instr.set(qn("xml:space"), "preserve")
+    instr.text = f" PAGEREF {bookmark} \\h "
+    run._r.append(instr)
+    sep = OxmlElement("w:fldChar")
+    sep.set(qn("w:fldCharType"), "separate")
+    run._r.append(sep)
+    value = OxmlElement("w:t")
+    value.text = placeholder
+    run._r.append(value)
+    end = OxmlElement("w:fldChar")
+    end.set(qn("w:fldCharType"), "end")
+    run._r.append(end)
+    return run
+
+
 def body(doc, text="", *, indent=True, after=4, before=0, size=10.5, color=INK):
     p = doc.add_paragraph()
     p.paragraph_format.space_after = Pt(after)
@@ -205,23 +254,27 @@ def bullet(doc, text, *, bold_lead=None, size=10.3, after=3, line_spacing=1.42):
     return p
 
 
-def heading1(doc, text, bookmark=None):
+def heading1(doc, text, bookmark=None, bookmark_id=None):
     p = doc.add_paragraph(style="Heading 1")
     p.paragraph_format.space_before = Pt(2)
     p.paragraph_format.space_after = Pt(13)
     add_run(p, text, size=18.5, bold=True, color=DEEP)
     para_border(p, "bottom", GOLD, "16", "6")
+    if bookmark and bookmark_id is not None:
+        add_bookmark(p, bookmark, bookmark_id)
     return p
 
 
-def heading2(doc, text):
+def heading2(doc, text, bookmark=None, bookmark_id=None):
     p = doc.add_paragraph(style="Heading 2")
     add_run(p, text, size=13.5, bold=True, color=TEAL)
+    if bookmark and bookmark_id is not None:
+        add_bookmark(p, bookmark, bookmark_id)
     return p
 
 
-def caption(doc, text):
-    p = doc.add_paragraph()
+def caption(doc, text, style=None):
+    p = doc.add_paragraph(style=style) if style else doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
     p.paragraph_format.keep_with_next = True
     p.paragraph_format.space_before = Pt(8)
@@ -311,7 +364,8 @@ def callout(doc, title, lines, *, fill=PALE, accent=TEAL, title_color=DEEP, widt
     return table
 
 
-def add_figure(doc, path: Path, width_cm: float, number_title: str, source="", *, after_space=6):
+def add_figure(doc, path: Path, width_cm: float, number_title: str, source="", *, after_space=6,
+               caption_style=None):
     if not path.exists():
         raise FileNotFoundError(path)
     with Image.open(path) as im:
@@ -324,7 +378,7 @@ def add_figure(doc, path: Path, width_cm: float, number_title: str, source="", *
     p.paragraph_format.line_spacing = 1.0
     run = p.add_run()
     run.add_picture(str(path), width=Cm(width_cm))
-    cap = doc.add_paragraph()
+    cap = doc.add_paragraph(style=caption_style) if caption_style else doc.add_paragraph()
     cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
     cap.paragraph_format.space_before = Pt(1)
     cap.paragraph_format.space_after = Pt(4 if not source else 1)

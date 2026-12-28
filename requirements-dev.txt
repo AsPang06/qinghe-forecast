@@ -3,7 +3,7 @@
 pandas>=2.2,<4
 # 仅在重新生成设计图时使用 tools/generate_diagrams.py。
 Pillow>=10,<13
-# 仅在重新生成当前总报告或检查 PDF 目录/文本时使用 tools/build_report_v22.py（共享样式在 report_common.py）、check_report_v22.py。
+# 仅在重新生成当前总报告或检查 PDF 目录/文本时使用 tools/build_report_v23.py（共享样式在 report_common.py）、check_report_v23.py。
 # python-docx 生成 .docx，pypdf 独立抽取 PDF 文本核验目录/锚点。
 # 无头转 PDF 还需要操作系统安装 LibreOffice（非 pip 依赖；质量收口阶段实测 26.8.2.2）。
 python-docx>=1.1,<2

@@ -2,7 +2,7 @@
 
 青河流域洪水预报系统把新安江水文模型封装为可查询、可预报、可复核、可签发、可审计的防汛业务应用。系统覆盖从资料导入到正式产品与审计追溯的完整闭环：**资料入库与质控 → 方案与版本治理 → 手工/自动调度预报 → 复核签发与更正 → 通知、监控和审计**。
 
-本仓库包含数值内核、独立模型服务、业务应用、浏览器工作台、OpenAPI 契约、容器部署、自动化测试与工程文档。代码与 [OpenAPI 契约](openapi.yaml) 版本为 `0.2.0`；唯一的随仓库分发报告是 [总结报告 v2.2](report/青河流域洪水预报系统（二期）总结报告_v2.2.pdf)。
+本仓库包含数值内核、独立模型服务、业务应用、浏览器工作台、OpenAPI 契约、容器部署、自动化测试与工程文档。代码与 [OpenAPI 契约](openapi.yaml) 版本为 `0.2.0`；唯一的随仓库分发报告是 [总结报告 v2.3](report/青河流域洪水预报系统（二期）总结报告_v2.3.pdf)。
 
 ## 1. 项目成果
 
@@ -86,7 +86,7 @@ docker compose ps
 | 分支覆盖率 | **84%**（3267 statements / 435 missed / 856 branches / 173 partial），高于 80% 门槛 |
 | 数值回归 | 四场冻结洪水 **4/4 PASS**，最大 DC 降幅 `1.478e-5`，门限为单场不超过 `0.01` |
 | 静态与契约 | Ruff 全部通过；OpenAPI 轻量检查通过：**32 operations / 12 app_writes / 71 schemas / 264 refs** |
-| 总结报告 v2.2 | **36 页**，目录 47/47、关键锚点 56 个、36/36 页可抽取文本 |
+| 总结报告 v2.3 | **29 页**，目录 44/44、关键锚点 41 个、29/29 页可抽取文本，报告结构与字体检查通过 |
 | 本机双进程 HTTP | `pass=true`；四角色 RBAC、方案、起报/退回/签发/回放/更正、质控、监控、审计与通知全链路通过，通知 7 条全部投递 |
 | 无头 Edge 基础 UI | **42/42** 项、9 张截图，控制台错误、运行时异常、失败请求均为 0 |
 | 单机备份恢复/重启 | `pass=true`；源/快照业务指纹一致，恢复后可读历史并新增业务，审计链 18 条、两库完整性通过 |
@@ -107,7 +107,7 @@ docker compose ps
 
 | 文档 | 内容 |
 |---|---|
-| [总结报告 v2.2（PDF）](report/青河流域洪水预报系统（二期）总结报告_v2.2.pdf) / [DOCX](report/青河流域洪水预报系统（二期）总结报告_v2.2.docx) | 项目背景、需求、总体设计、模型与实现、测试验收、总结与展望；对照课程 M1–M5 与 O1–O4。 |
+| [总结报告 v2.3（PDF）](report/青河流域洪水预报系统（二期）总结报告_v2.3.pdf) / [DOCX](report/青河流域洪水预报系统（二期）总结报告_v2.3.docx) | 数值基础、需求、领域模型、系统架构、交付成果与验证、课程要求对照与后续路线；对照课程 M1–M5 与 O1–O4。 |
 | [软件需求规格说明](docs/SRS.md) | 角色、功能与非功能需求、数据与接口约束、需求追踪及边界。 |
 | [总体架构](docs/architecture.md) | 五层逻辑架构、两进程部署、关键机制与技术选型。 |
 | [领域模型](docs/domain-model.md) | 23 张应用库表、实体关系、状态机与 12 条核心业务不变量。 |
@@ -116,7 +116,7 @@ docker compose ps
 | [架构决策记录](docs/adr/0001-modular-monolith-and-model-service.md) | ADR 0001–0005：模块化单体、SQLite 事务审计、契约信任边界、冻结参数与回放、可靠性与质量门禁。 |
 | [贡献指南](CONTRIBUTING.md) | 分支与提交、不可破坏的领域事实、提交前验证与文档写作规范。 |
 
-工程图由 [tools/generate_diagrams.py](tools/generate_diagrams.py) 生成，包括[总体架构](docs/diagrams/architecture.png)、[业务流程](docs/diagrams/business-flow.png)与[实体关系图](docs/diagrams/er.png)。报告 DOCX 可由 [tools/build_report_v22.py](tools/build_report_v22.py) 重建，PDF 核验由 [tools/check_report_v22.py](tools/check_report_v22.py) 完成。
+工程图由 [tools/generate_diagrams.py](tools/generate_diagrams.py) 生成，包括[总体架构](docs/diagrams/architecture.png)、[业务流程](docs/diagrams/business-flow.png)与[实体关系图](docs/diagrams/er.png)。报告 DOCX 可由 [tools/build_report_v23.py](tools/build_report_v23.py) 重建，PDF 核验由 [tools/check_report_v23.py](tools/check_report_v23.py) 完成。
 
 运行验证的原始日志、结果 JSON 与截图保存在 [`_evidence/`](_evidence/README.md)，主要入口为[运行验证证据](_evidence/post-delivery-revalidation/README.md)。原始证据保留机器生成的现场字段，作为可复核附件，不改变本页与现行工程文档所描述的最终系统行为。
 
@@ -126,7 +126,7 @@ docker compose ps
 qinghe-forecast/
   README.md                 项目总览与成果
   docs/                     需求、架构、领域模型、测试报告、运行手册、ADR 与设计图
-  report/                   总结报告 v2.2（DOCX/PDF）与构建核验记录
+  report/                   总结报告 v2.3（DOCX/PDF）与构建核验记录
   src/xaj/                  新安江数值内核、输入验证与评价指标
   src/qinghe/               模型服务、应用 API、领域服务、存储、调度与可观测性
   web/index.html            原生浏览器工作台

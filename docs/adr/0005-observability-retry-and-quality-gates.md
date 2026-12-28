@@ -14,7 +14,7 @@
 2. **有界重试与清晰终态。** `ForecastWorker` 只为 `retryable=True` 的瞬态模型失败重试（不可达、超时、暂不可判定作业状态、模型作业超时等）。默认额外重试 `QINGHE_FORECAST_MAX_RETRIES=2`，总尝试次数为 1 + 额外重试；退避为基础秒数 `× 2^(n−1)`（基础默认 0.25 秒）。每次尝试前持久推进 `attempt_count`，调用幂等键按尝试区分（首次 `qhm-{forecast_id}`，后续带 `-r{n}`），worker 停止后不再安排重试。重试耗尽，或校验、结构、令牌、快照、业务一致性异常不可重试时，任务进入 `failed`，保留脱敏信息且不产生产品。失败不原地复活，人工通过新起报或回放恢复；并发认领或计数不一致以不可重试失败结束，不覆盖终态。
 3. **可关联、低泄露的可观测性。** 响应返回 `X-Request-ID`；`access.jsonl` 追加方法、路径、状态、耗时与请求标识；`model-calls.jsonl` 按 `forecast_id` 与尝试序号记录调用结果、时长、错误码、是否可重试及是否将重试。日志不记录请求体、查询串、认证头、Cookie、口令或内部令牌。`/health` 检查数据库、参数注册表、模型服务与通知投递，返回当前进程 runtime/资源与最近 500 个 HTTP 样本；它是即时诊断快照、重启清零，不是持久 APM 或容量 SLA。业务日统计另由受 RBAC 保护的聚合提供，缺少合格分母时返回 `null`，不伪造为 0。
 4. **通知 outbox 与失败可见。** 业务事件先写本地通知箱，再写通知 JSONL 或可配置 webhook；投递状态单独更新，投递失败不回写已提交业务或审计。`OperationsWorker` 周期性处理到期投递并保留重试状态，失败反映在健康检查中。外部 webhook、短信与政务网关未做生产联调。
-5. **可重复的质量门禁。** `tests/regression.py` 执行四场冻结回归；`pytest` 运行全量自动化；`coverage --branch --source=src` 要求分支综合覆盖率不低于 80%；Ruff 检查代码风格与常见错误；`tools/validate_contract.py` 检查 OpenAPI、角色矩阵与信任边界；`tools/check_report_v22.py` 核对报告页数、目录、锚点与文本；`tools/check_docs.py` 检查现行 Markdown 的链接、锚点与可移植性。门禁失败须定位原因并修正实现或如实报告，不修改冻结数据、阈值或原始记录换取通过。
+5. **可重复的质量门禁。** `tests/regression.py` 执行四场冻结回归；`pytest` 运行全量自动化；`coverage --branch --source=src` 要求分支综合覆盖率不低于 80%；Ruff 检查代码风格与常见错误；`tools/validate_contract.py` 检查 OpenAPI、角色矩阵与信任边界；`tools/check_report_v23.py` 核对报告页数、目录、书签、结构、字体与文本；`tools/check_docs.py` 检查现行 Markdown 的链接、锚点与可移植性。门禁失败须定位原因并修正实现或如实报告，不修改冻结数据、阈值或原始记录换取通过。
 6. **验证可复现且边界透明。** 质量门禁由脚本与 CI 工作流承载。测试与运行记录保存原始日志、结果 JSON 与必要截图，覆盖本机自动化、静态核验、本机双进程 HTTP、无头 Edge 基础 UI、单机备份恢复/重启和本地 Docker HTTP 验证。验证结论只适用于对应版本、环境和范围；新增控件未验证的浏览器交互、远端 CI 状态及生产化边界须在测试报告中明确说明。
 
 ## 结果与代价

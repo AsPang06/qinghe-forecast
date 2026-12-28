@@ -2,6 +2,8 @@
 
 本目录是交付后补充复验阶段针对当前 `main` 工作树的本机现场记录，不覆盖 [`report/build/v22-*`](../../report/build/) 的既有签核日志。签核读数与本阶段补充复验的关系见[测试报告](../../docs/测试报告.md)。
 
+本目录中的报告核验记录对应当时的总结报告 v2.2。现行总结报告为 [v2.3](../../report/青河流域洪水预报系统（二期）总结报告_v2.3.pdf)，其核验记录见 [`report/build/v23-report-check.log`](../../report/build/v23-report-check.log)。
+
 ## 1. 阶段环境与范围
 
 - Windows 11（10.0.26300），Python 3.14.8，Node.js v24.21.0；无头浏览器为本机 Microsoft Edge，Docker 容器为 Linux 镜像。
