@@ -24,7 +24,8 @@ from .errors import ApiError, install_error_handlers
 from .forecast_worker import ForecastWorker
 from .operations_worker import OperationsWorker
 from .forecasting import (
-    create_forecast, export_forecast_csv, get_forecast_detail, list_forecasts, replay_forecast,
+    compare_forecasts, create_forecast, export_error_analysis_csv, export_forecast_csv,
+    get_forecast_detail, list_forecasts, replay_forecast,
 )
 from .governance import (
     Actor, create_scheme, delete_scheme, get_scheme_schedule, list_audit_logs, list_schemes, transition_scheme,
@@ -558,6 +559,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             content=("\ufeff" + text).encode("utf-8"), media_type="text/csv; charset=utf-8",
             headers={"Content-Disposition": f'attachment; filename="{filename}"', "X-Content-Type-Options": "nosniff"},
         )
+
+    @app.get("/api/v1/forecasts/{forecast_id}/error-analysis")
+    async def forecast_error_analysis(
+        forecast_id: str,
+        user: AuthContext = Depends(require_roles(*ROLES)),
+    ):
+        text, filename = export_error_analysis_csv(str(settings.app_db_path), forecast_id)
+        return FastApiResponse(
+            content=("\ufeff" + text).encode("utf-8"), media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"', "X-Content-Type-Options": "nosniff"},
+        )
+
+    @app.get("/api/v1/forecasts/{forecast_id}/compare")
+    async def forecast_compare(
+        forecast_id: str,
+        with_forecast_id: str = Query(..., min_length=1),
+        user: AuthContext = Depends(require_roles(*ROLES)),
+    ):
+        return compare_forecasts(str(settings.app_db_path), forecast_id, with_forecast_id)
 
     # ------------------------------------------------------------------
     # 审计（核心业务贯通阶段 C6）：仅 admin 可读，倒序并支持实体/动作/操作人/时间过滤。

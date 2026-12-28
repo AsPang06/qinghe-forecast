@@ -38,6 +38,8 @@ EXPECTED_ROLES = {
     "getForecast": ALL,
     "adjustForecastInitialState": ["chief"],
     "getForecastExport": ALL,
+    "getForecastErrorAnalysis": ALL,
+    "compareForecasts": ALL,
     "replayForecast": ["forecaster"],
     "returnForecast": ["chief"],
     "issueProduct": ["chief"],
@@ -214,6 +216,20 @@ def check(doc: dict[str, Any]) -> list[str]:
     ok("FORECAST_INITIAL_STATE_ADJUSTED" in schemas["AuditAction"]["enum"], "初态校正必须进入审计动作")
     detail_required = set(schemas["ForecastDetail"].get("required", []))
     ok({"initial_state", "initial_state_adjustments", "schedule"} <= detail_required, "ForecastDetail 必须回注初态、校正记录与调度来源")
+    # UC3：对比与误差分析导出只读、对所有角色开放；对比必须显式声明另一方预报参数。
+    ok(actual_roles.get("compareForecasts") == ALL, "compareForecasts 应允许所有已认证角色")
+    ok(actual_roles.get("getForecastErrorAnalysis") == ALL, "getForecastErrorAnalysis 应允许所有已认证角色")
+    compare_op = doc["paths"]["/api/v1/forecasts/{forecast_id}/compare"]["get"]
+    compare_params = [resolve(doc, p["$ref"]) if "$ref" in p else p for p in compare_op.get("parameters", [])]
+    ok(
+        any(p.get("name") == "with_forecast_id" and p.get("in") == "query" and p.get("required") is True for p in compare_params),
+        "compareForecasts 必须声明必填查询参数 with_forecast_id",
+    )
+    ok(
+        schemas["ForecastComparison"].get("additionalProperties") is False and schemas["MetricDeltas"].get("additionalProperties") is False,
+        "ForecastComparison 与 MetricDeltas 必须封闭",
+    )
+    ok("409" in doc["paths"]["/api/v1/forecasts/{forecast_id}/error-analysis"]["get"]["responses"], "误差分析导出必须声明 409")
     adjust_op = doc["paths"]["/api/v1/forecasts/{forecast_id}/initial-state"]["post"]
     ok(adjust_op["requestBody"]["content"]["application/json"]["schema"].get("$ref") == "#/components/schemas/InitialStateRequest", "初态校正入参 schema 引用不符")
     schedule_op = doc["paths"]["/api/v1/schemes/{scheme_id}/schedule"]["get"]

@@ -159,6 +159,14 @@ docker compose -p qinghe-local-alt ps
 - 成功时在同一事务写入 `scheme_deletions` 墓碑与 `SCHEME_DELETED` 审计，不物理删除方案、修订、预报或审计；普通查询不再返回该方案，重复删除为 `404`。
 - 同键同载荷重放首次结果，不产生第二份墓碑；同键异载荷返回 `409 IDEMPOTENCY_KEY_REUSED`。删除不可撤销，只能通过整库备份恢复；不要直接操作数据库删除记录。
 
+### 4.6 历史复盘：误差分析导出与预报对比
+
+成功预报详情页提供「导出 CSV」（原始逐时段列）与「导出误差分析 CSV」两个只读动作，详情底部可选择另一份成功预报点击「对比选中的预报」。对应接口（全部已认证角色可读）：
+
+- `GET /api/v1/forecasts/{forecast_id}/error-analysis`：返回 UTF-8（带 BOM）CSV，分为元数据（`字段,值`）、汇总指标（`指标,值,单位`，键名与详情 `metrics` 一致，含 `dc`、`rmse`、`kge`、`peak_obs_m3s`、`peak_sim_m3s`、`peak_err_pct`、`peak_time_err_h`、`runoff_depth_obs_mm`、`runoff_depth_sim_mm`、`runoff_depth_err_pct`、`na_reason`）与逐时段误差（`error_q_m3s = sim_q_m3s − observed_q_m3s`、`abs_error_q_m3s`、`rel_error_pct`、`observed_depth_mm`、`sim_depth_mm`、`depth_error_mm`）三段；无实测时段误差列留空。仅 `succeeded` 可导出，其他状态返回 `409`。
+- `GET /api/v1/forecasts/{forecast_id}/compare?with_forecast_id=<另一份成功预报>`：返回左/右两份预报的版本、快照、指标、`metric_deltas`（右减左）与逐时段 `sim_diff_q_m3s`（左模拟减右模拟）及双方误差。两份均须 `succeeded` 且时段数量一致；时段数不一致返回 `409`（`reason=comparison_timeline_mismatch`），跨场次对比时 `timeline_match=false`。
+- 两个接口只读取已落库的 `forecast_metrics`/`forecast_points`，不调用模型服务、不写数据库、不追加审计、不修改原预报；相同请求重复调用结果一致。单场 40 时段逐时段误差可与汇总指标交叉核对（逐时段径流深求和不大于浮点误差地等于汇总径流深）。
+
 ## 5. 角色与权限
 
 | 角色 | 主要权限 |

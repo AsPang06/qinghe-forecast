@@ -22,7 +22,11 @@ from .governance import (
 from .storage import connect
 from .timeutil import canonical_json, now_utc, parse_json
 
+from xaj import DT_H, F_BASIN_KM2
+
 STATIONS = {"rain": "QH-AREA", "evap": "QH-EVAP", "q": "QH-OUTLET"}
+# 逐时段流量（m³/s）折算径流深（mm）的系数，与 xaj.metrics 的径流深指标口径一致。
+MM_PER_CMS = DT_H * 3600.0 / (F_BASIN_KM2 * 1e6) * 1000.0
 STATE_KEYS = ("WU", "WL", "WD", "S", "QS", "QI", "QG")
 METRIC_KEYS = (
     "dc", "rmse", "kge", "peak_obs_m3s", "peak_sim_m3s", "peak_err_pct", "peak_time_err_h",
@@ -204,6 +208,179 @@ def export_forecast_csv(db_path: str, forecast_id: str) -> tuple[str, str]:
     for point in point_rows:
         writer.writerow([point[column] if point[column] is not None else "" for column in columns])
     return output.getvalue(), f"forecast-{forecast_id}.csv"
+
+
+def _finite_number(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    return number if math.isfinite(number) else None
+
+
+def _csv_number(value: Any) -> str:
+    number = _finite_number(value)
+    return "" if number is None else repr(number)
+
+
+def export_error_analysis_csv(db_path: str, forecast_id: str) -> tuple[str, str]:
+    """导出成功预报的误差分析 CSV：元数据、汇总指标与逐时段误差。
+
+    只读取已落库的 metrics/points，不重算模型、不写数据库、不改动原预报。
+    汇总指标逐项取自 forecast_metrics，与详情接口的 metrics 同源同值；
+    逐时段误差 = 模拟流量 − 实测流量（无实测时段留空，不以零值替代）。
+    """
+    with closing(connect(db_path)) as conn:
+        row = conn.execute("SELECT * FROM forecasts WHERE forecast_id=?", (forecast_id,)).fetchone()
+        if row is None:
+            raise ApiError(404, "RESOURCE_NOT_FOUND", "请求的预报不存在")
+        if row["task_status"] != "succeeded":
+            raise ApiError(409, "STATE_CONFLICT", "只有执行成功的预报才能导出误差分析", {"current_status": row["task_status"]})
+        metric_row = conn.execute("SELECT * FROM forecast_metrics WHERE forecast_id=?", (forecast_id,)).fetchone()
+        point_rows = conn.execute(
+            "SELECT * FROM forecast_points WHERE forecast_id=? ORDER BY period_index", (forecast_id,)
+        ).fetchall()
+        snapshot = conn.execute("SELECT * FROM input_snapshots WHERE snapshot_id=?", (row["snapshot_id"],)).fetchone()
+    if metric_row is None or not point_rows or snapshot is None:
+        # 防御：事务保证成功状态必与完整结果一并提交。
+        raise ApiError(500, "INTERNAL_ERROR", "预报结果不完整")
+
+    units = {
+        "dc": "无量纲", "rmse": "m3/s", "kge": "无量纲",
+        "peak_obs_m3s": "m3/s", "peak_sim_m3s": "m3/s", "peak_err_pct": "%",
+        "peak_time_err_h": "h", "runoff_depth_obs_mm": "mm", "runoff_depth_sim_mm": "mm",
+        "runoff_depth_err_pct": "%",
+    }
+    output = io.StringIO(newline="")
+    writer = csv.writer(output, lineterminator="\r\n")
+    writer.writerow(["字段", "值"])
+    metadata = [
+        ("预报编号", row["forecast_id"]),
+        ("方案编号", row["scheme_id"]),
+        ("方案修订", row["scheme_revision"]),
+        ("预报类型", row["forecast_kind"]),
+        ("发布状态", row["publish_status"]),
+        ("场次", snapshot["event_id"] or ""),
+        ("输入快照", row["snapshot_id"]),
+        ("快照载荷 SHA-256", snapshot["payload_sha256"]),
+        ("模型版本", f"{row['frozen_model_name']} / {row['frozen_model_version']}"),
+        ("参数集版本", f"{row['frozen_param_set_name']} / {row['frozen_param_set_version']}"),
+        ("参数 YAML SHA-256", row["frozen_yaml_sha256"]),
+        ("回放来源预报", row["replay_of_forecast_id"] or ""),
+        ("完成时间", row["finished_at"] or ""),
+    ]
+    for key, value in metadata:
+        writer.writerow([key, value])
+    writer.writerow([])
+    writer.writerow(["指标", "值", "单位"])
+    for key in METRIC_KEYS:
+        writer.writerow([key, _csv_number(metric_row[key]), units.get(key, "")])
+    writer.writerow(["na_reason", metric_row["na_reason"] or "", ""])
+    writer.writerow([])
+    writer.writerow([
+        "period_index", "timestamp", "rain_mm", "evap_mm", "observed_q_m3s", "sim_q_m3s",
+        "error_q_m3s", "abs_error_q_m3s", "rel_error_pct",
+        "observed_depth_mm", "sim_depth_mm", "depth_error_mm",
+    ])
+    for point in point_rows:
+        observed = _finite_number(point["observed_q_m3s"])
+        simulated = _finite_number(point["sim_q_m3s"])
+        error = simulated - observed if observed is not None and simulated is not None else None
+        relative = error / observed * 100.0 if error is not None and observed else None
+        writer.writerow([
+            point["period_index"], point["timestamp"], _csv_number(point["rain_mm"]), _csv_number(point["evap_mm"]),
+            _csv_number(observed), _csv_number(simulated), _csv_number(error),
+            _csv_number(abs(error) if error is not None else None), _csv_number(relative),
+            _csv_number(observed * MM_PER_CMS if observed is not None else None),
+            _csv_number(simulated * MM_PER_CMS if simulated is not None else None),
+            _csv_number(error * MM_PER_CMS if error is not None else None),
+        ])
+    return output.getvalue(), f"forecast-{forecast_id}-error-analysis.csv"
+
+
+def _comparison_side(conn: Any, row: Any) -> dict[str, Any]:
+    snapshot = conn.execute("SELECT * FROM input_snapshots WHERE snapshot_id=?", (row["snapshot_id"],)).fetchone()
+    metric_row = conn.execute("SELECT * FROM forecast_metrics WHERE forecast_id=?", (row["forecast_id"],)).fetchone()
+    if snapshot is None or metric_row is None:
+        raise ApiError(500, "INTERNAL_ERROR", "预报结果不完整")
+    return {
+        "forecast_id": row["forecast_id"],
+        "scheme_id": row["scheme_id"],
+        "scheme_revision": int(row["scheme_revision"]),
+        "forecast_kind": row["forecast_kind"],
+        "priority": row["priority"],
+        "publish_status": row["publish_status"],
+        "replay_of_forecast_id": row["replay_of_forecast_id"],
+        "requested_by": row["requested_by"],
+        "created_at": row["created_at"],
+        "finished_at": row["finished_at"],
+        "versions": _versions_view(row),
+        "snapshot": _snapshot_ref(snapshot),
+        "metrics": _metrics_view(metric_row),
+    }
+
+
+def compare_forecasts(db_path: str, forecast_id: str, other_forecast_id: str) -> dict[str, Any]:
+    """按时段对齐两份成功预报：各自指标、指标差（右−左）与逐时段误差/模拟差。
+
+    只读取既有预报、指标与过程点，不触发模型重算、不改写任何记录。
+    """
+    if forecast_id == other_forecast_id:
+        raise validation_error("with_forecast_id", "must_differ", "对比目标不能与当前预报相同")
+    with closing(connect(db_path)) as conn:
+        rows: list[Any] = []
+        for target_id in (forecast_id, other_forecast_id):
+            row = conn.execute("SELECT * FROM forecasts WHERE forecast_id=?", (target_id,)).fetchone()
+            if row is None:
+                raise ApiError(404, "RESOURCE_NOT_FOUND", "请求的预报不存在", {"forecast_id": target_id})
+            if row["task_status"] != "succeeded":
+                raise ApiError(
+                    409, "STATE_CONFLICT", "只有执行成功的预报可以参与对比",
+                    {"forecast_id": target_id, "current_status": row["task_status"]},
+                )
+            rows.append(row)
+        left_points = conn.execute(
+            "SELECT * FROM forecast_points WHERE forecast_id=? ORDER BY period_index", (forecast_id,)
+        ).fetchall()
+        right_points = conn.execute(
+            "SELECT * FROM forecast_points WHERE forecast_id=? ORDER BY period_index", (other_forecast_id,)
+        ).fetchall()
+        sides = [_comparison_side(conn, rows[0]), _comparison_side(conn, rows[1])]
+    if not left_points or not right_points:
+        raise ApiError(500, "INTERNAL_ERROR", "预报结果不完整")
+    if len(left_points) != len(right_points):
+        raise ApiError(
+            409, "STATE_CONFLICT", "两份预报的时段数量不一致，无法按时段对齐对比",
+            {"reason": "comparison_timeline_mismatch", "left_periods": len(left_points), "right_periods": len(right_points)},
+        )
+    timeline_match = all(a["timestamp"] == b["timestamp"] for a, b in zip(left_points, right_points))
+    metric_deltas: dict[str, float | None] = {}
+    for key in METRIC_KEYS:
+        left_value = _finite_number(sides[0]["metrics"][key])
+        right_value = _finite_number(sides[1]["metrics"][key])
+        metric_deltas[key] = (right_value - left_value) if left_value is not None and right_value is not None else None
+    points: list[dict[str, Any]] = []
+    for left_point, right_point in zip(left_points, right_points):
+        left_obs, right_obs = _finite_number(left_point["observed_q_m3s"]), _finite_number(right_point["observed_q_m3s"])
+        left_sim, right_sim = _finite_number(left_point["sim_q_m3s"]), _finite_number(right_point["sim_q_m3s"])
+        points.append({
+            "period_index": int(left_point["period_index"]),
+            "left_timestamp": left_point["timestamp"],
+            "right_timestamp": right_point["timestamp"],
+            "left_observed_q_m3s": left_obs,
+            "right_observed_q_m3s": right_obs,
+            "left_sim_q_m3s": left_sim,
+            "right_sim_q_m3s": right_sim,
+            "left_error_q_m3s": (left_sim - left_obs) if left_sim is not None and left_obs is not None else None,
+            "right_error_q_m3s": (right_sim - right_obs) if right_sim is not None and right_obs is not None else None,
+            "sim_diff_q_m3s": (left_sim - right_sim) if left_sim is not None and right_sim is not None else None,
+        })
+    return {
+        "left": sides[0],
+        "right": sides[1],
+        "timeline_match": timeline_match,
+        "metric_deltas": metric_deltas,
+        "points": points,
+    }
 
 
 # ---------------------------------------------------------------------------

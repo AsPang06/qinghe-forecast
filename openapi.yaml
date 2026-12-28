@@ -15,6 +15,7 @@ info:
     - 预报成功后的 `points` 是冻结输入上的模型结果；正式产品只能由 chief 签发，签发后只读。
     - 非手工方案按 `Asia/Shanghai` 到期生成 queued 预报；仅上一段成功的 `state_end` 可作为下一段初态。
     - 只有 chief 可在 queued 阶段校正初始状态；原快照不变，新快照、前后值与原因在同事务留痕。
+    - 历史复盘的误差分析导出与预报对比均为只读：只读取已落库指标与过程点，不触发模型重算、不改写原预报。
 
     通用约定：JSON 编码；时间为带时区的 ISO 8601 date-time，业务日历使用 `Asia/Shanghai`；
     金额不适用；Q 流量的单位在字段名中携带（m3/s），水深与降水为 mm。所有 list 采用 `limit`/`offset`。
@@ -839,6 +840,102 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/forecasts/{forecast_id}/error-analysis:
+    get:
+      operationId: getForecastErrorAnalysis
+      tags: [预报]
+      summary: 导出成功预报的误差分析（CSV）
+      description: 全部已认证角色可读。仅 task_status=succeeded 可导出；只读取已落库的 metrics 与 points，不触发模型重算、不修改原预报。UTF-8（带 BOM）、RFC 4180 逗号分隔；文件分三段：元数据（字段,值）、汇总指标（指标,值,单位；指标键名与 ForecastMetrics 一致）、逐时段误差（period_index 起 12 列，error_q_m3s = sim_q_m3s − observed_q_m3s，无实测时段误差列留空，observed_depth_mm/sim_depth_mm 为逐时段径流深折算，depth_error_mm = error_q_m3s × 时段径流深系数）。汇总指标与 GET /forecasts/{forecast_id} 的 metrics 逐项一致。
+      x-required-roles: [forecaster, chief, admin, inspector]
+      parameters:
+        - $ref: '#/components/parameters/ForecastId'
+      responses:
+        '200':
+          description: 误差分析 CSV；汇总指标与详情一致，逐时段行按 period_index 升序。
+          headers:
+            Content-Disposition:
+              description: 附件文件名 forecast-{forecast_id}-error-analysis.csv。
+              schema:
+                type: string
+            X-Content-Type-Options:
+              schema:
+                type: string
+                const: nosniff
+          content:
+            text/csv:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: 任务尚未成功（queued/running/failed）没有可导出的误差分析。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/forecasts/{forecast_id}/compare:
+    get:
+      operationId: compareForecasts
+      tags: [预报]
+      summary: 对比两份成功预报的指标与过程线
+      description: 全部已认证角色可读。路径中的 forecast_id 为左、with_forecast_id 为右，按 period_index 对齐；两份均须 succeeded 且时段数量一致（否则 409），不触发模型重算、不改写任何记录。metric_deltas 为右减左；sim_diff_q_m3s 为左模拟减右模拟；timeline_match 表示两序列逐点时间戳是否一致（跨场次对比为 false，仍按 period_index 对齐）。
+      x-required-roles: [forecaster, chief, admin, inspector]
+      parameters:
+        - $ref: '#/components/parameters/ForecastId'
+        - name: with_forecast_id
+          in: query
+          required: true
+          description: 参与对比的另一份成功预报编号。
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: 两份预报的指标、指标差与逐时段误差/模拟差。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForecastComparison'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: 任一方尚未成功，或两份预报的时段数量不一致。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              examples:
+                notSucceeded:
+                  value:
+                    error:
+                      code: STATE_CONFLICT
+                      message: 只有执行成功的预报可以参与对比
+                      request_id: req_compare_01
+                      details:
+                        forecast_id: fc_01JXAJ0002
+                        current_status: running
+                periodMismatch:
+                  value:
+                    error:
+                      code: STATE_CONFLICT
+                      message: 两份预报的时段数量不一致，无法按时段对齐对比
+                      request_id: req_compare_02
+                      details:
+                        reason: comparison_timeline_mismatch
+                        left_periods: 40
+                        right_periods: 2
         '422':
           $ref: '#/components/responses/ValidationFailed'
   /api/v1/forecasts/{forecast_id}/replay:
@@ -2186,6 +2283,102 @@ components:
         na_reason:
           type: [string, 'null']
           description: 无实测指标时说明原因；历史回放成功且实测齐全时须为 null。
+    ForecastComparisonSide:
+      type: object
+      additionalProperties: false
+      required: [forecast_id, scheme_id, scheme_revision, forecast_kind, priority, publish_status, replay_of_forecast_id, requested_by, created_at, finished_at, versions, snapshot, metrics]
+      properties:
+        forecast_id: {type: string}
+        scheme_id: {type: string}
+        scheme_revision:
+          type: integer
+          minimum: 1
+        forecast_kind:
+          $ref: '#/components/schemas/ForecastKind'
+        priority:
+          $ref: '#/components/schemas/Priority'
+        publish_status:
+          $ref: '#/components/schemas/PublishStatus'
+        replay_of_forecast_id:
+          type:
+            - string
+            - 'null'
+        requested_by: {type: string}
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        versions:
+          $ref: '#/components/schemas/FrozenVersions'
+        snapshot:
+          $ref: '#/components/schemas/InputSnapshotRef'
+        metrics:
+          $ref: '#/components/schemas/ForecastMetrics'
+    ForecastComparisonPoint:
+      type: object
+      additionalProperties: false
+      required: [period_index, left_timestamp, right_timestamp, left_observed_q_m3s, right_observed_q_m3s, left_sim_q_m3s, right_sim_q_m3s, left_error_q_m3s, right_error_q_m3s, sim_diff_q_m3s]
+      properties:
+        period_index:
+          type: integer
+          minimum: 0
+        left_timestamp:
+          type: string
+          format: date-time
+        right_timestamp:
+          type: string
+          format: date-time
+        left_observed_q_m3s: {type: [number, 'null']}
+        right_observed_q_m3s: {type: [number, 'null']}
+        left_sim_q_m3s: {type: number}
+        right_sim_q_m3s: {type: number}
+        left_error_q_m3s:
+          type: [number, 'null']
+          description: 左预报模拟流量减左预报实测流量；无实测时为 null。
+        right_error_q_m3s:
+          type: [number, 'null']
+          description: 右预报模拟流量减右预报实测流量；无实测时为 null。
+        sim_diff_q_m3s:
+          type: number
+          description: 左预报模拟流量减右预报模拟流量。
+    MetricDeltas:
+      type: object
+      additionalProperties: false
+      description: 右预报指标减左预报指标；任一为空时为 null。
+      required: [dc, rmse, kge, peak_obs_m3s, peak_sim_m3s, peak_err_pct, peak_time_err_h, runoff_depth_obs_mm, runoff_depth_sim_mm, runoff_depth_err_pct]
+      properties:
+        dc: {type: [number, 'null']}
+        rmse: {type: [number, 'null']}
+        kge: {type: [number, 'null']}
+        peak_obs_m3s: {type: [number, 'null']}
+        peak_sim_m3s: {type: [number, 'null']}
+        peak_err_pct: {type: [number, 'null']}
+        peak_time_err_h: {type: [number, 'null']}
+        runoff_depth_obs_mm: {type: [number, 'null']}
+        runoff_depth_sim_mm: {type: [number, 'null']}
+        runoff_depth_err_pct: {type: [number, 'null']}
+    ForecastComparison:
+      type: object
+      additionalProperties: false
+      required: [left, right, timeline_match, metric_deltas, points]
+      properties:
+        left:
+          $ref: '#/components/schemas/ForecastComparisonSide'
+        right:
+          $ref: '#/components/schemas/ForecastComparisonSide'
+        timeline_match:
+          type: boolean
+          description: 两份预报的逐时段 timestamp 是否完全一致。
+        metric_deltas:
+          $ref: '#/components/schemas/MetricDeltas'
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/ForecastComparisonPoint'
     ForecastState:
       type: object
       additionalProperties: false

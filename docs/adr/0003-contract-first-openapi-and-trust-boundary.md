@@ -9,7 +9,7 @@
 
 ## 决策
 
-1. **单一契约源**：`openapi.yaml`（OpenAPI 3.1、`info.version: 0.2.0`）描述应用资源和独立模型服务的 HTTP/JSON。当前接口覆盖认证、事件/序列、参数集、方案及生命周期/调度、预报/回放/初态/导出、产品、质控告警、审计、日监控及模型运行/作业查询，共 32 个 operations。实际响应由 FastAPI/Pydantic 处理；契约中的角色矩阵与代码校验共同维护，`tools/validate_contract.py` 做轻量静态一致性核验（当前 32 operations、12 app_writes、71 schemas、264 refs）。
+1. **单一契约源**：`openapi.yaml`（OpenAPI 3.1、`info.version: 0.2.0`）描述应用资源和独立模型服务的 HTTP/JSON。当前接口覆盖认证、事件/序列、参数集、方案及生命周期/调度、预报/回放/初态/导出/误差分析/对比、产品、质控告警、审计、日监控及模型运行/作业查询，共 34 个 operations。实际响应由 FastAPI/Pydantic 处理；契约中的角色矩阵与代码校验共同维护，`tools/validate_contract.py` 做轻量静态一致性核验（当前 34 operations、12 app_writes、75 schemas、287 refs）。
 2. **用户侧认证与 RBAC**：应用仅接受 `Authorization: Bearer` 会话；登录会话令牌随机生成，库内只存摘要，可过期/撤销。口令为 PBKDF2-HMAC-SHA256 派生值。每个业务 operation 由服务端按角色强制授权并在契约 `x-required-roles` 标注；前端不显示原始参数真值，也不以隐藏按钮代替权限。
 3. **角色最小权限**：`forecaster` 起报/回放；`chief` 复核退回/签发/更正与排队初态校正；`admin` 管理方案配置/生命周期/受控删除、查阅审计与监控；`inspector` 查询并确认质控告警、查看监控。任何角色都不能以请求字段自选更高权限，模型服务也不替业务服务决定签发权。
 4. **模型服务独立信任域**：模型 operation 覆盖 servers 到模型进程地址，仅接受 `X-Internal-Token`（常量时间比较）保护的冻结版本引用、轨迹数组、初态与幂等键；严格拒绝额外/未知字段。应用不向模型传原始可调参数、用户令牌、Token 或个人身份。模型作业落在自己的 SQLite，不与业务库共享连接。

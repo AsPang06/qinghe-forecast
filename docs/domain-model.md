@@ -113,5 +113,5 @@
 ## 6. 约束的权威来源与复核
 
 - DDL、迁移与触发器：`src/qinghe/storage.py`；业务迁移与拒绝路径：`forecasting.py`、`account`（认证在 `security.py`/`api.py`）、`governance.py`、`products.py`、`adjustments.py`、`scheduler.py`、`notifications.py`、`operations_worker.py`；错误映射见 `errors.py`。
-- HTTP 读写面与角色矩阵：`openapi.yaml`（`info.version 0.2.0`）与 `tools/validate_contract.py`；轻量静态检查得到 32 operations、12 app writes、71 schemas、264 refs，不等于运行时全量校验或安全认证。
+- HTTP 读写面与角色矩阵：`openapi.yaml`（`info.version 0.2.0`）与 `tools/validate_contract.py`；轻量静态检查得到 34 operations、12 app writes、75 schemas、287 refs，不等于运行时全量校验或安全认证。
 - 验证结果与边界见 [`docs/测试报告.md`](测试报告.md)，原始证据索引见 [`_evidence/README.md`](../_evidence/README.md)。数据库约束只能保证应用路径内的不变量；SQLite 文件属主仍可绕过，所以文档不将触发器/哈希链描述为外部不可篡改或生产级高可用。
