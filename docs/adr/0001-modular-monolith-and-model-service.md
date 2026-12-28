@@ -18,5 +18,5 @@
 
 - 正面：事务可以只覆盖本地 SQLite 写入，不跨模型 HTTP；业务规则集中、部署只需两进程；模型与业务可独立测试和演示，职责清楚。
 - 代价：应用进程内 worker 为单实例，SQLite 单写者；不能多副本共享同一组数据库、没有分布式调度锁或任务认领租约，不适用于生产高可用。模型调用失败需业务侧显式有界重试与人工恢复，不能假装成消息队列的恰好一次语义。
-- 已实施证据：`src/qinghe/api.py` 的 lifespan 启动/停止 worker、`forecast_worker.py` 的认领与调用、`model_service.py` 的独立作业库与内部鉴权、`scheduler.py` 的持久化游标、`compose.yaml` 两服务定义。真实回环冒烟、备份恢复和容器基线属于 `_evidence/` 归档；当前交付读数和未复验边界见[测试报告](../测试报告.md)。
+- 已实施位置：`src/qinghe/api.py` 的 lifespan 启动/停止 worker、`forecast_worker.py` 的认领与调用、`model_service.py` 的独立作业库与内部鉴权、`scheduler.py` 的持久化游标、`compose.yaml` 两服务定义。真实回环、备份恢复与容器验证结果和边界见[测试报告](../测试报告.md)，原始证据索引见 [`_evidence/`](../../_evidence/README.md)。
 - 未选方案：全量微服务（分布式事务和运维过重）；模型函数直接嵌入路由（信任边界和依赖隔离失败）；纯外部队列（单机课程范围外且增加运维面）。

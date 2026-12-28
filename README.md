@@ -1,26 +1,52 @@
 # 青河流域洪水预报系统（二期）
 
-青河流域洪水预报系统把新安江水文模型封装为可审计的预报业务应用：导入资料并质控，管理方案与参数，执行异步预报和自动调度，复核、签发并更正产品，保留完整审计链。本仓库是二期最终交付仓库，包含数值内核、模型服务、应用服务、浏览器工作台、契约、部署定义和工程文档。
+青河流域洪水预报系统把新安江水文模型封装为可查询、可预报、可复核、可签发、可审计的防汛业务应用。系统覆盖从资料导入到正式产品与审计追溯的完整闭环：**资料入库与质控 → 方案与版本治理 → 手工/自动调度预报 → 复核签发与更正 → 通知、监控和审计**。
 
-**当前交付口径：** 代码与 [OpenAPI 契约](openapi.yaml)为 `0.2.0`；[总结报告 v2.2](report/青河流域洪水预报系统（二期）总结报告_v2.2.pdf)是唯一随仓库分发的报告版本。
+本仓库包含数值内核、独立模型服务、业务应用、浏览器工作台、OpenAPI 契约、容器部署、自动化测试与工程文档。代码与 [OpenAPI 契约](openapi.yaml) 版本为 `0.2.0`；唯一的随仓库分发报告是 [总结报告 v2.2](report/青河流域洪水预报系统（二期）总结报告_v2.2.pdf)。
 
-## 1. 已交付能力
+## 1. 项目成果
 
-| 能力 | 说明 |
-|------|------|
-| 数值内核与模型服务 | `src/xaj/` 实现三水源新安江模型；独立 `model-service` 通过受控 HTTP 接口调用，应用与模型数据分库存放。 |
-| 资料与质量 | 场景、站点、事件及数据批次入库；缺测、负值、范围、时间退避、间隔异常等质控告警可查询与确认，原始观测不改写。 |
-| 方案与参数 | 模型版本、冻结参数集与方案治理；支持手工、每日和汛期自动调度；仅管理员可受控删除未使用的非活动方案，保留墓碑与历史。 |
-| 预报流水线 | 预报员提交预报或回放，系统冻结输入快照和方案版本，后台执行器异步调用模型；超时或异常按有界退避重试，失败留痕。 |
-| 调度与初态校正 | 调度 worker 到点只创建排队任务，遵循前序成功约束与终态通知；值班长可对尚未被模型认领的任务提交带原因、幂等键和审计的新不可变初态快照。 |
-| 产品治理 | 仅值班长可退回草稿、首次签发或基于新草稿更正已签发产品；已签发产品不可变，更正链可追溯，回放另建任务。 |
-| 工作台与运维 | 原生 HTML/JS 工作台覆盖登录、预报、方案、质控、产品、监控、审计与受控删除；提供健康检查、结构化 JSONL 日志、通知落盘/可配 webhook 和单机备份恢复演练脚本。 |
+| 成果 | 交付内容 |
+|---|---|
+| 可审计的业务闭环 | 资料与质控告警、不可变输入快照、异步预报、值班长复核/签发/显式更正、通知 outbox、运行监控与哈希链审计贯通一体。 |
+| 独立可信的数值链路 | `src/xaj/` 实现三水源新安江模型；独立 `model-service` 负责计算并持有自己的 SQLite 作业库，应用只通过受令牌保护的 HTTP 调用，不直接写模型库。 |
+| 可治理的模型与方案 | 参数集/模型版本只读登记，方案按修订留痕；支持手工、每日、汛期三种调度，支持排队期初态校正，以及保留历史的管理员受控删除。 |
+| 产品与证据不可变 | 签发产品冻结为只读 JSON 与摘要，更正形成可追溯的线性链；审计只追加并哈希串联，原始资料、快照、指标与墓碑均受数据库约束保护。 |
+| 完整工作台与运维能力 | 原生 HTML/JS 工作台覆盖登录、资料、方案、预报、产品、质控、监控、审计与治理操作；提供健康检查、结构化 JSONL 日志、通知投递、单机备份恢复/重启演练和 Docker Compose 部署。 |
+| 可验证的工程质量 | 82 项测试（含 43 个子测试）通过、分支综合覆盖率 84%、四场冻结回归 4/4 通过，并完成本机双进程 HTTP、无头 Edge、备份恢复与容器 HTTP 验证。 |
 
-权限边界：`forecaster` 可查询资料、发起预报与回放；`chief` 负责退回、签发、更正及排队期初态校正；`admin` 查看参数集、管理方案配置与受控删除、查看质控告警、监控和审计；`inspector` 查看质控告警、监控与业务数据并确认告警。全部角色受 RBAC 约束，任何角色都不能绕过业务服务直接改库。模型服务只接受版本引用、输入数组和初态，不接受原始参数、用户身份或数据库连接。
+**权限与信任边界。** `forecaster` 负责起报与回放；`chief` 负责退回、签发、更正及排队初态校正；`admin` 负责方案配置、生命周期、受控删除、审计与监控；`inspector` 负责质控告警确认并查看监控。所有入口均经服务端 RBAC 校验。模型请求只携带版本引用、输入数组、初态与幂等键，不接收原始可调参数、用户身份或数据库连接。
 
-## 2. 快速运行
+**课程范围对照。** 必做 **M1 数据入库与质控、M2 预报流水线、M3 结果管理、M4 方案管理、M5 留痕**全部实现；选做 **O4 基础工作台**已交付。选做 O1 实时校正、O2 超警自动判别并通知、O3 集合预报未实现。
 
-已验证环境为 Windows 11、Python 3.14.8。运行依赖见 [requirements.txt](requirements.txt)，测试与报告工具依赖见 [requirements-dev.txt](requirements-dev.txt)。
+## 2. 系统架构
+
+```text
+浏览器 / API 客户端
+        │  HTTP · Bearer 会话 · Idempotency-Key
+        ▼
+App 进程  :8000  —— 工作台 / API / 健康检查 / RBAC
+  ├─ 业务服务 + SQLite 应用库（WAL、约束、不可变触发器、审计哈希链）
+  └─ 进程内 worker：ForecastWorker · OperationsWorker · ScheduleWorker
+        │  HTTP · X-Internal-Token · 冻结版本引用与输入
+        ▼
+Model 进程  :8001  —— 独立作业库 + asyncio 计算队列 + 新安江数值内核
+```
+
+![青河流域洪水预报系统总体架构](docs/diagrams/architecture.png)
+
+设计要点：
+
+- **业务一致性优先。** 起报先持久化不可变快照与 `queued` 任务，再由 worker 认领执行；事务不跨外部模型调用，失败按严格状态机进入明确终态。
+- **模型与治理解耦。** 数值内核不依赖 FastAPI 或 SQLite；模型服务只负责受控计算，不参与签发、权限或方案治理。
+- **事实只追加、不回写。** 快照、过程线、指标、正式产品、修订、幂等响应与删除墓碑均有不可改写约束；更正和回放创建新事实，不覆盖历史。
+- **单机完整运行。** SQLite WAL 与进程内后台线程承载完整演示和课程验收，不依赖外部消息队列或数据库集群。
+
+详细设计见[总体架构](docs/architecture.md)、[领域模型](docs/domain-model.md)与[架构决策记录](docs/adr/0001-modular-monolith-and-model-service.md)。
+
+## 3. 快速运行
+
+已验证环境：Windows 11、Python 3.14.8。运行依赖见 [requirements.txt](requirements.txt)，测试与工具依赖见 [requirements-dev.txt](requirements-dev.txt)。以下为 PowerShell 示例：
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -33,100 +59,88 @@ $env:QINGHE_BOOTSTRAP_PASSWORD = '<至少 8 个字符的本地引导口令>'
 # 终端 A：独立的模型服务，默认监听 127.0.0.1:8001
 python -X utf8 -m qinghe.model_service
 
-# 终端 B：应用与工作台，默认监听 127.0.0.1:8000
+# 终端 B：业务应用与工作台，默认监听 127.0.0.1:8000
 python -X utf8 -m qinghe.api
 ```
 
-两个进程必须使用相同的 `QINGHE_INTERNAL_TOKEN`；未配置令牌时模型服务拒绝启动，应用的健康检查会把模型依赖报告为不可用。设置引导口令后首次启动会创建 `forecaster`、`chief`、`admin`、`inspector` 四个本地演示账号（口令相同，仅用于本地演示，请勿用于生产）。启动后访问 `http://127.0.0.1:8000/ui/`，`GET /health` 返回数据库、参数注册表、模型服务和通知投递的检查结果。SQLite 默认位于 `var/`，JSONL 运行日志默认位于应用数据库旁的 `logs/`。
+- 两个进程必须使用相同的 `QINGHE_INTERNAL_TOKEN`；未配置令牌时模型服务拒绝启动，应用的健康检查会将模型依赖报告为不可用。
+- 设置 `QINGHE_BOOTSTRAP_PASSWORD` 后，首次启动创建 `forecaster`、`chief`、`admin`、`inspector` 四个本地演示账号（口令相同，仅用于本机演示）。
+- 访问 `http://127.0.0.1:8000/ui/`；`GET /health` 汇总数据库、参数注册表、模型服务和通知投递状态。SQLite 默认位于 `var/`，JSONL 运行日志默认位于应用数据库旁的 `logs/`。
 
-也可使用 [compose.yaml](compose.yaml) 启动容器化的 `model-service` 与 `backend`，两服务均带健康检查、只读根文件系统与非 root 运行约束。容器内数据库保存在命名卷，销毁卷会清空演示数据。
-
-## 3. 验证与复现
-
-最终工作树的本地质量门禁实测如下（[报告构建日志](report/build/v22-pytest.log)与 [report/build/](report/build/) 下的 `v22-*` 文件为原始记录）：
-
-| 检查 | 结果 |
-|------|------|
-| 冻结回归 `tests/regression.py` | 4 / 4 PASS；最大 DC 降幅约 `1.478e-5`，门禁为单场不超过 0.01 |
-| `pytest tests -q -p no:cacheprovider` | 82 passed，43 subtests passed，无失败或跳过 |
-| 分支覆盖率 `coverage report --fail-under=80` | 84%（3267 statements / 435 missed / 856 branches / 173 partial） |
-| `ruff check .` | PASS |
-| `tools/validate_contract.py` | PASS；32 operations / 12 app_writes / 71 schemas / 264 refs |
-| `tools/check_report_v22.py` | 36 页；目录 47/47、关键文本锚点 56、可抽取文本页 36/36 |
-
-交付后补充复验阶段对当前工作树再次完成本地补充复验，上述测试、覆盖率、四场回归和静态检查结果一致，且实际通过了本机双进程 HTTP、无头 Edge 既有基础流程 42/42、备份恢复/重启演练，以及当前工作树镜像的容器 HTTP 验收（含受控删除、自动调度与排队初态校正）。本阶段记录见 [`_evidence/post-delivery-revalidation/`](_evidence/post-delivery-revalidation/README.md)；它不覆盖 `report/build/v22-*` 的既有签核归档，也不等于远端托管 CI 已重跑。
+也可以使用 [compose.yaml](compose.yaml) 运行容器化的 `model-service` 与 `backend`：
 
 ```powershell
-python -m pip install -r requirements-dev.txt
-$env:PYTHONUTF8 = '1'
-$env:PYTHONPATH = 'src'
-python -X utf8 tests/regression.py
-python -X utf8 -m pytest tests -q -p no:cacheprovider
-python -X utf8 -m coverage run --branch --source=src -m pytest tests -q -p no:cacheprovider
-python -X utf8 -m coverage report -m --fail-under=80
-python -X utf8 -m ruff check .
-python -X utf8 tools/validate_contract.py
-python -X utf8 tools/check_docs.py
-python -X utf8 tools/check_report_v22.py
+$env:QINGHE_INTERNAL_TOKEN = '<随机内部令牌>'
+$env:QINGHE_BOOTSTRAP_PASSWORD = '<至少 8 个字符的本地引导口令>'
+docker compose up -d --build
+docker compose ps
 ```
 
-四场冻结黄金事件的 DC 与 RMSE 见第 4 节回归表。该门禁证明对冻结资料的数值行为保持，不代表对新流域或真实洪水的精度保证。
+镜像使用多阶段构建、非 root 用户、只读根文件系统、健康检查与命名数据卷。删除命名卷会清空其中的演示数据。完整环境变量、排障与备份恢复操作见[运行手册](docs/RUNBOOK.md)。
 
-| 场次 | DC | 冻结参考 DC | RMSE | 判定 |
-|------|----|-------------|-------|------|
+## 4. 验证结果
+
+| 验证项 | 当前结论 |
+|---|---|
+| 自动化测试 | `pytest`：**82 passed、43 subtests passed**，无失败或跳过 |
+| 分支覆盖率 | **84%**（3267 statements / 435 missed / 856 branches / 173 partial），高于 80% 门槛 |
+| 数值回归 | 四场冻结洪水 **4/4 PASS**，最大 DC 降幅 `1.478e-5`，门限为单场不超过 `0.01` |
+| 静态与契约 | Ruff 全部通过；OpenAPI 轻量检查通过：**32 operations / 12 app_writes / 71 schemas / 264 refs** |
+| 总结报告 v2.2 | **36 页**，目录 47/47、关键锚点 56 个、36/36 页可抽取文本 |
+| 本机双进程 HTTP | `pass=true`；四角色 RBAC、方案、起报/退回/签发/回放/更正、质控、监控、审计与通知全链路通过，通知 7 条全部投递 |
+| 无头 Edge 基础 UI | **42/42** 项、9 张截图，控制台错误、运行时异常、失败请求均为 0 |
+| 单机备份恢复/重启 | `pass=true`；源/快照业务指纹一致，恢复后可读历史并新增业务，审计链 18 条、两库完整性通过 |
+| 本地 Docker 容器 HTTP | 双服务 healthy；黄金路径、管理员受控删除、真实调度与游标推进、排队初态校正脚本均 `pass=true` |
+
+四场冻结回归结果：
+
+| 场次 | 当前 DC | 冻结参考 DC | RMSE（m³/s） | 判定 |
+|---|---:|---:|---:|---|
 | event1 | 0.99973309 | 0.99973805 | 1.227 | PASS |
 | event2 | 0.99838818 | 0.99838771 | 9.158 | PASS |
 | event3 | 0.99971539 | 0.99973017 | 3.094 | PASS |
-| event4（校验） | 0.99906088 | 0.99905639 | 3.488 | PASS |
+| event4（独立检验） | 0.99906088 | 0.99905639 | 3.488 | PASS |
 
-真实 HTTP 黄金路径和多级权限的端到端验收由 [scripts/smoke_day28.py](scripts/smoke_day28.py) 执行；浏览器验收脚本为 [scripts/ui_smoke_day28.mjs](scripts/ui_smoke_day28.mjs)，依赖本机固定路径的无头 Microsoft Edge，复跑前应将 `QINGHE_EVIDENCE_DIR`、`QINGHE_UI_WORK_DIR` 指向独立输出目录，避免覆盖原始记录。CI 定义在 [.github/workflows/ci.yml](.github/workflows/ci.yml)，包含质量门禁、隔离备份恢复演练、真实 HTTP 黄金路径以及容器构建与回环 HTTP 验收。
+**验证边界。** 自动化测试以 `TestClient`、临时 SQLite 与单元测试为主，不能替代真实浏览器、容量压测或生产环境验收。无头 Edge 的 42/42 覆盖基础业务路径，未点击新增的调度、初态校正或删除控件；这些能力已有后端自动化、容器 HTTP 与服务级验证，但尚无新增控件的真实浏览器点击、可访问性或完整响应式证据。当前结论来自本机与本地 Docker 实测，不表述为远端托管 CI 重新通过。系统面向单机演示：不提供生产 TLS/反向代理、多节点高可用、分布式调度、异地灾备、自动定时备份、跨浏览器矩阵、安全渗透或第三方通知实网联调。详细方法、证据与限制见[测试报告](docs/测试报告.md)。
 
-## 4. 文档与交付物
+## 5. 文档与交付物
 
 | 文档 | 内容 |
-|------|------|
-| [总结报告 v2.2（PDF）](report/青河流域洪水预报系统（二期）总结报告_v2.2.pdf) / [DOCX](report/青河流域洪水预报系统（二期）总结报告_v2.2.docx) | 背景、需求、总体设计、模型与实现、测试与验收、总结与展望；按课程要求逐项说明必做 M1–M5 与选做 O1–O4 的完成情况。 |
-| [软件需求规格说明](docs/SRS.md) | 功能需求、非功能需求、接口与数据要求、验收标准和需求追踪；仅描述最终交付范围。 |
-| [架构设计](docs/architecture.md) | 五层逻辑架构、两进程部署、数据与信任边界、关键机制及技术选型。 |
-| [领域模型](docs/domain-model.md) | 实体、状态机与核心业务不变量，覆盖调度、初态校正和受控删除。 |
-| [测试报告](docs/测试报告.md) | 最终验收环境、测试范围与策略、自动化与端到端实测结果、需求覆盖和残余边界。 |
-| [运行手册](docs/RUNBOOK.md) | 本地及容器启动、配置项、角色操作、自动调度、初态校正、受控删除、日志重试与备份恢复。 |
-| [架构决策记录](docs/adr/0001-modular-monolith-and-model-service.md) | 五篇 ADR，记录模块化单体与独立模型服务、SQLite 与审计、契约与信任边界、冻结参数与回放、可观测性与质量门禁。 |
-| [贡献指南](CONTRIBUTING.md) | 提交规范、不可破坏的领域事实、提交前验证与文档写法。 |
+|---|---|
+| [总结报告 v2.2（PDF）](report/青河流域洪水预报系统（二期）总结报告_v2.2.pdf) / [DOCX](report/青河流域洪水预报系统（二期）总结报告_v2.2.docx) | 项目背景、需求、总体设计、模型与实现、测试验收、总结与展望；对照课程 M1–M5 与 O1–O4。 |
+| [软件需求规格说明](docs/SRS.md) | 角色、功能与非功能需求、数据与接口约束、需求追踪及边界。 |
+| [总体架构](docs/architecture.md) | 五层逻辑架构、两进程部署、关键机制与技术选型。 |
+| [领域模型](docs/domain-model.md) | 23 张应用库表、实体关系、状态机与 12 条核心业务不变量。 |
+| [测试与交付验证报告](docs/测试报告.md) | 验证范围、环境、命令、自动化/回归/端到端结果与残余风险。 |
+| [运行手册](docs/RUNBOOK.md) | 本机与容器启动、配置、日常操作、调度、初态校正、故障处理与备份恢复。 |
+| [架构决策记录](docs/adr/0001-modular-monolith-and-model-service.md) | ADR 0001–0005：模块化单体、SQLite 事务审计、契约信任边界、冻结参数与回放、可靠性与质量门禁。 |
+| [贡献指南](CONTRIBUTING.md) | 分支与提交、不可破坏的领域事实、提交前验证与文档写作规范。 |
 
-工程图位于 [docs/diagrams/](docs/diagrams/)：五层架构、可审计业务流程与覆盖 23 张已落库业务表的领域实体关系图，均由 [tools/generate_diagrams.py](tools/generate_diagrams.py) 生成；当前报告 DOCX 可由 [tools/build_report_v22.py](tools/build_report_v22.py) 重建并以 LibreOffice 导出 PDF，交付 PDF 与页码核验由 [tools/check_report_v22.py](tools/check_report_v22.py) 校验。
+工程图由 [tools/generate_diagrams.py](tools/generate_diagrams.py) 生成，包括[总体架构](docs/diagrams/architecture.png)、[业务流程](docs/diagrams/business-flow.png)与[实体关系图](docs/diagrams/er.png)。报告 DOCX 可由 [tools/build_report_v22.py](tools/build_report_v22.py) 重建，PDF 核验由 [tools/check_report_v22.py](tools/check_report_v22.py) 完成。
 
-`_evidence/` 主要保留实施各检查点的原始运行日志与截图，仅供追溯；除明确标注为当前工作树补充复验阶段的 [`post-delivery-revalidation`](_evidence/post-delivery-revalidation/README.md) 外，其中的阶段名称、旧读数和旧链接不代表当前版本状态。`docs/reviews/` 是早期设计阶段的评审记录，不是对本最终交付版本的审批。当前状态一律以本页、现行工程文档、`report/build/v22-*` 和交付后补充复验阶段记录为准。
-
-## 5. 验证边界
-
-- 自动化测试主体是进程内 TestClient、临时 SQLite 与单元测试；交付后补充复验阶段另行实际复跑了本机真实双进程 HTTP、静默备份恢复/重启、既有基础路径的无头 Edge 与当前镜像的容器 HTTP。这些实际运行与进程内测试仍不能互相替代。
-- v0.2.0 的自动调度与排队初态校正、v2.2 的受控删除有后端自动化，并在交付后补充复验阶段的当前镜像容器 HTTP 验收中分别验证了真实调度触发与游标推进、排队任务两次初态校正、管理员受控删除及权限边界；其新增工作台控件仍未做真实浏览器点击、可访问性或完整 1366×768 验收。无头 Edge 的 42/42 复跑仍只覆盖较早的基础业务路径。
-- 最近一次归档的托管 runner 结果属于提交后的 `v0.2.0` 检查点；交付后补充复验阶段在本地复跑了 CI 的主要门禁、HTTP、备份演练与基础 UI，并补充当前镜像的容器 HTTP 验收，但该阶段运行验证未触发远端托管 runner，不将本地复跑写成托管 CI 通过。
-- 系统面向单机演示与课程验收：没有实时校正、超警自动判别并通知、集合预报等选做功能；也没有生产 TLS/反向代理、容量压测、多节点高可用、异地灾备、跨浏览器兼容、渗透测试或外部生产通知通道的验收结论。
-- 自动调度为单机进程内 worker，备份恢复为手动脚本演练，均不等同于生产调度平台或自动定时备份。模型回归只针对冻结合成历史资料。
+运行验证的原始日志、结果 JSON 与截图保存在 [`_evidence/`](_evidence/README.md)，主要入口为[运行验证证据](_evidence/post-delivery-revalidation/README.md)。原始证据保留机器生成的现场字段，作为可复核附件，不改变本页与现行工程文档所描述的最终系统行为。
 
 ## 6. 仓库结构
 
 ```text
 qinghe-forecast/
-  README.md                 本页
+  README.md                 项目总览与成果
   docs/                     需求、架构、领域模型、测试报告、运行手册、ADR 与设计图
-  report/                   现行总结报告 v2.2（DOCX/PDF）与 report/build/ 构建核验记录
-  src/xaj/                  新安江数值内核、数据验证与评价指标
+  report/                   总结报告 v2.2（DOCX/PDF）与构建核验记录
+  src/xaj/                  新安江数值内核、输入验证与评价指标
   src/qinghe/               模型服务、应用 API、领域服务、存储、调度与可观测性
   web/index.html            原生浏览器工作台
-  openapi.yaml              OpenAPI 3.1 契约（contract_version 0.2.0）
+  openapi.yaml              OpenAPI 3.1 契约（0.2.0）
   configs/                  参数方案与质控配置
   data/golden/              冻结黄金资料与指纹
   tests/                    单元、集成、契约、水均衡与回归测试
-  scripts/                  HTTP、无头 Edge 与备份恢复演练脚本
+  scripts/                  HTTP、无头 Edge 与备份恢复验证脚本
   tools/                    契约、文档、图表与报告生成/检查工具
-  _evidence/                过程性原始运行记录（仅供追溯）
+  _evidence/                原始运行证据与索引
   Dockerfile, compose.yaml  容器部署定义
   .github/workflows/ci.yml  GitHub Actions 持续集成
 ```
 
-## 7. 演示与安全说明
+## 7. 安全与使用说明
 
-本仓库使用本地演示账号和默认回环端口，默认口令与内部令牌只适用于本机或隔离 CI，公开部署前必须替换为高强度随机值。不要提交 `.env`、真实凭据、本地数据库或用户数据；日志不记录口令和令牌。需要重置演示环境时，停止服务后删除本地 `var/` 数据库并重新设置引导口令即可重建。
+本仓库默认使用回环端口与本地演示账号，可通过环境变量提供引导口令。公开部署前必须替换为高强度随机凭据，并按[运行手册](docs/RUNBOOK.md)补充 TLS、网络隔离、账号管理、外部日志轮转与正式备份策略。不要提交 `.env`、真实凭据、本地数据库或用户数据；日志不记录口令、令牌与认证头。需要重置演示环境时，停止服务后删除本地 `var/` 并重新设置引导口令即可重建。

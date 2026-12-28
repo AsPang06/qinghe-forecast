@@ -19,5 +19,5 @@
 
 - 正面：单库事务同时保证业务状态、审计与幂等原子性；约束和触发器可被 pytest 直接验证；`sqlite3` 备份 API 可用于单机恢复演练。课程验收范围内无需额外数据库服务。
 - 代价：单写者、单实例，多副本共享同一 SQLite 不受支持；触发器/哈希链只能限制通过应用和 SQLite 合约的写入，文件属主可绕过，不是外部公证或生产级防篡改。通知外部投递、模型进程崩溃后的调度推进等仍需人工巡检和恢复脚本。
-- 实施位置：`src/qinghe/storage.py`（DDL、触发器、连接配置）、`governance.py`/`forecasting.py`/`products.py`/`adjustments.py`/`security.py`（事务用例）、`audit_logs` 与 `idempotency_keys` 表。[ADR-0005](0005-observability-retry-and-quality-gates.md) 记录门禁；[测试报告](../测试报告.md) 给出当前自动化与恢复归档读数。
+- 实施位置：`src/qinghe/storage.py`（DDL、触发器、连接配置）、`governance.py`/`forecasting.py`/`products.py`/`adjustments.py`/`security.py`（事务用例）、`audit_logs` 与 `idempotency_keys` 表。[ADR-0005](0005-observability-retry-and-quality-gates.md) 记录质量门禁；自动化与备份恢复结果和边界见[测试报告](../测试报告.md)。
 - 未选方案：JSON/CSV 文件直接落盘（无事务与约束）；SQLite 但审计异步另写（可能产生无审计业务事实）；多数据库集群（超出单机课程交付边界，复杂度高于收益）。

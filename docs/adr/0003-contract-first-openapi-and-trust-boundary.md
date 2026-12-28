@@ -13,11 +13,11 @@
 2. **用户侧认证与 RBAC**：应用仅接受 `Authorization: Bearer` 会话；登录会话令牌随机生成，库内只存摘要，可过期/撤销。口令为 PBKDF2-HMAC-SHA256 派生值。每个业务 operation 由服务端按角色强制授权并在契约 `x-required-roles` 标注；前端不显示原始参数真值，也不以隐藏按钮代替权限。
 3. **角色最小权限**：`forecaster` 起报/回放；`chief` 复核退回/签发/更正与排队初态校正；`admin` 管理方案配置/生命周期/受控删除、查阅审计与监控；`inspector` 查询并确认质控告警、查看监控。任何角色都不能以请求字段自选更高权限，模型服务也不替业务服务决定签发权。
 4. **模型服务独立信任域**：模型 operation 覆盖 servers 到模型进程地址，仅接受 `X-Internal-Token`（常量时间比较）保护的冻结版本引用、轨迹数组、初态与幂等键；严格拒绝额外/未知字段。应用不向模型传原始可调参数、用户令牌、Token 或个人身份。模型作业落在自己的 SQLite，不与业务库共享连接。
-5. **统一异步与错误语义**：所有业务写接口要求 `Idempotency-Key`，同键同载荷返回首次结果、异载荷冲突；统一 `ErrorEnvelope` 不泄露堆栈。预报提交先入 `queued` 后由 worker 执行，产品签发/更正只接受已成功草稿并保留冻结内容与摘要；阶段以契约版本和 `docs/测试报告.md` 为准，不再声明“HTTP 尚未开始”。
+5. **统一异步与错误语义**：所有业务写接口要求 `Idempotency-Key`，同键同载荷返回首次结果、异载荷冲突；统一 `ErrorEnvelope` 不泄露堆栈。预报提交先入 `queued` 后由 worker 执行，产品签发/更正只接受已成功草稿并保留冻结内容与摘要；契约版本与各层验证结果以 `openapi.yaml` 和[测试报告](../测试报告.md)为准。
 
 ## 后果与验证
 
 - 正面：前端与测试可按契约定位端点、字段与角色；服务间边界可用静态角色矩阵、后端越权测试和模型鉴权单测验证，减少隐式耦合。
 - 代价与边界：契约是手写 YAML 与实现的约定，轻量校验不验证所有运行时响应、所有 OpenAPI 工具兼容性或安全漏洞；需要测试和评审持续约束。共享内部令牌是单机部署的简化秘密模型，不等同于生产身份联邦、mTLS 或密钥轮换系统。前端/模型端口仍需网络与部署边界配合。
-- 实施位置：`openapi.yaml`、`tools/validate_contract.py`、`src/qinghe/api.py`、`security.py`、`model_service.py`、`errors.py`；RBAC、模型令牌/字段拒绝与错误信封由 `tests/test_backend.py` 等覆盖。当前测试/契约读数和未验收边界见[测试报告](../测试报告.md)。
+- 实施位置：`openapi.yaml`、`tools/validate_contract.py`、`src/qinghe/api.py`、`security.py`、`model_service.py`、`errors.py`；RBAC、模型令牌/字段拒绝与错误信封由 `tests/test_backend.py` 等覆盖。测试与契约结果及未验收边界见[测试报告](../测试报告.md)。
 - 未选方案：只有代码无契约（跨端字段漂移）；GraphQL/gRPC 重改造（课程前端与调试工具收益有限）；应用直接调用数值函数或模型接受任意参数（破坏版本冻结与审计边界）。

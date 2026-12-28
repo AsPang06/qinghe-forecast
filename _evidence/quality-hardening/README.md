@@ -68,4 +68,4 @@ python -X utf8 tools\check_report.py --expect report\build\v10-pages-verified.js
 
 重跑会刷新一次性回环数据、截图、请求 ID、时间、日志与报告构建产物；保留当前交付记录用于追溯。本机平台的测试工具安装与临时目录 ACL 处理只是执行细节（见 `environment.txt`），不要求普通环境照搬探针路径。最终原始文件不因复现命令而重写为“示例输出”。历史服务化与容器阶段–业务闭环阶段目录仍保留当时证据与报告版本说明，不把历史值当成本次最终门禁。
 
-> 上述代码块是质量收口阶段当时执行的原始命令记录，其中 `report\build\v10-pages-verified.json` 未随仓库跟踪，不能按该历史命令直接复跑报告核验；当前可复跑的报告核验入口见根 [README 第 3 节](../../README.md#3-验证与复现)及 [v2.0 最终阶段证据](../final-delivery/README.md)。
+> 上述代码块是质量收口阶段当时执行的原始命令记录，其中 `report\build\v10-pages-verified.json` 未随仓库跟踪，不能按该历史命令直接复跑报告核验；当前可复跑的报告核验入口见根 [README 的“验证结果”](../../README.md#4-验证结果)及 [v2.0 最终阶段证据](../final-delivery/README.md)。

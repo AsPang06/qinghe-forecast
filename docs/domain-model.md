@@ -1,6 +1,6 @@
 # 青河流域洪水预报系统（二期）领域模型
 
-> 文档编号 QH-DM-001　|　版本 **v1.0**　|　状态：最终交付基线（已实施）；以当前应用库模式与服务规则为准。
+> 文档编号 QH-DM-001　|　版本 **v1.0**　|　状态：已实施；以当前应用库模式与服务规则为准，验证结果见[测试报告](测试报告.md)。
 > 相关文档：[SRS](SRS.md)、[总体架构](architecture.md)、[业务流程](diagrams/business-flow.png)、[实体关系图](diagrams/er.png)、[测试报告](测试报告.md)。持久化事实来源为 [`src/qinghe/storage.py`](../src/qinghe/storage.py)；图由 `tools/generate_diagrams.py` 生成。
 
 ## 1. 统一语言、标识与时间
@@ -114,4 +114,4 @@
 
 - DDL、迁移与触发器：`src/qinghe/storage.py`；业务迁移与拒绝路径：`forecasting.py`、`account`（认证在 `security.py`/`api.py`）、`governance.py`、`products.py`、`adjustments.py`、`scheduler.py`、`notifications.py`、`operations_worker.py`；错误映射见 `errors.py`。
 - HTTP 读写面与角色矩阵：`openapi.yaml`（`info.version 0.2.0`）与 `tools/validate_contract.py`；轻量静态检查得到 32 operations、12 app writes、71 schemas、264 refs，不等于运行时全量校验或安全认证。
-- 数据与测试读数：`docs/测试报告.md`、`report/build/v22-*.log` 为当前交付证据。数据库约束只能保证应用路径内的不变量；SQLite 文件属主仍可绕过，所以文档不将触发器/哈希链描述为外部不可篡改或生产级高可用。
+- 验证结果与边界见 [`docs/测试报告.md`](测试报告.md)，原始证据索引见 [`_evidence/README.md`](../_evidence/README.md)。数据库约束只能保证应用路径内的不变量；SQLite 文件属主仍可绕过，所以文档不将触发器/哈希链描述为外部不可篡改或生产级高可用。
