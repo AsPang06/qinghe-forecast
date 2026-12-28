@@ -1,0 +1,11 @@
+redocly.cmd : validating openapi.yaml...
+所在位置 行:6 字符: 1
++ & $cli lint openapi.yaml --extends=minimal *> "$out\redocly.log"
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (validating openapi.yaml...:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+openapi.yaml: validated in 313ms
+
+Woohoo! Your API description is valid. 🎉
+

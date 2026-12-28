@@ -1,0 +1,6 @@
+[  0.19s] backup
+[  0.28s] restore-copy-and-verify
+[  2.54s] restore-start-read-historical-state
+[  7.22s] restore-new-forecast-and-issue-product
+[  9.98s] restart-read-new-state-and-final-integrity
+BACKUP_RESTORE_DRILL_OK

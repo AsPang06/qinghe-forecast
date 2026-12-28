@@ -1,0 +1,42 @@
+{
+  "kind": "container-initial-state-acceptance",
+  "target": "http://127.0.0.1:18001",
+  "started_at": "2026-12-28T09:42:45.437388+00:00",
+  "checks": {
+    "forecast_id": "fc_5a0e92237bff4b71",
+    "scheme_id": "sch_7b456902731b",
+    "task_status": "queued",
+    "versions": [
+      1,
+      2
+    ],
+    "snapshots": [
+      "snap_01ec93d977c743a9",
+      "snap_aba9b71238334a08",
+      "snap_2b1ee938de444e24"
+    ],
+    "adjustment_ids": [
+      "isa_1bbe823d6752401a",
+      "isa_d481f1f0608348c2"
+    ],
+    "audit_ids": [
+      "aud_e69c269a72aa42a8",
+      "aud_55581ddad06f4bec"
+    ],
+    "role_denied": 403,
+    "missing_key": 422,
+    "unchanged_rejected": 422,
+    "idempotent_replay": true,
+    "state0_final": {
+      "QG": 6.75,
+      "QI": 3.0,
+      "QS": 0.5,
+      "S": 25.0,
+      "WD": 0.2,
+      "WL": 1.8,
+      "WU": 21.25
+    }
+  },
+  "pass": true,
+  "elapsed_seconds": 1.03
+}

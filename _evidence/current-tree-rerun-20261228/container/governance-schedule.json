@@ -1,0 +1,32 @@
+{
+  "kind": "container-feature-acceptance",
+  "target": "http://127.0.0.1:18000",
+  "started_at": "2026-12-28T09:40:31.354564+00:00",
+  "checks": {
+    "scheme_delete": {
+      "scheme_id": "sch_ae6447ca51cb",
+      "audit_id": "aud_8a40dc0f226a497f",
+      "role_denied": 403,
+      "active_protected": 409,
+      "replay_identical": true,
+      "hidden_after_delete": true
+    },
+    "schedule": {
+      "scheme_id": "sch_2635aeeb7c5a",
+      "local_time": "17:42",
+      "scheduled_for": "2026-12-28T09:42:00.000Z",
+      "activated_at_local": "2026-12-28T17:40:32.167149+08:00",
+      "initialized_before_due": true,
+      "forecast_id": "fc_d963a7d3adfa4fbc",
+      "forecast_status": "succeeded",
+      "forecast_kind": "operational",
+      "input_offset": 0,
+      "next_offset": 4,
+      "next_due_at": "2026-12-29T09:42:00.000Z",
+      "points": 4,
+      "metrics_dc": null
+    }
+  },
+  "pass": true,
+  "elapsed_seconds": 93.54
+}

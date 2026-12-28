@@ -55,7 +55,17 @@ docker compose up -d --build
 docker compose ps
 ```
 
-服务定义在 Linux 托管 runner 上曾以 `--no-cache` 构建通过，两个服务健康且回环 HTTP 黄金路径通过；这是既有基线的归档结果。当前交付版本的新增调度、初态校正、方案删除尚未在容器中重新验收，本机联网全新构建也曾失败，因此不要把 Compose 命令当作本轮新增能力的通过证明。容器内默认日志随 App 卷位于 `/data/logs/`，也可用 `QINGHE_LOG_DIR` 指定可写目录。
+服务定义曾在 Linux 托管 runner 上以 `--no-cache` 构建通过，两个服务健康且回环 HTTP 黄金路径通过；2026-12-28 又对当前工作树在本机 Docker 引擎执行 `--no-cache` 重新构建，两个服务达到 healthy，并用独立项目名和回环端口通过了黄金路径 HTTP 复验，以及自动调度、排队初态校正、受控删除的容器 HTTP 验收。记录见[本轮容器复验](../_evidence/current-tree-rerun-20261228/README.md)。容器证据是 HTTP 行为验证，仍不包含新增控件的真实浏览器点击，也不等于生产环境验收。容器内默认日志随 App 卷位于 `/data/logs/`，也可用 `QINGHE_LOG_DIR` 指定可写目录。
+
+为避免与本机旧 Compose 项目或已占用端口冲突，复跑应使用独立项目名与回环端口，例如：
+
+```powershell
+$env:QINGHE_HTTP_PORT = '18000'
+docker compose -p qinghe-revalidation up -d --build --wait
+docker compose -p qinghe-revalidation ps
+```
+
+`-p` 只选定或创建该项目，不会停止其他项目。端口绑定失败时，先用 `docker ps -a` 和 `docker compose -p <旧项目> ps -a` 辨认占用者；确需停旧栈时执行 `docker compose -p <旧项目> down`，若要保留命名卷中的演示数据，不要加 `-v`/`--volumes`。若只查看到旧容器 `Exited (143)`，仍应先核对所属项目、镜像和卷，再决定是否停用或清理，不能把旧容器启动失败当作新项目验证通过。
 
 ## 3. 配置项
 
@@ -146,7 +156,7 @@ curl.exe -fsS http://127.0.0.1:8000/health
 
 ## 7. 备份、恢复与重启
 
-仓库脚本 [`scripts/backup_restore_drill.py`](../scripts/backup_restore_drill.py) 用于**单机、静态来源、独立目录、随机回环端口**的端到端演练：校验来源摘要、在备份与恢复前做 SQLite `integrity_check`/`foreign_key_check`、业务行摘要与审计哈希链校验；恢复后以真实 HTTP 读取历史产品/审计/告警，再新增预报并签发、追加通知，重启服务回读并复核最终指纹。该路径已在本机和既有 CI 基线执行通过；当前版本新增能力没有重新跑容器或远端 CI，不能把旧结果外推为新增改动的 E2E 或生产灾备验收。
+仓库脚本 [`scripts/backup_restore_drill.py`](../scripts/backup_restore_drill.py) 用于**单机、静态来源、独立目录、随机回环端口**的端到端演练：校验来源摘要、在备份与恢复前做 SQLite `integrity_check`/`foreign_key_check`、业务行摘要与审计哈希链校验；恢复后以真实 HTTP 读取历史产品/审计/告警，再新增预报并签发、追加通知，重启服务回读并复核最终指纹。该路径已在本机和既有 CI 基线执行通过；2026-12-28 又对当前工作树重跑本机脚本并实际通过，结果见[本轮备份恢复演练](../_evidence/current-tree-rerun-20261228/README.md)。这是手动静默单机演练，不是自动定时备份、并发写入一致性、RPO/RTO 或生产灾备验收。
 
 ### 7.1 复跑步骤
 
@@ -167,7 +177,9 @@ if ($LASTEXITCODE -ne 0) { throw 'smoke_day28 failed' }
 if ($LASTEXITCODE -ne 0) { throw 'backup_restore_drill failed' }
 ```
 
-看到 `BACKUP_RESTORE_DRILL_OK` 后检查结果 JSON：`pass=true`、`failure=null`、`source_fingerprint == snapshot_fingerprint`、`final_app_audit_entries`、`after_restore`/`after_restart` 业务回读结果与最终完整性字段。失败时保留结果与日志并定位失败阶段，不记为通过。脚本使用代码内公开演示凭据，只适用于一次性隔离环境；恢复目录含可用会话/库与通知，不应公开分发或作为匿名演示数据入库。
+看到 `BACKUP_RESTORE_DRILL_OK` 后检查结果 JSON：`pass=true`、`source_fingerprint == snapshot_fingerprint`、`final_app_audit_entries`、`after_restore`/`after_restart` 业务回读结果与最终完整性字段。脚本仅在失败路径写入 `failure` 字符串，成功结果可不含该键，不要求出现 `failure=null`；失败时保留结果与日志并定位失败阶段，不记为通过。脚本使用代码内公开演示凭据，只适用于一次性隔离环境；恢复目录含可用会话/库与通知，不应公开分发或作为匿名演示数据入库。
+
+2026-12-28 当前工作树复跑读数：`pass=true`（成功结果未写 `failure` 键）、总耗时约 9.984 s、最终审计 18 条、审计哈希链与两库完整性通过、重启后通知 JSONL 8 行；原始结果保存在本轮 `runtime/backup-restore-result.json`。
 
 ### 7.2 正式运维要求与未覆盖
 
@@ -188,18 +200,23 @@ if ($LASTEXITCODE -ne 0) { throw 'backup_restore_drill failed' }
 | 轻量契约 | PASS：**32 operations / 12 app_writes / 71 schemas / 264 refs**；与 `openapi.yaml` 0.2.0 一致 |
 | 报告静态核验 | 总结报告 v2.2：**36 页**、目录 47 项、锚点检查通过、全部页面可抽取文本；目录项与输入摘要日期中性 |
 | 文档检查 | `python -X utf8 tools/check_docs.py`：所有当前 Markdown 本地链接、代码围栏、锚点与 UTF-8 可读；历史日志/归档不计入当前文档门禁 |
+| 补充运行复验（2026-12-28） | 本机双进程 HTTP 通过（7.137 s，7 条通知）；备份恢复/重启演练 `pass=true`（9.984 s，最终审计 18 条、完整性与审计链通过）；无头 Edge 既有基础流程 42/42、9 张截图；当前镜像容器 HTTP 黄金路径、真实调度/游标推进、排队初态校正与受控删除通过。记录见[本轮补充复跑](../_evidence/current-tree-rerun-20261228/README.md)。新增控件仍无真实浏览器点击证据 |
 
 逐项建议执行：
 
 ```powershell
+$env:PYTHONUTF8 = '1'
 $env:PYTHONPATH = 'src'
-python -X utf8 -m pytest
-python -X utf8 -m coverage run -m pytest
-python -X utf8 -m coverage report --show-missing
-python -X utf8 -m ruff check src tests tools scripts
+python -X utf8 tests/regression.py
+python -X utf8 -m pytest tests -q -p no:cacheprovider
+python -X utf8 -m coverage erase
+python -X utf8 -m coverage run --branch --source=src -m pytest tests -q -p no:cacheprovider
+python -X utf8 -m coverage report -m --fail-under=80
+python -X utf8 -m ruff check .
 python -X utf8 tools/validate_contract.py
 python -X utf8 tools/check_report_v22.py
 python -X utf8 tools/check_docs.py
+npx --yes @redocly/cli@2.99.0 lint openapi.yaml --extends=minimal
 ```
 
-回归、覆盖率与报告核验的具体脚本参数以仓库工具和测试报告为准；执行后保存本轮日志，不覆盖历史原始证据。当前工作树验证为本机进程内自动化与静态核验；未新增真实浏览器、双进程 HTTP、Compose、备份恢复、压力/安全或远端 CI 复跑，既有归档结论只覆盖其基线。任何失败先定位根因再发布，不修改原始证据或伪造通过记录。
+回归、覆盖率与报告核验的具体脚本参数以仓库工具和测试报告为准；执行后保存本轮日志，不覆盖历史原始证据。2026-12-28 已在当前工作树完成本机进程内自动化、静态核验、真实双进程 HTTP、备份恢复、既有基础 UI 与当前镜像容器 HTTP 的补充复跑；尚未做远端托管 CI 复跑、压力/安全、生产 TLS/高可用/异地灾备或新增控件的真实浏览器验收。任何失败先定位根因再发布，不修改原始证据或伪造通过记录。

@@ -54,6 +54,8 @@ python -X utf8 -m qinghe.api
 | `tools/validate_contract.py` | PASS；32 operations / 12 app_writes / 71 schemas / 264 refs |
 | `tools/check_report_v22.py` | 36 页；目录 47/47、关键文本锚点 56、可抽取文本页 36/36 |
 
+2026-12-28 对当前工作树再次完成本地补充复跑，上述测试、覆盖率、四场回归和静态检查结果一致，且实际通过了本机双进程 HTTP、无头 Edge 既有基础流程 42/42、备份恢复/重启演练，以及当前工作树镜像的容器 HTTP 验收（含受控删除、自动调度与排队初态校正）。本轮记录见 [`_evidence/current-tree-rerun-20261228/`](_evidence/current-tree-rerun-20261228/README.md)；它不覆盖 `report/build/v22-*` 的既有签核归档，也不等于远端托管 CI 已重跑。
+
 ```powershell
 python -m pip install -r requirements-dev.txt
 $env:PYTHONUTF8 = '1'
@@ -94,13 +96,13 @@ python -X utf8 tools/check_report_v22.py
 
 工程图位于 [docs/diagrams/](docs/diagrams/)：五层架构、可审计业务流程与覆盖 23 张已落库业务表的领域实体关系图，均由 [tools/generate_diagrams.py](tools/generate_diagrams.py) 生成；当前报告 DOCX 可由 [tools/build_report_v22.py](tools/build_report_v22.py) 重建并以 LibreOffice 导出 PDF，交付 PDF 与页码核验由 [tools/check_report_v22.py](tools/check_report_v22.py) 校验。
 
-`_evidence/` 保留实施各检查点的原始运行日志与截图，仅供追溯，不参与当前验收口径；其中的阶段名称、旧读数和旧链接不代表当前版本状态。`docs/reviews/` 是早期设计阶段的评审记录，不是对本最终交付版本的审批。当前状态一律以本页、现行工程文档和 `report/build/v22-*` 为准。
+`_evidence/` 主要保留实施各检查点的原始运行日志与截图，仅供追溯；除明确标注为当前工作树补充复验的 [`current-tree-rerun-20261228`](_evidence/current-tree-rerun-20261228/README.md) 外，其中的阶段名称、旧读数和旧链接不代表当前版本状态。`docs/reviews/` 是早期设计阶段的评审记录，不是对本最终交付版本的审批。当前状态一律以本页、现行工程文档、`report/build/v22-*` 和本轮补充复跑记录为准。
 
 ## 5. 验证边界
 
-- 自动化测试主要是进程内 TestClient、临时 SQLite 与单元测试；真实 HTTP、备份恢复和容器证据来自对应脚本与 CI 作业，不能互相替代。
-- v0.2.0 的自动调度与初态校正、v2.2 的受控删除有后端集成测试；其新增工作台控件没有另行进行真实浏览器端到端验收。无头 Edge 的 42/42 断言覆盖较早的基础业务路径。
-- 最近一次归档的托管 runner 结果属于提交后的 `v0.2.0` 检查点；本轮仅修改文档，未据此声称所有新 UI 控件均已验收。
+- 自动化测试主体是进程内 TestClient、临时 SQLite 与单元测试；2026-12-28 另行实际复跑了本机真实双进程 HTTP、静默备份恢复/重启、既有基础路径的无头 Edge 与当前镜像的容器 HTTP。这些实际运行与进程内测试仍不能互相替代。
+- v0.2.0 的自动调度与排队初态校正、v2.2 的受控删除有后端自动化，并在本轮当前镜像的容器 HTTP 验收中分别验证了真实调度触发与游标推进、排队任务两次初态校正、管理员受控删除及权限边界；其新增工作台控件仍未做真实浏览器点击、可访问性或完整 1366×768 验收。无头 Edge 的 42/42 复跑仍只覆盖较早的基础业务路径。
+- 最近一次归档的托管 runner 结果属于提交后的 `v0.2.0` 检查点；本轮在本地复跑了 CI 的主要门禁、HTTP、备份演练与基础 UI，并补充当前镜像的容器 HTTP 验收，但未推送或触发远端托管 runner，不将本地复跑写成托管 CI 通过。
 - 系统面向单机演示与课程验收：没有实时校正、超警自动判别并通知、集合预报等选做功能；也没有生产 TLS/反向代理、容量压测、多节点高可用、异地灾备、跨浏览器兼容、渗透测试或外部生产通知通道的验收结论。
 - 自动调度为单机进程内 worker，备份恢复为手动脚本演练，均不等同于生产调度平台或自动定时备份。模型回归只针对冻结合成历史资料。
 
