@@ -26,7 +26,7 @@ from .timeutil import canonical_json, now_utc, parse_json
 ROLES = ("forecaster", "chief", "admin", "inspector")
 SCHEDULE_MODES = ("manual", "daily", "flood_season", "custom")
 AUDIT_ACTIONS = (
-    "SCHEME_CREATED", "SCHEME_ACTIVATED", "SCHEME_DEACTIVATED", "SCHEME_ROLLED_BACK",
+    "SCHEME_CREATED", "SCHEME_ACTIVATED", "SCHEME_DEACTIVATED", "SCHEME_ROLLED_BACK", "SCHEME_DELETED",
     "FORECAST_REQUESTED", "FORECAST_SUCCEEDED", "FORECAST_FAILED", "FORECAST_REPLAYED",
     "FORECAST_INITIAL_STATE_ADJUSTED",
     "FORECAST_RETURNED", "PRODUCT_ISSUED", "PRODUCT_CORRECTION_ISSUED", "QC_ALERT_ACKNOWLEDGED",
@@ -315,9 +315,17 @@ def _record_scheme_revision(conn: Any, scheme_id: str, source_action: str, recor
 def list_schemes(db_path: str, *, scheme_id: str | None = None) -> list[dict[str, Any]]:
     with closing(connect(db_path)) as conn:
         if scheme_id is not None:
-            rows = conn.execute("SELECT * FROM schemes WHERE scheme_id=?", (scheme_id,)).fetchall()
+            rows = conn.execute(
+                """SELECT s.* FROM schemes s WHERE s.scheme_id=?
+                   AND NOT EXISTS (SELECT 1 FROM scheme_deletions d WHERE d.scheme_id=s.scheme_id)""",
+                (scheme_id,),
+            ).fetchall()
         else:
-            rows = conn.execute("SELECT * FROM schemes ORDER BY created_at DESC, rowid DESC").fetchall()
+            rows = conn.execute(
+                """SELECT s.* FROM schemes s
+                   WHERE NOT EXISTS (SELECT 1 FROM scheme_deletions d WHERE d.scheme_id=s.scheme_id)
+                   ORDER BY s.created_at DESC, s.rowid DESC"""
+            ).fetchall()
     return [scheme_view(row) for row in rows]
 
 
@@ -408,7 +416,11 @@ def create_scheme(
 def get_scheme_schedule(db_path: str, scheme_id: str) -> dict[str, Any]:
     """读取非手工方案的调度定义与持久化游标。"""
     with closing(connect(db_path)) as conn:
-        scheme = conn.execute("SELECT scheme_id,schedule_mode FROM schemes WHERE scheme_id=?", (scheme_id,)).fetchone()
+        scheme = conn.execute(
+            """SELECT s.scheme_id,s.schedule_mode FROM schemes s WHERE s.scheme_id=?
+               AND NOT EXISTS (SELECT 1 FROM scheme_deletions d WHERE d.scheme_id=s.scheme_id)""",
+            (scheme_id,),
+        ).fetchone()
         if scheme is None:
             raise ApiError(404, "RESOURCE_NOT_FOUND", "请求的方案不存在")
         row = conn.execute("SELECT * FROM scheme_schedules WHERE scheme_id=?", (scheme_id,)).fetchone()
@@ -439,7 +451,11 @@ def transition_scheme(
                 if cached is not None:
                     conn.rollback()
                     return cached
-            target = conn.execute("SELECT * FROM schemes WHERE scheme_id=?", (scheme_id,)).fetchone()
+            target = conn.execute(
+                """SELECT s.* FROM schemes s WHERE s.scheme_id=?
+                   AND NOT EXISTS (SELECT 1 FROM scheme_deletions d WHERE d.scheme_id=s.scheme_id)""",
+                (scheme_id,),
+            ).fetchone()
             if target is None:
                 raise ApiError(404, "RESOURCE_NOT_FOUND", "请求的方案不存在")
             status_before = target["status"]
@@ -522,6 +538,86 @@ def transition_scheme(
             save_idempotent(conn, actor.user_id, scope, idem_key, request_sha, 200, body, headers, now)
             conn.commit()
             return 200, body, headers
+        except BaseException:
+            conn.rollback()
+            raise
+
+
+def delete_scheme(
+    db_path: str, actor: Actor, scheme_id: str, reason: str, key: str | None, request_id: str
+) -> tuple[int, dict[str, Any], dict[str, str]]:
+    """删除未投入使用的草稿或已停用方案；保留原行、修订与追加式审计。
+
+    删除采用墓碑而非物理删除：活动方案须先停用，已产生预报或调度结果的方案
+    须保留可追溯性，均返回 STATE_CONFLICT。同键同载荷重放返回首次响应。
+    """
+    idem_key = validate_idempotency_key(key)
+    cleaned_reason = reason.strip()
+    if len(cleaned_reason) < 2:
+        raise validation_error("reason", "too_short", "原因去除空白后至少 2 个字符")
+    if len(cleaned_reason) > 500:
+        raise validation_error("reason", "too_long")
+    if actor.user_id is None:
+        raise ApiError(403, "ROLE_NOT_ALLOWED", "删除方案必须由已认证管理员执行")
+    request_sha = payload_hash({"action": "delete", "scheme_id": scheme_id, "reason": reason})
+    scope = f"scheme.delete:{scheme_id}"
+    with closing(connect(db_path)) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            cached = read_idempotent(conn, actor.user_id, scope, idem_key, request_sha)
+            if cached is not None:
+                conn.rollback()
+                return cached
+            target = conn.execute(
+                """SELECT s.* FROM schemes s WHERE s.scheme_id=?
+                   AND NOT EXISTS (SELECT 1 FROM scheme_deletions d WHERE d.scheme_id=s.scheme_id)""",
+                (scheme_id,),
+            ).fetchone()
+            if target is None:
+                raise ApiError(404, "RESOURCE_NOT_FOUND", "请求的方案不存在")
+            status_before = target["status"]
+            if status_before == "active":
+                raise ApiError(409, "STATE_CONFLICT", "活动方案不可删除，请先停用", {"current_status": status_before})
+            forecast_count = int(
+                conn.execute("SELECT COUNT(*) AS n FROM forecasts WHERE scheme_id=?", (scheme_id,)).fetchone()["n"]
+            )
+            run_count = int(
+                conn.execute(
+                    """SELECT COUNT(*) AS n FROM schedule_runs r
+                       JOIN scheme_schedules s ON s.scheme_id=r.scheme_id WHERE s.scheme_id=?""",
+                    (scheme_id,),
+                ).fetchone()["n"]
+            )
+            if forecast_count or run_count:
+                raise ApiError(
+                    409, "STATE_CONFLICT", "已产生预报或调度结果的方案须保留历史，请停用而不要删除",
+                    {"forecasts": forecast_count, "schedule_runs": run_count},
+                )
+            now = now_utc()
+            conn.execute(
+                "INSERT INTO scheme_deletions(scheme_id,deleted_by,deleted_at,reason,request_id) VALUES(?,?,?,?,?)",
+                (scheme_id, actor.user_id, now, cleaned_reason, request_id),
+            )
+            audit_id = append_audit(
+                conn, actor=actor, action="SCHEME_DELETED", entity_type="scheme", entity_id=scheme_id,
+                from_state=status_before, to_state="deleted", reason=cleaned_reason,
+                details={
+                    "scheme_id": scheme_id, "name": target["name"], "revision": int(target["revision"]),
+                    "model_name": target["model_name"], "model_version": target["model_version"],
+                    "param_set_name": target["param_set_name"], "param_set_version": target["param_set_version"],
+                },
+                request_id=request_id, occurred_at=now,
+            )
+            body = {
+                "action": "SCHEME_DELETED",
+                "scheme": scheme_view(target),
+                "previous_active_scheme_id": None,
+                "audit_id": audit_id,
+                "request_id": request_id,
+            }
+            save_idempotent(conn, actor.user_id, scope, idem_key, request_sha, 200, body, {}, now)
+            conn.commit()
+            return 200, body, {}
         except BaseException:
             conn.rollback()
             raise

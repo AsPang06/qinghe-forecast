@@ -389,8 +389,9 @@ class LegacyMigrationTests(Phase2Http):
             notification_sql = conn.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='notifications'").fetchone()[0]
         self.assertEqual(after_audits, before_audits)
         self.assertEqual((note["status"], note["attempts"], note["delivered_at"], note["delivered_channels_json"]), ("delivered", 3, "2026-12-01T00:01:00.000Z", '["in_app"]'))
-        self.assertTrue({"scheme_schedules", "schedule_runs", "initial_state_adjustments"} <= tables)
+        self.assertTrue({"scheme_schedules", "schedule_runs", "initial_state_adjustments", "scheme_deletions"} <= tables)
         self.assertIn("FORECAST_INITIAL_STATE_ADJUSTED", audit_sql)
+        self.assertIn("SCHEME_DELETED", audit_sql)
         self.assertIn("forecast_failed", notification_sql)
         with closing(connect(db)) as conn:
             self.assertTrue(verify_audit_chain(conn)["ok"])

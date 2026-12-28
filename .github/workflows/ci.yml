@@ -63,7 +63,7 @@ jobs:
             _probe/ci-closure/backup-restore-result.json
 
       - name: Final report TOC, page map and text-quality anchors
-        run: python -X utf8 tools/check_report.py --expect report/build/v21-pages-actual.json
+        run: python -X utf8 tools/check_report_v22.py --expect report/build/v22-pages-actual.json
 
       - uses: actions/setup-node@v4
         with:

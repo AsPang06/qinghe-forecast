@@ -335,6 +335,38 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deleteScheme
+      tags: [参数与方案]
+      summary: 删除未投入使用的方案（仅管理员）
+      description: 仅允许删除 draft，或从未产生预报/调度结果且当前非 active 的方案。采用墓碑删除：从方案列表、详情和调度查询中移除并写 SCHEME_DELETED 审计，原方案行、修订与审计仍保留以校验历史。active 方案须先停用；已有预报或调度结果的方案返回 409；重复调用使用同一 Idempotency-Key 返回首次结果。
+      x-required-roles: [admin]
+      parameters:
+        - $ref: '#/components/parameters/SchemeId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchemeTransitionRequest'
+      responses:
+        '200':
+          description: 删除结果；scheme 为墓碑写入前的方案快照，action=SCHEME_DELETED，previous_active_scheme_id=null。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemeTransitionResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ConflictState'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
   /api/v1/schemes/{scheme_id}/activate:
     post:
       operationId: activateScheme
@@ -2554,7 +2586,7 @@ components:
           description: 可选的确认备注。
     AuditAction:
       type: string
-      enum: [SCHEME_CREATED, SCHEME_ACTIVATED, SCHEME_DEACTIVATED, SCHEME_ROLLED_BACK, FORECAST_REQUESTED, FORECAST_SUCCEEDED, FORECAST_FAILED, FORECAST_REPLAYED, FORECAST_RETURNED, PRODUCT_ISSUED, PRODUCT_CORRECTION_ISSUED, QC_ALERT_ACKNOWLEDGED, FORECAST_INITIAL_STATE_ADJUSTED]
+      enum: [SCHEME_CREATED, SCHEME_ACTIVATED, SCHEME_DEACTIVATED, SCHEME_ROLLED_BACK, SCHEME_DELETED, FORECAST_REQUESTED, FORECAST_SUCCEEDED, FORECAST_FAILED, FORECAST_REPLAYED, FORECAST_RETURNED, PRODUCT_ISSUED, PRODUCT_CORRECTION_ISSUED, QC_ALERT_ACKNOWLEDGED, FORECAST_INITIAL_STATE_ADJUSTED]
     AuditLog:
       type: object
       additionalProperties: false

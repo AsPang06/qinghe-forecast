@@ -28,6 +28,7 @@ EXPECTED_ROLES = {
     "listSchemes": ALL,
     "createScheme": ["admin"],
     "getScheme": ALL,
+    "deleteScheme": ["admin"],
     "getSchemeSchedule": ALL,
     "activateScheme": ["admin"],
     "deactivateScheme": ["admin"],
@@ -146,7 +147,7 @@ def check(doc: dict[str, Any]) -> list[str]:
             roles = op.get("x-required-roles")
             ok(isinstance(roles, list) and all(r in ALL for r in roles), f"{oid} 的 x-required-roles 非法")
             actual_roles[oid] = roles
-            if method == "POST":
+            if method in {"POST", "DELETE"}:
                 app_writes.append(oid)
                 if oid not in {"login", "logout"}:
                     params = op.get("parameters", [])
@@ -200,7 +201,7 @@ def check(doc: dict[str, Any]) -> list[str]:
     ok(set(schemas["TaskStatus"]["enum"]) == {"queued", "running", "succeeded", "failed"}, "任务状态枚举")
     ok(set(schemas["PublishStatus"]["enum"]) == {"draft", "returned", "issued"}, "发布状态枚举")
     ok(set(schemas["Role"]["enum"]) == set(ALL), "角色枚举")
-    ok(set(schemas["AuditAction"]["enum"]) >= {"PRODUCT_ISSUED", "PRODUCT_CORRECTION_ISSUED", "FORECAST_RETURNED", "SCHEME_ROLLED_BACK", "QC_ALERT_ACKNOWLEDGED"}, "审计动作覆盖不足（含更正签发）")
+    ok(set(schemas["AuditAction"]["enum"]) >= {"PRODUCT_ISSUED", "PRODUCT_CORRECTION_ISSUED", "FORECAST_RETURNED", "SCHEME_ROLLED_BACK", "SCHEME_DELETED", "QC_ALERT_ACKNOWLEDGED"}, "审计动作覆盖不足（含更正签发与方案删除）")
     # v0.2.0：定时调度回注 + queued 预报初态校正。新写接口只允许 chief；管理员/预报员不能越权。
     ok(set(schemas["ScheduleMode"]["enum"]) == {"manual", "daily", "flood_season"}, "调度模式仅 manual/daily/flood_season")
     create_scheme = schemas["SchemeCreateRequest"]

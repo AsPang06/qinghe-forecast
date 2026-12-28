@@ -28,7 +28,7 @@
     .chartbox{padding:20px 20px 12px;overflow:hidden}.chart{display:block;width:100%;height:auto;min-height:210px}.chart .gridline{stroke:#e1ebeb;stroke-width:1}.chart .axis{font-size:10px;fill:#6d858d}.chart .rain{fill:#72aeb6}.chart .qline{fill:none;stroke:#0b6270;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}.legend{display:flex;gap:16px;font-size:11px;color:var(--muted);padding:0 20px 16px}.swatch{display:inline-block;width:12px;height:3px;background:#0b6270;vertical-align:middle;margin-right:5px}.swatch.rain{width:8px;height:10px;background:#72aeb6}
     .empty{padding:35px 20px;text-align:center;color:var(--muted);line-height:1.8}.notice{background:#fbf6ec;border-left:3px solid var(--gold);padding:12px 14px;border-radius:5px;color:#70551f;font-size:12px;line-height:1.75}.notice b{color:#513b0e}.steps{counter-reset:s;display:grid;gap:12px}.step{display:flex;gap:13px;align-items:flex-start}.num{counter-increment:s;flex:none;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#e8f3f2;color:var(--teal);font-size:11px;font-weight:700}.num::before{content:counter(s)}.step b{display:block;margin-bottom:3px;color:var(--deep)}.loading{color:var(--muted);font-size:12px;padding:10px 0}.tag{display:inline-block;border-radius:4px;padding:2px 6px;font-size:10px;background:#edf4f3;color:#47656c}.tag.ok{background:#e6f4ee;color:#176d4d}.tag.warning{background:#fdf1df;color:#8a551b}.tag.rejected{background:#fdecea;color:#9e3732}.foot{margin-top:24px;color:#7a9299;font-size:11px;line-height:1.7}.linkbtn{border:0;background:none;color:var(--teal);padding:0;font-weight:700;font-size:12px}
     .error.ok{color:#176d4d;background:#e6f4ee}
-    .btn{border:1px solid var(--teal);background:var(--teal);color:#fff;border-radius:8px;padding:9px 14px;font-weight:700;font-size:12px;line-height:1.4}.btn:hover{filter:brightness(.94)}.btn:disabled{opacity:.5;cursor:not-allowed}.btn.ghost{background:#fff;color:var(--teal)}.btn.warn{background:#8a5a18;border-color:#8a5a18}.btn.sm{padding:6px 10px}
+    .btn{border:1px solid var(--teal);background:var(--teal);color:#fff;border-radius:8px;padding:9px 14px;font-weight:700;font-size:12px;line-height:1.4}.btn:hover{filter:brightness(.94)}.btn:disabled{opacity:.5;cursor:not-allowed}.btn.ghost{background:#fff;color:var(--teal)}.btn.warn{background:#8a5a18;border-color:#8a5a18}.btn.danger{background:#b42318;border-color:#b42318}.btn.sm{padding:6px 10px}
     .formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 14px;align-items:end}.formgrid input,.formgrid select{margin-bottom:12px}.formgrid .field{display:flex;flex-direction:column}.formgrid .hint{margin:-7px 0 12px}
     .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.toolbar select,.toolbar input{width:auto;min-width:128px;margin:0}.toolbar .grow{flex:1}
     .metricgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:11px;margin:0 0 16px}.metric{border:1px solid var(--line);border-radius:9px;padding:12px 13px;background:#f8fbfb}.metric .mk{font-size:10px;letter-spacing:.05em;color:var(--muted);font-weight:700}.metric .mv{font-size:20px;font-weight:700;color:var(--deep);margin-top:5px;word-break:break-all}.metric .ms{font-size:10px;color:var(--muted);margin-top:3px;line-height:1.5}
@@ -201,7 +201,7 @@
           </form>
           <p class="hint" style="margin:0">模型固定为 xaj / 1.0.0，流域固定为 qinghe；参数值与阈值由参数登记/质控配置提供，页面与请求体不接受直接透传。定时方案须选择冻结场次作为输入，首次激活后由独立调度 worker 推进游标；手工起报仍可独立使用。</p>
         </div></div>
-        <div class="notice"><b>审计：</b>方案的登记、激活/切换、停用与回滚均在服务端记录追加式审计链；回滚只能指向非活动方案，操作必须填写原因（至少 2 个字符）。</div>
+        <div class="notice"><b>审计：</b>方案的登记、激活/切换、停用、回滚与删除均在服务端记录追加式审计链；回滚只能指向非活动方案，操作必须填写原因（至少 2 个字符）。删除仅适用于未投入使用的草稿或已停用方案，且不物理清除历史。</div>
       </section>
       <div class="foot">青河流域洪水预报系统（二期） · 阶段 28 复核签发、巡检与监控 · 接口契约 QH-API-001 v0.2.0<br>本页面为零依赖静态资源（过程线为原生 SVG），由应用服务同源托管于 /ui/；不直接访问数据库或模型进程。</div>
     </main>
@@ -438,12 +438,13 @@
           else {
             const b=el('button','btn sm','激活 / 切换'); b.type='button'; b.addEventListener('click',()=>schemeAction(s.scheme_id,'activate','激活 / 切换')); actions.append(b);
             if(s.first_activated_at){ const r=el('button','btn sm ghost','回滚至该版本'); r.type='button'; r.addEventListener('click',()=>schemeAction(s.scheme_id,'rollback','回滚')); actions.append(r); }
+            const d=el('button','btn sm ghost','删除未使用方案'); d.type='button'; d.title='仅可删除未产生预报或调度结果的方案；保留修订与审计'; d.addEventListener('click',()=>schemeDelete(s.scheme_id,s.name)); actions.append(d);
           }
         } else actions.append(el('span','small muted','仅管理员可操作'));
         actionTd.append(actions); tr.append(nameTd,idTd,modelTd,scheduleTd,statusTd,el('td','',String(s.revision)),actionTd); tbody.append(tr);
       }
       table.append(tbody); scroll.append(table); box.append(scroll);
-      box.append(el('p','small muted','共 '+state.schemes.length+' 个方案。活动方案最多一个；每次写操作由服务端返回 audit_id 并写入不可篡改审计链。'));
+      box.append(el('p','small muted','共 '+state.schemes.length+' 个方案。活动方案最多一个；每次写操作由服务端返回 audit_id 并写入不可篡改审计链。删除是保留原行、修订和审计的墓碑操作；活动方案须先停用，已产生预报或调度结果的方案不可删除。'));
     }
     async function schemeAction(id,action,label){
       if(state.user.role!=='admin') return;
@@ -451,6 +452,15 @@
       if(reason.trim().length<2){ flash('操作原因去除空白后至少 2 个字符'); return; }
       flash('');
       try{ const result=await api('/api/v1/schemes/'+encodeURIComponent(id)+'/'+action,{method:'POST',headers:{'Idempotency-Key':newKey()},body:JSON.stringify({reason:reason.trim()})}); await loadSchemes(); if(state.page==='schemes') flash('方案已执行「'+label+'」：'+(result.scheme?result.scheme.name:id)+' · 审计 '+shortId(result.audit_id),'ok'); }
+      catch(error){ handleApiError(error); }
+    }
+    async function schemeDelete(id,name){
+      if(state.user.role!=='admin') return;
+      const reason=window.prompt('请输入「删除方案」原因（至少 2 个字符）：','管理员界面操作'); if(reason===null) return;
+      if(reason.trim().length<2){ flash('操作原因去除空白后至少 2 个字符'); return; }
+      if(!window.confirm('确认删除方案「'+name+'」？删除后不再出现在方案列表与起报选项中，历史修订和审计仍保留。')) return;
+      flash('');
+      try{ const result=await api('/api/v1/schemes/'+encodeURIComponent(id),{method:'DELETE',headers:{'Idempotency-Key':newKey()},body:JSON.stringify({reason:reason.trim()})}); await loadSchemes(); if(state.page==='schemes') flash('方案已删除（保留历史）：'+(result.scheme?result.scheme.name:id)+' · 审计 '+shortId(result.audit_id),'ok'); }
       catch(error){ handleApiError(error); }
     }
     $('schemes-refresh').addEventListener('click',()=>{ flash(''); loadSchemes().catch(handleApiError); });
@@ -725,7 +735,7 @@
     $('notify-refresh').addEventListener('click',()=>{ flash(''); api('/health').then(renderNotificationHealth).catch(handleApiError); });
 
     // ---------- D5 管理员全链审计 ----------
-    const auditActions=['SCHEME_CREATED','SCHEME_ACTIVATED','SCHEME_DEACTIVATED','SCHEME_ROLLED_BACK','FORECAST_REQUESTED','FORECAST_SUCCEEDED','FORECAST_FAILED','FORECAST_REPLAYED','FORECAST_RETURNED','PRODUCT_ISSUED','PRODUCT_CORRECTION_ISSUED','QC_ALERT_ACKNOWLEDGED'];
+    const auditActions=['SCHEME_CREATED','SCHEME_ACTIVATED','SCHEME_DEACTIVATED','SCHEME_ROLLED_BACK','SCHEME_DELETED','FORECAST_REQUESTED','FORECAST_SUCCEEDED','FORECAST_FAILED','FORECAST_REPLAYED','FORECAST_RETURNED','PRODUCT_ISSUED','PRODUCT_CORRECTION_ISSUED','QC_ALERT_ACKNOWLEDGED'];
     async function loadAudit(offset){
       const sel=$('audit-action'); if(sel.options.length===1) auditActions.forEach(a=>{ const o=el('option','',a); o.value=a; sel.append(o); });
       if(typeof offset==='number') state.auditOffset=Math.max(0,offset);

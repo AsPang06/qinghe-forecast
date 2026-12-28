@@ -27,7 +27,7 @@ from .forecasting import (
     create_forecast, export_forecast_csv, get_forecast_detail, list_forecasts, replay_forecast,
 )
 from .governance import (
-    Actor, create_scheme, get_scheme_schedule, list_audit_logs, list_schemes, transition_scheme,
+    Actor, create_scheme, delete_scheme, get_scheme_schedule, list_audit_logs, list_schemes, transition_scheme,
 )
 from .observability import (
     ACCESS_LOGGER, HttpMetrics, configure_logging, log_event, runtime_snapshot,
@@ -43,7 +43,7 @@ from .timeutil import now_utc, parse_json
 ROLES = ("forecaster", "chief", "admin", "inspector")
 # 顶层别名：api.py 使用 postponed annotations，局部 Literal 无法被 FastAPI 解析。
 AuditAction = Literal[
-    "SCHEME_CREATED", "SCHEME_ACTIVATED", "SCHEME_DEACTIVATED", "SCHEME_ROLLED_BACK",
+    "SCHEME_CREATED", "SCHEME_ACTIVATED", "SCHEME_DEACTIVATED", "SCHEME_ROLLED_BACK", "SCHEME_DELETED",
     "FORECAST_REQUESTED", "FORECAST_SUCCEEDED", "FORECAST_FAILED", "FORECAST_REPLAYED",
     "FORECAST_INITIAL_STATE_ADJUSTED",
     "FORECAST_RETURNED", "PRODUCT_ISSUED", "PRODUCT_CORRECTION_ISSUED", "QC_ALERT_ACKNOWLEDGED",
@@ -415,6 +415,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ):
         status, body, headers = create_scheme(
             str(settings.app_db_path), Actor.from_user(user), payload.model_dump(mode="json", exclude_none=True),
+            idempotency_key, request.state.request_id,
+        )
+        return JSONResponse(status_code=status, content=body, headers=headers)
+
+    @app.delete("/api/v1/schemes/{scheme_id}")
+    async def scheme_delete(
+        scheme_id: str, payload: SchemeTransitionRequest, request: Request,
+        idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+        user: AuthContext = Depends(require_roles("admin")),
+    ):
+        status, body, headers = delete_scheme(
+            str(settings.app_db_path), Actor.from_user(user), scheme_id, payload.reason,
             idempotency_key, request.state.request_id,
         )
         return JSONResponse(status_code=status, content=body, headers=headers)

@@ -125,6 +125,14 @@ CREATE TABLE IF NOT EXISTS schemes (
 -- 一个流域任一时刻至多一个当前生效方案，由数据库部分唯一索引兜底。
 CREATE UNIQUE INDEX IF NOT EXISTS ux_schemes_one_active ON schemes(basin_id) WHERE status='active';
 CREATE INDEX IF NOT EXISTS ix_schemes_basin_status ON schemes(basin_id, status);
+-- 方案删除墓碑：只隐藏从未产生预报/调度结果的草稿或已停用方案；原行、修订和审计保留。
+CREATE TABLE IF NOT EXISTS scheme_deletions (
+  scheme_id TEXT PRIMARY KEY REFERENCES schemes(scheme_id),
+  deleted_by TEXT NOT NULL REFERENCES users(user_id),
+  deleted_at TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  request_id TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS scheme_revisions (
   scheme_id TEXT NOT NULL REFERENCES schemes(scheme_id),
   revision INTEGER NOT NULL CHECK(revision >= 1),
@@ -273,7 +281,7 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   actor_label TEXT NOT NULL,
   actor_role TEXT,
   action TEXT NOT NULL CHECK(action IN (
-    'SCHEME_CREATED','SCHEME_ACTIVATED','SCHEME_DEACTIVATED','SCHEME_ROLLED_BACK',
+    'SCHEME_CREATED','SCHEME_ACTIVATED','SCHEME_DEACTIVATED','SCHEME_ROLLED_BACK','SCHEME_DELETED',
     'FORECAST_REQUESTED','FORECAST_SUCCEEDED','FORECAST_FAILED','FORECAST_REPLAYED','FORECAST_INITIAL_STATE_ADJUSTED',
     'FORECAST_RETURNED','PRODUCT_ISSUED','PRODUCT_CORRECTION_ISSUED','QC_ALERT_ACKNOWLEDGED'
   )),
@@ -362,6 +370,10 @@ CREATE TRIGGER IF NOT EXISTS scheme_revisions_no_update BEFORE UPDATE ON scheme_
 BEGIN SELECT RAISE(ABORT, 'scheme revisions are immutable'); END;
 CREATE TRIGGER IF NOT EXISTS scheme_revisions_no_delete BEFORE DELETE ON scheme_revisions
 BEGIN SELECT RAISE(ABORT, 'scheme revisions are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS scheme_deletions_no_update BEFORE UPDATE ON scheme_deletions
+BEGIN SELECT RAISE(ABORT, 'scheme deletion records are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS scheme_deletions_no_delete BEFORE DELETE ON scheme_deletions
+BEGIN SELECT RAISE(ABORT, 'scheme deletion records are immutable'); END;
 CREATE TRIGGER IF NOT EXISTS input_snapshots_no_update BEFORE UPDATE ON input_snapshots
 BEGIN SELECT RAISE(ABORT, 'input snapshots are immutable'); END;
 CREATE TRIGGER IF NOT EXISTS input_snapshots_no_delete BEFORE DELETE ON input_snapshots
@@ -408,7 +420,7 @@ def initialize_app_database(db_path: Path | str) -> None:
         audit_sql = conn.execute(
             "SELECT sql FROM sqlite_master WHERE type='table' AND name='audit_logs'"
         ).fetchone()["sql"]
-        if "FORECAST_INITIAL_STATE_ADJUSTED" not in audit_sql:
+        if "SCHEME_DELETED" not in audit_sql:
             conn.executescript(
                 """
                 CREATE TABLE audit_logs__migrating (
@@ -419,7 +431,7 @@ def initialize_app_database(db_path: Path | str) -> None:
                   actor_label TEXT NOT NULL,
                   actor_role TEXT,
                   action TEXT NOT NULL CHECK(action IN (
-                    'SCHEME_CREATED','SCHEME_ACTIVATED','SCHEME_DEACTIVATED','SCHEME_ROLLED_BACK',
+                    'SCHEME_CREATED','SCHEME_ACTIVATED','SCHEME_DEACTIVATED','SCHEME_ROLLED_BACK','SCHEME_DELETED',
                     'FORECAST_REQUESTED','FORECAST_SUCCEEDED','FORECAST_FAILED','FORECAST_REPLAYED',
                     'FORECAST_INITIAL_STATE_ADJUSTED',
                     'FORECAST_RETURNED','PRODUCT_ISSUED','PRODUCT_CORRECTION_ISSUED','QC_ALERT_ACKNOWLEDGED'

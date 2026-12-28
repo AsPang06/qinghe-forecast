@@ -148,3 +148,12 @@ erDiagram
 - **滚动与失败语义为显式不变量。** 下一段仅在前序成功且存在后继输入时由 `state_end` 接续并冻结新快照；前序非终态不越级；前序失败不因游标到末尾而误判耗尽，而是 blocked；调度终态失败通知沿用既有通知落盘通道，不宣称新增外部通道。调度无公共“重置游标”接口，不能靠直接改库替代受审计的业务流程。
 - **初态校正保留审计历史。** 值班长仅可对 queued 预报提交七状态量完整新值和原因；服务生成新的不可变快照并替换任务引用，旧快照保留；`initial_state_adjustments` 记录版本、前后值、操作者、原因、快照标识与幂等关系，业务命令同事务追加 `FORECAST_INITIAL_STATE_ADJUSTED` 审计。任务一旦被模型认领即不可校正；此能力只覆盖排队初始状态，不是任意参数编辑、运行中替换或签发/更正流程的改变。
 - **口径。** 初版增量先完成本地自动化与静态验证；原增量提交 `ee757b9` 随后推送并通过 GitHub Actions `verify` 与 `container-build-and-http`，其中后者走既有的真实 HTTP 黄金路径，不等于新增调度/校正 UI 的浏览器 E2E。实际范围、远端结果和仍未覆盖项见[测试报告第 9 节](测试报告.md)；数据继续单机 SQLite 单实例，不构成分布式调度、高可用、生产 SLA 或外部通知验收。旧第 6 节中“更正实现验收”等历史表述保留当时语境，本注记不据此宣称新增 E2E 已验证。
+
+## 9. v2.2 课件对齐补强注记：方案受控删除
+
+> 以上 v0.1/v0.2.0 基线保留。以下为对照课程第四讲 M4“方案增删与切换”补齐的受控删除；当前验证口径见[测试报告第 10 节](测试报告.md)，不把本注记写成冻结正文原本已有 DELETE。
+
+- **删除是方案聚合的墓碑事件，不是物理删除。** `scheme_deletions(scheme_id PK/FK→schemes, deleted_by FK→users, deleted_at, reason, request_id)` 每个方案至多一条，`scheme_id` 外键防止悬空引用；数据库触发器禁止更新或删除墓碑。删除同时追加 `SCHEME_DELETED` 审计（`entity_type=scheme`、`from_state` 为原 draft/inactive、`to_state=deleted`，含操作者、原因、方案/修订/模型/参数版本快照与请求号）；不删除 `schemes`、`scheme_revisions`、既有预报、快照、调度槽位或审计历史。
+- **生命周期前置条件。** 仅管理员可发 `DELETE /api/v1/schemes/{scheme_id}`，带必填原因与幂等键。`active` 状态返回 409 `STATE_CONFLICT`，应先走正常停用；即使 draft/inactive，只要存在任一引用该方案的 `forecasts` 或 `schedule_runs` 也拒绝删除并返回引用计数。这些方案应停用保留，不得靠删除隐藏已投入使用的历史。对 draft/inactive 且无预报、无调度槽位的方案才允许写墓碑。
+- **删除后读模型与不变量。** 普通方案列表/详情/调度读取、新预报创建可选方案与再次删除均以不存在的可见性处理已墓碑方案；其原行仍可供内部审计、备份恢复与引用追溯。删除命令使用 `BEGIN IMMEDIATE`、幂等记录与追加审计同一事务，同键同载荷重放首次响应，同键异载荷冲突；墓碑、修订的不可更新/删除保护与审计哈希链一并验收。不存在“撤销删除/恢复隐藏”的公共命令，需要新方案时另登记新方案 ID。
+- **验证与边界。** `tests/test_scheme_delete.py` 3 项覆盖墓碑/幂等/审计链/触发器、RBAC 与输入校验、活动/有预报方案拒绝并保留引用；契约新增管理员 `deleteScheme` 并纳入轻量 RBAC 校验。工作台管理员删除入口未做新增真实浏览器 E2E；不宣称物理安全擦除、GDPR 删除、跨环境同步或生产高可用。实现见 `src/qinghe/governance.py::delete_scheme`、`src/qinghe/api.py::scheme_delete` 与 `src/qinghe/storage.py`。
