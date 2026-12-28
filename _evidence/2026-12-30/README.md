@@ -2,12 +2,14 @@
 
 本目录是 **12/30 最终交付工作包**的原始取证与索引。`date=2026-12-30` 是工作包标识；部分 `recorded_at`、`started_at` 和业务 `business_date` 来自本机实际 UTC/北京时间，保留原值，不为对齐目录名改写。历史 [`2026-12-26`](../2026-12-26/README.md) 至 [`2026-12-29`](../2026-12-29/README.md) 目录是各自阶段记录，不覆盖、不补写成最终结果。
 
+> **仓库精简说明：** 本目录保留原始读数与证物文件。索引里提到的旧版报告、旧生成/核验工具与旧页码映射已退出当前树，归档在 Git 历史提交 `f1b5b23`；相应失效链接改为归档路径说明，不改变当时的验收结论。
+
 ## 1. 最终结论与边界
 
 - **本地实测通过：** Windows 11 / Python 3.14.8，原生两独立 uvicorn 进程（app 与真实 model-service），临时端口、临时 SQLite；真实回环 HTTP 与无头 Edge（CDP）。冻结回归 4/4；`pytest` 73 passed、35 subtests passed，39.47 s；分支覆盖率 83%（阈值 80%）；Ruff `All checks passed!`；轻量契约 PASS；真实 HTTP 黄金路径 PASS，6.871 s；浏览器 42/42、9 张截图，约 18.760 s。报告 **v2.0** 由 Microsoft Word 渲染为 53 页 PDF，目录 47/47 匹配，68 组文本锚点通过，53/53 页可抽取文本。
 - **门槛与条件：** 测试通过工作区 `_probe/pylibs` 的 `PYTHONPATH` 使用已安装的测试/检查库；运行时以 `requirements.lock` 为准。UI 用固定路径 Microsoft Edge；HTTP 与 UI 都只走回环地址，不是容量、压力、安全、多浏览器或高可用测试。
 - **没有在最终版本重跑：** Docker Compose 最终增量、远端 GitHub Actions、Redocly 在线 lint、备份恢复/重建或故障演练、生产部署、外部 webhook。历史 [`2026-12-26`](../2026-12-26/README.md) 第 5 节与 12/28 工作包记录的是当时 Docker Desktop/WSL2 实际构建并启动 Compose、两服务 healthy 和 Compose HTTP 通过；那是容器路线历史证据，不代替原始双进程 + Edge 的最终验收，也不作最终镜像已重验的声明。12/30 只做本地最终门禁。
-- **最终成稿：** [总结报告 PDF v2.0](../../report/青河流域洪水预报系统（二期）总结报告_v2.0.pdf) · [DOCX v2.0](../../report/青河流域洪水预报系统（二期）总结报告_v2.0.docx)；文控 [SRS QH-SRS-001](../../docs/SRS.md)（v0.1 冻结需求原文 + 12/29 附录 A + 12/30 最终回注附录 B）、[测试与验收报告 v2.0](../../docs/测试报告.md)、[RUNBOOK v2.0](../../docs/RUNBOOK.md)、[根 README v2.0](../../README.md)。本地发布标签 `v2.0-final`；离线备份位于工作区外本地目录 `..\backup\2026-12-30\`（不随仓库发布）。
+- **最终成稿：** 旧版总结报告 PDF v2.0（`report/青河流域洪水预报系统（二期）总结报告_v2.0.pdf`，归档于 Git 历史 `f1b5b23`） · DOCX v2.0（同名 `.docx`，同一归档）；文控 [SRS QH-SRS-001](../../docs/SRS.md)（v0.1 冻结需求原文 + 12/29 附录 A + 12/30 最终回注附录 B）、[测试与验收报告 v2.0](../../docs/测试报告.md)、[RUNBOOK v2.0](../../docs/RUNBOOK.md)、[根 README](../../README.md)。本地发布标签 `v2.0-final`；离线备份位于工作区外本地目录 `..\backup\2026-12-30\`（不随仓库发布）。
 
 ## 2. 质量门禁原始结果
 
@@ -53,14 +55,14 @@
 
 | 项目 | 最终值 |
 |---|---|
-| 最终报告 PDF | [`report/青河流域洪水预报系统（二期）总结报告_v2.0.pdf`](../../report/青河流域洪水预报系统（二期）总结报告_v2.0.pdf)，2856433 bytes，SHA-256 `A6DA66212FD6D66A50B304CAE687A40FAEC9FA63116604D94B3257A657F5659A` |
-| 最终报告 DOCX | [`report/青河流域洪水预报系统（二期）总结报告_v2.0.docx`](../../report/青河流域洪水预报系统（二期）总结报告_v2.0.docx)，2699463 bytes，SHA-256 `C8F9D4DDAE2B3683027AF8C99309460A35A6C41ABEE7C2818F245C49A27D0F15` |
+| 最终报告 PDF | `report/青河流域洪水预报系统（二期）总结报告_v2.0.pdf`（归档于 Git 历史 `f1b5b23`），2856433 bytes，SHA-256 `A6DA66212FD6D66A50B304CAE687A40FAEC9FA63116604D94B3257A657F5659A` |
+| 最终报告 DOCX | `report/青河流域洪水预报系统（二期）总结报告_v2.0.docx`（归档于 Git 历史 `f1b5b23`），2699463 bytes，SHA-256 `C8F9D4DDAE2B3683027AF8C99309460A35A6C41ABEE7C2818F245C49A27D0F15` |
 | 渲染路线 | 本机 Microsoft Word 16.0.14334.21116，由定稿 DOCX 经 COM `SaveAs2` 导出为 PDF；`SaveAs2` 立即返回但文件稍后落盘，已等待并以实际文件为准。早期 LibreOffice 路径在本机不稳定，未用于最终件。 |
-| 页码映射 | [`report/build/v20-pages-actual.json`](../../report/build/v20-pages-actual.json)：实际 PDF 中摘要、前言、8 章与各级标题、参考文献共 47 项的 PDF 页索引。 |
+| 页码映射 | `report/build/v20-pages-actual.json`（归档于 Git 历史 `f1b5b23`）：实际 PDF 中摘要、前言、8 章与各级标题、参考文献共 47 项的 PDF 页索引。 |
 | 独立核验 | [`logs/report-check.log`](logs/report-check.log)，`tools/check_report.py --expect report/build/v20-pages-actual.json`：PDF 53 页；`TOC_PAGE_MAP_OK: 47/47`；`TEXT_QUALITY_ANCHORS_OK: 68 anchors; pages with extracted text=53/53`；退出 0。 |
 | 报告内容 | v2.0 摘要、第 1–8 章与参考文献全文；统稿更新最终交付范围、已验证数字、缺陷/协作闭环、不足与路线、截图和结论；摘要不夸大最终增量。正文中静态工作包叙述、图注、文档参考与根 README、测试报告、RUNBOOK、SRS 附录 B 一致。 |
 
-报告 DOCX/PDF 在最终校验后不再改写；Git 标签和备份指向该冻结态。报告构建中产生的旧猜测稿/中间渲染已清理，仅保留最终实际页码映射用于复现与 CI。原始应用、模型、测试库源码在 12/30 最终复跑后未发生功能性修改；本日改动是报告构建器、CI配置、文档、证物索引与冻结版本记录。
+报告 DOCX/PDF 在最终校验后不再改写；Git 标签和备份指向该冻结态。报告构建中产生的旧猜测稿/中间渲染已清理，当时仅保留最终实际页码映射用于复现与 CI。原始应用、模型、测试库源码在 12/30 最终复跑后未发生功能性修改；本日改动是报告构建器、CI 配置、文档、证物索引与冻结版本记录。后续主线和报告继续演进为 v2.1、v2.2；当前树只保留 v2.2 的交付件与生成、核验工具，v2.0 冻结件可在上述 Git 历史提交取回。
 
 ## 5. 本目录其它文件及复跑说明
 
@@ -68,4 +70,4 @@
 - [`../../docs/测试报告.md`](../../docs/测试报告.md)、[`../../docs/RUNBOOK.md`](../../docs/RUNBOOK.md)、[`../../README.md`](../../README.md)：最终口径的易读说明和操作/复核入口。
 - 本地备份与哈希见工作区外本地文件 `..\backup\2026-12-30\SHA256SUMS.txt`（不随仓库发布）；备份清单与工作区副本分离校验，Git bundle 解包后核对标签和文件。备份是可读离线副本，不等于已完成灾备恢复演练。
 
-复跑入口是根 README 第 3 节；报告核验为 `python -X utf8 tools/check_report.py`。复跑会改写临时数据库/端口与当前日志，原始最终证据请以本目录现有冻结文件为准，不覆盖原件。
+复跑入口是根 README 第 3 节。当时报告核验命令为 `python -X utf8 tools/check_report.py`，该旧工具已归档于 Git 历史 `f1b5b23`；当前树的报告核验使用 `python -X utf8 tools/check_report_v22.py`。复跑会改写临时数据库/端口与当前日志，原始最终证据请以本目录现有冻结文件为准，不覆盖原件。

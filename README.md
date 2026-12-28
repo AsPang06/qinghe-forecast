@@ -2,7 +2,7 @@
 
 > 本页按**系统组成**与**交付阶段**梳理二期成果：先说明系统各部分分别负责什么，再说明每个阶段做了什么、留下了什么证据。历史证据目录与原始日志保留其原始时间戳，正文只使用阶段称谓；最终验证结果单独集中列出，避免把较早阶段的数据误读为最终状态。
 
-> **当前同步报告 v2.2（课件对齐定稿版）：** [总结报告](report/青河流域洪水预报系统（二期）总结报告_v2.2.pdf)已按当前工作树重编并输出 DOCX/PDF，对照课程第四讲第 43–47 页逐项说明大作业二期的必做 M1–M5、选做 O1–O4 与交付物边界。正文不再写具体日历时间或钟点，而按版本、当前实现、归档证据与未验收项区分口径。此前 v2.1、v2.0 及 `v2.0-final` 标签的历史证据保持归档，不再充当当前交付说明。
+> **当前同步报告 v2.2（课件对齐定稿版）：** [总结报告](report/青河流域洪水预报系统（二期）总结报告_v2.2.pdf)已按当前工作树重编并输出 DOCX/PDF，对照课程第四讲第 43–47 页逐项说明大作业二期的必做 M1–M5、选做 O1–O4 与交付物边界。正文不再写具体日历时间或钟点，而按版本、当前实现、归档证据与未验收项区分口径。此前 v2.1、v2.0 及 `v2.0-final` 标签的历史证据保留在 Git 历史中，不再充当当前交付说明；当前树只分发现行 v2.2 报告与其生成、核验工具。
 
 > **验证边界：** v2.0 最终验收在本机 Windows 11、Python 3.14.8、两个独立 uvicorn 与真实回环 HTTP、无头 Microsoft Edge 上完成。实测：pytest 73 passed、35 subtests passed；分支覆盖率 83%（阈值 80%）；Ruff PASS；冻结回归 4/4 PASS；轻量契约 PASS；HTTP 黄金路径 PASS（6.871 s）；浏览器 42/42、9 张截图（约 18.8 s）；报告经本机 Microsoft Word 渲染为 PDF。v2.0 最终验收本身未重跑 Docker Compose、未把远端 CI 纳入最终验收、未执行备份恢复演练；不给出生产容量、灾备、渗透测试或外部 webhook 结论。
 >
@@ -46,7 +46,7 @@
 |--------|----------|------------|
 | 可运行业务纵切 | FastAPI 为两个独立进程：应用服务 `app` 与独立模型服务 `model-service`；显式启用真实模型服务，不是静默 fallback。场景、参数治理、起报、模型作业、回放、签发、更正撤回、质控告警、监控、审计与通知沿 HTTP 联通。 | [应用代码](src/qinghe/)、[最终阶段 HTTP 黄金路径](_evidence/2026-12-30/http-e2e.json)、[最终阶段 UI 验收](_evidence/2026-12-30/ui-e2e.json) |
 | 水文数值内核 | 二期修复模型水量平衡；在冻结参数集 `calib-2023A` 上，4 场黄金事件全部通过回归门禁，详见第 2.1 节。 | [模型内核](src/xaj/)、[最终阶段回归 JSON](_evidence/2026-12-30/logs/regression.json)、[当前同步报告](report/青河流域洪水预报系统（二期）总结报告_v2.2.pdf)第 2、6 章 |
-| 总报告 | **现行同步版**《青河流域洪水预报系统（二期）总结报告》v2.2（课件对齐定稿版）：摘要、8 章、参考文献，PDF 共 36 页（含封面，页脚至第 35 页）；按课件必做 M1–M5 与选做 O1–O4 对照实现和边界，同步受控删除、82 项自动化、当前覆盖率与质量门禁，正文不写具体日期或钟点。v2.1 与 v2.0（53 页）保留为历史版本。 | [现行 PDF](report/青河流域洪水预报系统（二期）总结报告_v2.2.pdf)、[现行 DOCX](report/青河流域洪水预报系统（二期）总结报告_v2.2.docx)、[现行核验日志](report/build/v22-report-check.log)、[页码映射](report/build/v22-pages-actual.json)；[v2.0 归档 PDF](report/青河流域洪水预报系统（二期）总结报告_v2.0.pdf) |
+| 总报告 | **现行同步版**《青河流域洪水预报系统（二期）总结报告》v2.2（课件对齐定稿版）：摘要、8 章、参考文献，PDF 共 36 页（含封面，页脚至第 35 页）；按课件必做 M1–M5 与选做 O1–O4 对照实现和边界，同步受控删除、82 项自动化、当前覆盖率与质量门禁，正文不写具体日期或钟点。v2.1 与 v2.0（53 页）只保留在 Git 历史中，当前树仅分发 v2.2。 | [现行 PDF](report/青河流域洪水预报系统（二期）总结报告_v2.2.pdf)、[现行 DOCX](report/青河流域洪水预报系统（二期）总结报告_v2.2.docx)、[现行核验日志](report/build/v22-report-check.log)、[页码映射](report/build/v22-pages-actual.json) |
 | 工程文档 | [软件需求规格说明（QH-SRS-001）](docs/SRS.md)：v0.1 冻结需求正文，附质量收口回注的附录 A、最终交付附录 B、交付后闭环补强附录 C、功能增量附录 D，以及 v2.2 课件对齐与受控删除附录 E；[测试与验收报告](docs/测试报告.md)、[运维与交付手册](docs/RUNBOOK.md) 的历史读数保留，并在文末追加当前 v2.2 口径。 | [docs/](docs/)、[当前报告](report/青河流域洪水预报系统（二期）总结报告_v2.2.pdf) |
 | 代码与部署 | 本地 Git 发布标签 `v2.0-final` 指向最终交付提交且未移动；GitHub 仓库的 CI 现含 `verify`（质量门禁与隔离恢复演练）和 `container-build-and-http`（托管 runner 干净构建、Compose 健康与真实 HTTP）。v2.0 最终验收仍采用本机原生双进程，后续结果单列。 | [CI 配置](.github/workflows/ci.yml)、[compose.yaml](compose.yaml)、[Dockerfile](Dockerfile)、[远端 CI 实测](_evidence/2026-12-27-closure/remote-ci/README.md)、[最终阶段证据](_evidence/2026-12-30/README.md) |
 | 本地备份 | 工作区外本地备份目录保存完整 Git bundle、报告 DOCX/PDF 副本与 SHA-256 校验清单，可独立复核。备份是本地资产，不随 GitHub 仓库发布。 | 备份校验清单（SHA-256）见工作区外本地备份目录 |
@@ -64,7 +64,7 @@
 | 轻量契约 | `python -X utf8 tools/validate_contract.py` | **PASS**；29 operations / 10 app_writes / 61 schemas / 226 refs | [contract-validation.log](_evidence/2026-12-30/logs/contract-validation.log) |
 | 真实 HTTP 黄金路径 | 真实 HTTP 黄金路径脚本；两个独立 uvicorn、临时端口与临时数据库 | **HTTP_E2E_OK elapsed=6.871 s**；覆盖 RBAC、参数切换与回滚、预报签发与更正链、回放 40 点、质控确认、监控、审计、通知落盘 | [http-e2e.json](_evidence/2026-12-30/http-e2e.json)、[http-e2e.log](_evidence/2026-12-30/logs/http-e2e.log) |
 | 真实浏览器验收 | 原生双进程 + 固定无头 Edge（CDP）；无头 Edge 验收脚本 | **PASS**；42 / 42 断言，9 张截图，约 18.8 s；console 异常 / 失败请求均为 0 | [ui-e2e.json](_evidence/2026-12-30/ui-e2e.json)、[截图索引](_evidence/2026-12-30/README.md) |
-| 报告成稿（v2.0 归档） | 当时由 Word 渲染 PDF，并以独立工具对照 v20 页码映射核验 | **53 页**；TOC 47/47 匹配 PDF；68 锚点；正文可抽取 53/53 页 | [v2.0 核验日志](_evidence/2026-12-30/logs/report-check.log)、[v2.0 页码映射](report/build/v20-pages-actual.json) |
+| 报告成稿（v2.0 归档） | 当时由 Word 渲染 PDF，并以独立工具对照 v20 页码映射核验 | **53 页**；TOC 47/47 匹配 PDF；68 锚点；正文可抽取 53/53 页 | [v2.0 核验日志](_evidence/2026-12-30/logs/report-check.log)；`report/build/v20-pages-actual.json` 仅留 Git 历史 |
 
 环境与版本快照见[最终阶段环境记录](_evidence/2026-12-30/environment.txt)。本工作区使用 Python 3.14.8；测试库位于 `_probe/pylibs` 并通过 PYTHONPATH 注入，不混入运行时依赖；运行依赖以 `requirements.lock` 和 `requirements.txt` 为准。
 
@@ -96,13 +96,13 @@
 | Ruff 静态检查 | `python -X utf8 -m ruff check .` | `All checks passed!`，exit 0 | 规则 E4/E7/E9/F 与既定忽略项；不是完整类型证明 |
 | 冻结回归 | `python -X utf8 tests/regression.py` | **4 / 4 PASS**；最大 DC 降幅约 `1.478e-5`，远低于 0.01 门限 | 冻结资料四场合成历史复现，不是新实测率定或真实洪水泛化 |
 | 轻量契约 | `python -X utf8 tools/validate_contract.py` | **PASS**；**32 operations / 12 app_writes / 71 schemas / 264 refs**；新增管理员 DELETE 方案操作、幂等键、引用保护及角色矩阵 | 静态契约/权限/信任边界检查，不是渗透、性能或真实 HTTP 测试 |
-| 文档一致性 | `python -X utf8 tools/check_docs.py` | `DOCS_CHECK_OK markdown=23 local_links=397 anchors=11 portable_current_docs=PASS` | 本地链接、锚点与当前文档可移植性静态检查；不替代人工内容审核或 PDF 目检。见[日志](report/build/v22-docs.log) |
-| v2.2 报告 | `tools/build_report_v22.py --pages report/build/v22-pages-actual.json`；LibreOffice 导出；`tools/check_report_v22.py --pdf … --expect …` | **36 页**（含封面，印刷页码 0–35）；目录 **47/47**、关键文本锚点 **56**、可抽取文本页 **36/36**，日期/钟点中性检查通过 | 独立抽取 PDF 文本对照目录与实际页码；本版未重跑 Word，也未改动归档 v2.0/v2.1 |
+| 文档一致性 | `python -X utf8 tools/check_docs.py` | `DOCS_CHECK_OK markdown=23 local_links=384 anchors=11 portable_current_docs=PASS` | 本地链接、锚点与当前文档可移植性静态检查；不替代人工内容审核或 PDF 目检。见[日志](report/build/v22-docs.log) |
+| v2.2 报告 | `tools/build_report_v22.py --pages report/build/v22-pages-actual.json`；LibreOffice 导出；`tools/check_report_v22.py --pdf … --expect …` | **36 页**（含封面，印刷页码 0–35）；目录 **47/47**、关键文本锚点 **56**、可抽取文本页 **36/36**，日期/钟点中性检查通过 | 独立抽取 PDF 文本对照目录与实际页码；本版未重跑 Word；v2.0/v2.1 归档件只在 Git 历史中，未改写 |
 | 真实 HTTP、Edge、备份恢复、容器与远端 CI | v2.2 本轮未重跑 | 沿用第 2.2 节及报告表 6-3 的既有归档：原生双进程 HTTP、无头 Edge 42/42、隔离恢复和托管 runner 容器 HTTP 各自只证明所属基线 | 归档覆盖基础业务路径，不等于 v2.2 新删除按钮、v0.2.0 调度/校正控件已有真实浏览器 E2E；本轮没有一键 Compose 或远端 CI 新结论 |
 
 **受控删除补强范围：** 管理员可在幂等键保护下软删除未使用方案；仅非活动且无预报、无调度槽位的方案可删，系统写不可变墓碑、保留历史方案/修订/预报/审计，删除后从普通读路径隐藏，墓碑及原修订不可更新或删除。工作台删除入口仅做静态语法检查，后端集成验证通过不等同于真实浏览器点击验收。
 
-**当前同步报告的核验：** v2.2 由 `tools/build_report_v22.py --pages report/build/v22-pages-actual.json` 重编，再以 LibreOffice 渲染为 PDF；`tools/check_report_v22.py` 默认核验当前交付件与 v22 页码映射。当前核验日志见 [v22-report-check.log](report/build/v22-report-check.log)，正文不写具体日历日期或钟点；历史同步稿 v2.1 的 DOCX/PDF 与核验记录继续保留于 `report/` 与 [v21 日志](report/build/v21-report-check.log) 作版本对照。
+**当前同步报告的核验：** v2.2 由 `tools/build_report_v22.py --pages report/build/v22-pages-actual.json` 重编，再以 LibreOffice 渲染为 PDF；`tools/check_report_v22.py` 默认核验当前交付件与 v22 页码映射。当前核验日志见 [v22-report-check.log](report/build/v22-report-check.log)，正文不写具体日历日期或钟点；历史同步稿 v2.1 的 DOCX/PDF 与核验记录已退出当前树，只保留在 Git 历史中作版本对照。
 
 ### 2.1 模型回归
 
@@ -139,7 +139,7 @@ $py = 'python'
 & $py -X utf8 tools/check_report_v22.py
 ```
 
-当前总结报告同时提供可编辑的 Word 稿与交付 PDF。若需从数据重建，`tools/build_report_v22.py --pages report/build/v22-pages-actual.json` 按当前页码映射生成 DOCX，再用 LibreOffice 无头转换导出 PDF 并复制到 `report/`，随后运行 `python -X utf8 tools/check_report_v22.py`（默认对照 v22 映射并执行当前口径校验）。当前定稿经 LibreOffice 渲染，核验输出保存在 [v22-report-check.log](report/build/v22-report-check.log)。重建会改变文档时间戳与哈希，不应冒充已交付件。历史 v2.1 与 v2.0 的 Word/旧版脚本归档保留在 `report/` 与[冻结阶段证据](_evidence/2026-12-30/README.md)。
+当前总结报告同时提供可编辑的 Word 稿与交付 PDF。若需从数据重建，`tools/build_report_v22.py --pages report/build/v22-pages-actual.json` 按当前页码映射生成 DOCX，再用 LibreOffice 无头转换导出 PDF 并复制到 `report/`，随后运行 `python -X utf8 tools/check_report_v22.py`（默认对照 v22 映射并执行当前口径校验）。当前定稿经 LibreOffice 渲染，核验输出保存在 [v22-report-check.log](report/build/v22-report-check.log)。重建会改变文档时间戳与哈希，不应冒充已交付件。历史 v2.1 与 v2.0 的 Word、旧版脚本、旧图和页码映射只在 Git 历史中保留；当前树只维护 v2.2 的独立生成器、共享样式模块 `tools/report_common.py` 与核验器，冻结阶段证据仍见[冻结阶段证据](_evidence/2026-12-30/README.md)。
 
 真实服务的黄金路径见 [HTTP 端到端取证脚本](scripts/smoke_day28.py) 与 [无头 Edge 验收脚本](scripts/ui_smoke_day28.mjs)。较早阶段的基础冒烟 [基础 HTTP 冒烟脚本](scripts/smoke_http.py) 不是最终证据的生产脚本。UI 脚本默认把输出写到较早阶段的证据目录；复跑时请用 `QINGHE_EVIDENCE_DIR`、`QINGHE_UI_WORK_DIR` 指向独立目录。脚本固定使用本机 Edge 路径，换机器需调整浏览器路径。运维检查、参数快照、导出与备份恢复步骤见 [RUNBOOK](docs/RUNBOOK.md)。部署定义保留于 [compose.yaml](compose.yaml) 与 [Dockerfile](Dockerfile)，是容器路线的可复现定义；v2.0 最终验收时未重跑镜像构建与启动门禁，后续已分别记录本机离线增量运行与失败的本机 Windows 联网构建（[闭环补强证据](_evidence/2026-12-27-closure/README.md)），以及 GitHub 托管 Linux runner 的在线干净构建与最终容器 HTTP 实测（[远端 CI 归档](_evidence/2026-12-27-closure/remote-ci/README.md)、run `52116585695`）。
 
@@ -151,7 +151,7 @@ $py = 'python'
 qinghe-forecast/
   README.md                         本页：系统组成、阶段路线与复核入口
   docs/                             需求规格（含附录 A/B/C/D）、测试与验收报告、RUNBOOK
-  report/                           当前 v2.2、历史 v2.1 与归档 v2.0 的总结报告 DOCX/PDF；report/build/ 页码映射和当前核验日志
+  report/                           仅当前 v2.2 的总结报告 DOCX/PDF；report/build/ 保存当前页码映射与核验日志
   src/xaj/                          新安江内核、数据验证与指标
   src/qinghe/                       模型服务、应用 API、RBAC、领域服务、存储、可观测性
   web/                              预报工作台静态页面
@@ -165,7 +165,8 @@ qinghe-forecast/
   Dockerfile, compose.yaml          容器部署定义；.github/ 为 CI（verify + 容器验收）
 ```
 
-- **运行证据：** v2.0 冻结阶段的原始索引见[最终阶段证据](_evidence/2026-12-30/README.md)，交付后增量见[v0.2.0 增量与复验记录](_evidence/2026-12-27-v020/README.md)；当前 v2.2 的自动复跑、报告重编与独立核验见 [v22 报告核验日志](report/build/v22-report-check.log) 及第 2.0.1 节所列 `report/build/v22-*` 日志。其他阶段证据目录按阶段保留，只代表各自阶段；旧报告 v0.x/v1.0、v2.0、v2.1、旧 SRS 正文和旧日志不追溯改写，也不替代当前报告或当前复跑结果。
+- **仓库精简：** 已从当前树移除草稿及 v1.0、v2.0、v2.1 的旧报告副本、仅旧版使用的两张架构/时序图、旧报告生成器与核验器、以及旧版页码映射/日志；历史提交 `f1b5b23` 仍可完整取回这些文件，当前的 `v2.2` 交付件和 `_evidence/` 原始证据不受影响。
+- **运行证据：** v2.0 冻结阶段的原始索引见[最终阶段证据](_evidence/2026-12-30/README.md)，交付后增量见[v0.2.0 增量与复验记录](_evidence/2026-12-27-v020/README.md)；当前 v2.2 的自动复跑、报告重编与独立核验见 [v22 报告核验日志](report/build/v22-report-check.log) 及第 2.0.1 节所列 `report/build/v22-*` 日志。其他阶段证据目录按阶段保留，只代表各自阶段；旧报告 v0.x/v1.0、v2.0、v2.1、旧 SRS 正文和旧日志不追溯改写，其归档文件只留 Git 历史，不替代当前报告或当前复跑结果。
 - **最终发布件：** 本地标签 `v2.0-final` 指向包含代码、SRS、报告 DOCX/PDF、证据索引与备份说明的最终交付提交。最终校验覆盖层的 SHA-256 清单与独立复核结论保存在本地备份目录；GitHub 仓库保留完整的发布提交历史。
 - **验证边界：** v2.0 最终报告的门禁与端到端验收均为本地实测，当时未引用远端 CI；交付后补强另行记录 GitHub Actions 的实测，不把它写回 v2.0 原始验收。后续 [run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695) 已分别验证托管 Linux runner 的在线干净构建/容器 HTTP 与 CI 隔离恢复演练；带入 v0.2.0 增量的 [run 52124737887](https://github.com/AsPang06/qinghe-forecast/actions/runs/52124737887) 及规范化提交的 [run 52126602284](https://github.com/AsPang06/qinghe-forecast/actions/runs/52126602284) 两作业也已成功，详见[v0.2.0 增量记录](_evidence/2026-12-27-v020/README.md)。本机 Windows 联网失败记录仍保留，不同环境与结论不能混写。工作区外备份仍是本地资产，不随 GitHub 仓库发布。
 - **后续事项：** 按课程第四讲选做口径，O1 实时校正、O2 超警自动判别与消息联动、O3 集合预报尚未实现；O4 基础工作台已交付但新增调度/校正/删除控件没有新增真实浏览器 E2E。生产级真实部署与 TLS 反向代理、容量/并发/长稳、多节点高可用与异地灾备、跨浏览器与安全渗透、真实第三方通知通道、生产自动定时备份及失败告警等也仍待完成。当前同步报告 v2.2 第 7 章区分已实现、已有归档证据与未验收范围；历史报告 v2.1、v2.0 第 7 章保留各自阶段口径。已完成且仅限各自范围的事项——本地离线增量容器、本机单机恢复演练、托管 runner 在线干净构建与容器 HTTP、把隔离恢复演练纳入 CI——不列作未验证，但都不等同于上述生产验收；原清单中的“干净环境在线重建未验证”仅在托管 Linux runner 范围内关闭，本机 Windows 仍未通过。

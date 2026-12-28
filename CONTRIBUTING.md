@@ -31,13 +31,13 @@ python -X utf8 -m coverage report -m --fail-under=80
 python -X utf8 -m ruff check .
 python -X utf8 tools/validate_contract.py
 python -X utf8 tools/check_docs.py
-python -X utf8 tools/check_report.py
+python -X utf8 tools/check_report_v22.py
 npx --yes @redocly/cli@2.99.0 lint openapi.yaml --extends=minimal
 ```
 
 - 先安装运行与测试依赖；完整依赖清单见 `requirements.txt`、`requirements-dev.txt`。若环境缺 pandas 导致 QC 用例 skip，请在 PR 和证据里如实写明覆盖范围。
 - 数值/资料改动：贴出四场 DC/RMSE 与门禁结果，说明与基线差异。
-- 仅文档改动：至少运行 `tools/check_docs.py`；动了契约还需跑契约检查，涉及报告内容还需跑 `tools/check_report.py` 或必要渲染检查。视觉设计图需自检并保存命令证据。
+- 仅文档改动：至少运行 `tools/check_docs.py`；动了契约还需跑契约检查，涉及报告内容还需跑 `tools/check_report_v22.py` 或必要渲染检查。视觉设计图需自检并保存命令证据。
 - 契约变更：重跑 `validate_contract.py`、Redocly lint 和单元测试，并把最终输出更新到证据索引；外部 lint 通过不代表运行时行为已实现，更正等业务规则仍需实现阶段集成测试。
 - 真实证据写到 `_evidence/<日期>/`，附环境、命令、结果和限制；截图/图应以仓库内实际文件为准，不伪造终端或通过记录。
 

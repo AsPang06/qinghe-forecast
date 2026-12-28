@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Build the date-neutral, course-aligned Phase-2 summary report (v2.2).
 
-The frozen v2.0 builder remains in build_report.py and the synchronised v2.1
-builder remains in build_report_v21.py. This revision describes the current
-mainline, aligns the completion account with the fourth lecture's required
-M1-M5 outcomes, and adds the controlled deletion of unused schemes. Visible
-report text uses release/phase labels, never calendar dates.
+This is the active report builder. It describes the current mainline, aligns
+the completion account with the fourth lecture's required M1-M5 outcomes, and
+adds the controlled deletion of unused schemes. Visible report text uses
+release/phase labels, never calendar dates. Frozen report versions and their
+builders are kept in Git history rather than in the current tree.
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
 
-from build_report import (
+from report_common import (
     ABSTRACT_KEYWORDS,
     ASSETS,
     DEEP,
@@ -222,7 +222,7 @@ def cover(doc):
     table = doc.add_table(rows=0, cols=2)
     table.alignment = WD_TABLE_ALIGNMENT.LEFT
     table.autofit = False
-    from build_report import table_borders, cell_margins, cell_shading, prevent_row_split
+    from report_common import cell_margins, cell_shading, prevent_row_split, table_borders
     table_borders(table, color=GRID, sz="4")
     for label, value in meta:
         row = table.add_row()
