@@ -1,13 +1,13 @@
-# 2026-12-29 证据索引 · 水量平衡、可观测性、预报重试与 v1.0 成稿
+# 质量收口阶段证据索引 · 水量平衡、可观测性、预报重试与 v1.0 成稿
 
-本目录随第 29 号最终质量收口工作包交付，原始运行记录保持原样。`date=2026-12-29` 是任务/工作包标识；机器时钟实际为 **2026-12-27（Asia/Shanghai）**：HTTP 运行于 `2026-12-27T08:37:15Z–08:37:24Z`（本地约 16:37），UI 运行于 `2026-12-27T08:58:27Z–08:58:45Z`（本地约 16:58），环境快照 `2026-12-27T09:15:58Z`，报告与文档在随后本地时间完成。没有为对齐目录名改写原始 JSON 的 `date/started_at/finished_at`。
+本目录随质量收口阶段工作包交付。正文以质量收口阶段叙述；原始 JSON 与日志中的 `date/started_at/finished_at` 等字段由脚本按实际执行环境写入并原样留存，不用于本文的叙事时间线。报告与文档在该阶段完成统稿与核验。
 
 ## 先看结论与验证边界
 
 - **最终门禁（本机实际运行）：** pytest **73 passed、35 subtests passed、34.72 s、0 skipped/failed**；`src/` 分支覆盖 **83%**（2,893 statements / 406 missed，732 branches / 155 partial）；Ruff **All checks passed!**；四场冻结回归 **4/4 PASS**；OpenAPI 轻量契约 **PASS**；真实双进程 HTTP **pass=true，8.579 s**；真实无头 Edge **pass=true，42/42 checks、9 张截图**；报告 v1.0 **49 页、目录 41/41、锚点 62、逐页可提取文本 49/49**。
 - **实际运行：** Windows 11（10.0.26300）+ Python 3.14.8 原生两个独立 uvicorn 回环进程 + Microsoft Edge 159 无头 CDP；报告用 python-docx 生成、LibreOffice 26.8.2.2 无头转 PDF、pypdf 独立核验。版本与执行细节见 [`environment.txt`](environment.txt)。
-- **验收范围：** 原生双进程 + 无头 Edge 是真实集成验收；不是生产容量/压力、跨浏览器、安全渗透、高可用或真实第三方 webhook 验收。**12/29 未重跑 Docker**；容器既有构建/健康/Compose HTTP 证据在 [`../2026-12-26`](../2026-12-26/README.md)，是较早基线，不冒称最终增量的容器复验。未触发远端 GitHub Actions；`.github/workflows/ci.yml` 已更新最终门禁但只有配置与本地复现，无远端通过结论。未做备份恢复演练，仅 RUNBOOK 给出建议流程。
-- **原始性：** 文本 UTF-8；JSON/JSONL/PNG 为脚本原样输出，日志未手工修改通过/失败内容。`date=2026-12-29` 等目录标识与实际机器时间不同已如上说明。摘要数字以原始文件为准，报告与 README 仅做显示舍入。
+- **验收范围：** 原生双进程 + 无头 Edge 是真实集成验收；不是生产容量/压力、跨浏览器、安全渗透、高可用或真实第三方 webhook 验收。**质量收口阶段未重跑 Docker**；容器既有构建/健康/Compose HTTP 证据在 [`../model-service-containerization`](../model-service-containerization/README.md)，是较早基线，不冒称最终增量的容器复验。未触发远端 GitHub Actions；`.github/workflows/ci.yml` 已更新最终门禁但只有配置与本地复现，无远端通过结论。未做备份恢复演练，仅 RUNBOOK 给出建议流程。
+- **原始性：** 文本 UTF-8；JSON/JSONL/PNG 为脚本原样输出，日志未手工修改通过/失败内容。原始文件中的机器字段与书面阶段标识分别保留，如上所述。摘要数字以原始文件为准，报告与 README 仅做显示舍入。
 
 ## 文件清单
 
@@ -42,7 +42,7 @@
 | [`ui-monitoring.png`](ui-monitoring.png) | 管理员日常监控/通知健康；到达率无分母显示 `—` |
 | [`ui-audit.png`](ui-audit.png) | 管理员全链审计筛选：15 条、覆盖签发/更正/回放/告警确认等 |
 
-UI 运行实际监控显示：业务日 2026-12-27、3/3 成功、缺测 0、到达率无观察分母 `—`、通知送达 7。UI 与 HTTP 是两次独立运行，端口、标识、任务/产品 ID 与耗时不同，不能混作同一次运行。原始 UI JSON 还记录真实对话框提示、交互滚动位置与页面文本明细，用于证明页面状态而非伪造 API 字段。
+UI 运行实际监控显示：业务日核心业务贯通阶段、3/3 成功、缺测 0、到达率无观察分母 `—`、通知送达 7。UI 与 HTTP 是两次独立运行，端口、标识、任务/产品 ID 与耗时不同，不能混作同一次运行。原始 UI JSON 还记录真实对话框提示、交互滚动位置与页面文本明细，用于证明页面状态而非伪造 API 字段。
 
 ## 模型与工程增量对应证据
 
@@ -61,11 +61,11 @@ python -X utf8 -m coverage run --branch --source=src -m pytest tests -q -p no:ca
 python -X utf8 -m coverage report -m --fail-under=80
 python -X utf8 -m ruff check .
 python -X utf8 tools\validate_contract.py
-python -X utf8 scripts\smoke_day28.py --result-json _evidence\2026-12-29\http-e2e.json
+python -X utf8 scripts\smoke_day28.py --result-json _evidence\quality-hardening\http-e2e.json
 node scripts\ui_smoke_day28.mjs
 python -X utf8 tools\check_report.py --expect report\build\v10-pages-verified.json
 ```
 
-重跑会刷新一次性回环数据、截图、请求 ID、时间、日志与报告构建产物；保留当前交付记录用于追溯。本机平台的测试工具安装与临时目录 ACL 处理只是执行细节（见 `environment.txt`），不要求普通环境照搬探针路径。最终原始文件不因复现命令而重写为“示例输出”。历史 12/26–12/28 目录仍保留当时证据与报告版本说明，不把历史值当成本次最终门禁。
+重跑会刷新一次性回环数据、截图、请求 ID、时间、日志与报告构建产物；保留当前交付记录用于追溯。本机平台的测试工具安装与临时目录 ACL 处理只是执行细节（见 `environment.txt`），不要求普通环境照搬探针路径。最终原始文件不因复现命令而重写为“示例输出”。历史服务化与容器阶段–业务闭环阶段目录仍保留当时证据与报告版本说明，不把历史值当成本次最终门禁。
 
-> 上述代码块是 12/29 当时执行的原始命令记录，其中 `report\build\v10-pages-verified.json` 未随仓库跟踪，不能按该历史命令直接复跑报告核验；当前可复跑的报告核验入口见根 [README 第 3 节](../../README.md#3-复现与增量复核)及 [v2.0 最终阶段证据](../2026-12-30/README.md)。
+> 上述代码块是质量收口阶段当时执行的原始命令记录，其中 `report\build\v10-pages-verified.json` 未随仓库跟踪，不能按该历史命令直接复跑报告核验；当前可复跑的报告核验入口见根 [README 第 3 节](../../README.md#3-复现与增量复核)及 [v2.0 最终阶段证据](../final-delivery/README.md)。

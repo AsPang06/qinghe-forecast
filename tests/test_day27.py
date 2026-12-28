@@ -1,4 +1,4 @@
-"""12/27 验收：方案治理、预报异步流水线、结果/CSV、回放、审计链。
+"""核心业务贯通阶段验收：方案治理、预报异步流水线、结果/CSV、回放、审计链。
 
 全部使用标准库 unittest；成功链路启动**真实**的独立模型服务子进程并走 HTTP。
 使用工作区内显式创建的目录（本环境的 tempfile 目录会被沙箱拒绝写入）。
@@ -481,7 +481,7 @@ class ForecastSuccessTests(ModelBackedHttp):
                 self.assertGreaterEqual(point[name], 0.0, name)
             self.assertGreaterEqual(point["observed_q_m3s"], 0.0)
         self.assertEqual(set(detail["metrics"]), METRIC_KEYS | {"na_reason"})
-        # 12/29 水量平衡修复（透水面积产流记入蓄水变化）后 event1 的数值：
+        # 质量收口阶段水量平衡修复（透水面积产流记入蓄水变化）后 event1 的数值：
         # DC 由 0.999738048391094 微降至 0.9997330895237562，RMSE 由 1.215296448 变为 1.226745585。
         self.assertAlmostEqual(detail["metrics"]["dc"], 0.9997330895237562, places=10)
         self.assertAlmostEqual(detail["metrics"]["rmse"], 1.2267455847491076, places=9)

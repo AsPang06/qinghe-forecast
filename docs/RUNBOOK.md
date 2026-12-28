@@ -1,10 +1,10 @@
 # 青河流域洪水预报系统（二期）运行手册
 
-> 文档编号 QH-OPS-029　|　版本 **v2.0**　|　最终工作包 2026-12-30
+> 文档编号 QH-OPS-029　|　版本 **v2.0**　|　所属阶段：最终交付阶段
 >
-> 适用：单机、单实例 SQLite 的演示/教学纵切（本机原生双进程，或既有的 Windows Docker Desktop 路线）。本手册说明实际实现的运行、健康、日志与重试行为，不把建议步骤写成已演练结果。v2.0 最终验收口径与证据见 [`测试报告.md`](测试报告.md)、旧报告 v2.0 第 6–7 章及 [`_evidence/2026-12-30`](../_evidence/2026-12-30/README.md)；旧报告及旧版工具已退出当前树，归档在 Git 历史提交 `f1b5b23`。12/26–12/29 记录为历史快照。交付后另做的最终增量容器与备份恢复实测见[闭环补强证据](../_evidence/2026-12-27-closure/README.md)，不改写 v2.0 冻结件及其当时边界；随后隔离恢复演练已纳入 CI，GitHub 托管 runner 也实测在线干净构建与最终容器 HTTP（[run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695)），详见[远端 CI 归档](../_evidence/2026-12-27-closure/remote-ci/README.md)。带入 v0.2.0 增量的 [run 52124737887](https://github.com/AsPang06/qinghe-forecast/actions/runs/52124737887) 两作业亦成功，见[v0.2.0 增量与复验记录](../_evidence/2026-12-27-v020/README.md)。
+> 适用：单机、单实例 SQLite 的演示/教学纵切（本机原生双进程，或既有的 Windows Docker Desktop 路线）。本手册说明实际实现的运行、健康、日志与重试行为，不把建议步骤写成已演练结果。v2.0 最终验收口径与证据见 [`测试报告.md`](测试报告.md)、旧报告 v2.0 第 6–7 章及 [`_evidence/final-delivery`](../_evidence/final-delivery/README.md)；旧报告及旧版工具已退出当前树，归档在 Git 历史提交 `f1b5b23`。服务化与容器阶段–质量收口阶段记录为历史快照。交付后另做的最终增量容器与备份恢复实测见[闭环补强证据](../_evidence/post-delivery-hardening/README.md)，不改写 v2.0 冻结件及其当时边界；随后隔离恢复演练已纳入 CI，GitHub 托管 runner 也实测在线干净构建与最终容器 HTTP（[run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695)），详见[远端 CI 归档](../_evidence/post-delivery-hardening/remote-ci/README.md)。带入 v0.2.0 增量的 [run 52124737887](https://github.com/AsPang06/qinghe-forecast/actions/runs/52124737887) 两作业亦成功，见[v0.2.0 增量与复验记录](../_evidence/scheduled-forecast-increment/README.md)。
 >
-> **当前同步报告补记：** 现行交付说明见 [`总结报告 v2.2`](../report/青河流域洪水预报系统（二期）总结报告_v2.2.pdf)及其[核验日志](../report/build/v22-report-check.log)。它已按课程第四讲必做 M1–M5 与选做 O1–O4 重排完成情况，并在第 9 节自动调度、初态校正之外补入第 10 节方案受控删除。新增删除、调度、校正控件仅通过后端自动化与静态脚本验证，尚未新增真实浏览器 E2E。下文保留 v2.0/增量的历史版本号、日期与原始读数，不追改当时结论；当前能力、限制与验证口径以 v2.2 报告、测试报告第 10 节及本节为准。
+> **当前同步报告补记：** 现行交付说明见 [`总结报告 v2.2`](../report/青河流域洪水预报系统（二期）总结报告_v2.2.pdf)及其[核验日志](../report/build/v22-report-check.log)。它已按课程第四讲必做 M1–M5 与选做 O1–O4 重排完成情况，并在第 9 节自动调度、初态校正之外补入第 10 节方案受控删除。新增删除、调度、校正控件仅通过后端自动化与静态脚本验证，尚未新增真实浏览器 E2E。下文保留 v2.0/增量的历史版本号与原始读数，不追改当时结论；当前能力、限制与验证口径以 v2.2 报告、测试报告第 10 节及本节为准。
 
 ## 1. 组成与状态
 
@@ -42,8 +42,8 @@ python -X utf8 -m qinghe.api
 ```
 
 - 上述口令/令牌为占位，不要提交、写日志或复用生产凭据；首次引导后持久卷已有账号，改环境口令不会自动重置旧账号。暴露到共享网络前必须换正式凭据、TLS/反向代理与账号管理；当前定位是回环本机演示。
-- 原生实测用 `scripts/smoke_day28.py` 启动两个独立 uvicorn；12/30 最终证据见 [`_evidence/2026-12-30/http-e2e.json`](../_evidence/2026-12-30/http-e2e.json)（`pass=true`, `6.871 s`）。`scripts/smoke_day28.py --base-url http://127.0.0.1:8000` 可对既有服务跑黄金路径，`--key-prefix` 应在同卷重复运行时更换避免幂等键碰撞。工作台由 `node scripts/ui_smoke_day28.mjs` 驱动固定路径的无头 Edge；脚本默认落到历史 `_evidence/2026-12-28`，复跑前用 `QINGHE_EVIDENCE_DIR`、`QINGHE_UI_WORK_DIR` 指定本轮的独立输出目录，勿覆盖原始最终证据。
-- Docker 路线仍以 [`compose.yaml`](../compose.yaml) 与 [`Dockerfile`](../Dockerfile) 为准（`docker compose up -d --build`）。既有历史工作包记录当时 Windows Docker Desktop/WSL2 实际构建并跑通双服务健康与 Compose HTTP 黄金路径，证据见 [`_evidence/2026-12-26`](../_evidence/2026-12-26/README.md) 与 [`2026-12-28`](../_evidence/2026-12-28/README.md)。v2.0 最终验收本身没有重跑镜像。**交付后补强**已用最终上下文按仓库 Dockerfile 做本地旧镜像**离线增量构建**，独立项目 `qinghe-final-check` 两服务 `healthy`，回环 HTTP E2E `pass=true`（4.004 s）；容器内 26 个代码/前端/配置文件的 SHA-256 与最终宿主树一致。原 Dockerfile 的联网全新构建在本机失败（拉取元数据被拒绝），失败原始日志与成功证据同见[闭环补强记录](../_evidence/2026-12-27-closure/README.md)。因此本机最终增量容器有实际运行证据，但本机 Windows 干净环境联网全新构建仍未通过。随后同一部署定义在 GitHub 托管 Linux runner 上以 `--no-cache` 在线干净构建通过，两个服务 `healthy` 且回环 HTTP E2E `pass=true`（5.884 s，[run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695)）；这是另一个环境的实测，不改写本机失败，详见[远端 CI 归档](../_evidence/2026-12-27-closure/remote-ci/README.md)。容器中默认日志随 App 卷位于 `/data/logs/`；可用 `QINGHE_LOG_DIR` 显式指定可写路径。
+- 原生实测用 `scripts/smoke_day28.py` 启动两个独立 uvicorn；最终交付阶段证据见 [`_evidence/final-delivery/http-e2e.json`](../_evidence/final-delivery/http-e2e.json)（`pass=true`, `6.871 s`）。`scripts/smoke_day28.py --base-url http://127.0.0.1:8000` 可对既有服务跑黄金路径，`--key-prefix` 应在同卷重复运行时更换避免幂等键碰撞。工作台由 `node scripts/ui_smoke_day28.mjs` 驱动固定路径的无头 Edge；脚本默认落到历史 `_evidence/business-control-and-issuance`，复跑前用 `QINGHE_EVIDENCE_DIR`、`QINGHE_UI_WORK_DIR` 指定本轮的独立输出目录，勿覆盖原始最终证据。
+- Docker 路线仍以 [`compose.yaml`](../compose.yaml) 与 [`Dockerfile`](../Dockerfile) 为准（`docker compose up -d --build`）。既有历史工作包记录当时 Windows Docker Desktop/WSL2 实际构建并跑通双服务健康与 Compose HTTP 黄金路径，证据见 [`_evidence/model-service-containerization`](../_evidence/model-service-containerization/README.md) 与 [`业务闭环阶段证据`](../_evidence/business-control-and-issuance/README.md)。v2.0 最终验收本身没有重跑镜像。**交付后补强**已用最终上下文按仓库 Dockerfile 做本地旧镜像**离线增量构建**，独立项目 `qinghe-final-check` 两服务 `healthy`，回环 HTTP E2E `pass=true`（4.004 s）；容器内 26 个代码/前端/配置文件的 SHA-256 与最终宿主树一致。原 Dockerfile 的联网全新构建在本机失败（拉取元数据被拒绝），失败原始日志与成功证据同见[闭环补强记录](../_evidence/post-delivery-hardening/README.md)。因此本机最终增量容器有实际运行证据，但本机 Windows 干净环境联网全新构建仍未通过。随后同一部署定义在 GitHub 托管 Linux runner 上以 `--no-cache` 在线干净构建通过，两个服务 `healthy` 且回环 HTTP E2E `pass=true`（5.884 s，[run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695)）；这是另一个环境的实测，不改写本机失败，详见[远端 CI 归档](../_evidence/post-delivery-hardening/remote-ci/README.md)。容器中默认日志随 App 卷位于 `/data/logs/`；可用 `QINGHE_LOG_DIR` 显式指定可写路径。
 
 ## 3. 环境配置（本增量相关）
 
@@ -76,7 +76,7 @@ python -X utf8 -m qinghe.api
 - **访问日志** `access.jsonl`：每个请求一条 JSON，字段包括 `ts`（UTC ISO）、`level`、`logger`（`qinghe.access`）、`event`（`http_request`）、`request_id`（`req_…`）、`method`、`path`、`status`、`duration_ms`。只记录方法、路由路径、状态、耗时与关联 ID，不记录请求体、响应体、查询串、Authorization/Cookie、密码或令牌；登录凭据不会因开启访问日志而落盘。业务异常处理仍沿用既有脱敏错误信封。
 - **模型调用日志** `model-calls.jsonl`：logger `qinghe.model_call`，`event=model_call`，关联 `forecast_id`、`attempt`、`model_request_id`、`outcome`（成功/失败）、`duration_ms`、`error_code`、`retryable`、`will_retry` 等字段；排查时先用 `request_id`/`forecast_id` 缩小范围。
 - 文件为追加、每行完整 JSON；由进程内锁串行化每次写入。**没有内置日志轮转/压缩/保留策略**，生产化前应由运维配置外部轮转并保留现场；不能依靠删除日志改变数据库审计/产品记录（后两者独立且不可被业务 API 改写）。
-- 日志写失败不能让业务响应崩溃；若目录不可写，先修权限/路径。测试 `/health` 请求日志的关联与脱敏见 [`tests/test_day29.py`](../tests/test_day29.py) 与 [`logs/access.jsonl`](../_evidence/2026-12-30/logs/access.jsonl)。
+- 日志写失败不能让业务响应崩溃；若目录不可写，先修权限/路径。测试 `/health` 请求日志的关联与脱敏见 [`tests/test_day29.py`](../tests/test_day29.py) 与 [`logs/access.jsonl`](../_evidence/final-delivery/logs/access.jsonl)。
 
 ## 5. 预报失败与重试（实际语义）
 
@@ -93,11 +93,11 @@ python -X utf8 -m qinghe.api
 - **值班长：** 复核成功草稿、退回或签发/更正；失败任务无签发入口，退回终态须重新起报。签发/更正形成不可变产品与审计，不修改原产品。
 - **巡检员：** 查看告警/日常监控/健康并确认告警；`GET /api/v1/monitoring/daily?date=YYYY-MM-DD`（Asia/Shanghai 业务日，仅 inspector/admin）统计任务数/成功率/耗时、7 日滚动 DC、缺测、到达率、通知待投递健康等。无合格观察分母时到达率为 `null`、界面 `—`，不伪造 0/100%。健康快照用于排障，不代替日监控业务统计。
 - **系统管理员：** 方案登记/激活/停用/回滚、监控/审计；不签发、不确认告警、不改已签发产品。审计按角色可查；审计/产品由数据库约束与触发器保护，但 SQLite 文件属主仍可能绕过，不是外部公证。
-- 通知与质控巡检沿用 12/28 行为与各自配置；真实交付实测为本机日志/回环验收，真实第三方 webhook、短信/政务网关未联调。
+- 通知与质控巡检沿用业务闭环阶段行为与各自配置；真实交付实测为本机日志/回环验收，真实第三方 webhook、短信/政务网关未联调。
 
 ## 7. 备份、恢复与重启（已演练的单机脚本）
 
-> 状态：交付后新增的 [`scripts/backup_restore_drill.py`](../scripts/backup_restore_drill.py) 已在本机完成**单机、静态来源快照、独立目录、随机回环端口的端到端演练**。正式轮次 `pass=true`，总耗时 11.457 s，历史产品指纹、审计与告警可读，新增预报/签发/通知在重启后仍在。原始读数和成功/失败日志见[闭环补强记录第 3 节](../_evidence/2026-12-27-closure/README.md#3-备份恢复与重启的正式轮次)。该脚本随后已纳入 CI `verify`，[run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695) 实际执行通过（`pass=true`、6.982 s、审计 15→18、通知 8 行，见[远端 CI 归档](../_evidence/2026-12-27-closure/remote-ci/README.md)）。这只证明该脚本与路径可恢复并继续业务，不是自动定时备份、生产灾备、异地多副本、RPO/RTO 或高可用验收；CI 按提交触发，亦非生产备份调度。脚本面向演练时的静默来源，不声称在并发写入下跨 SQLite 与通知文件提供原子快照。
+> 状态：交付后新增的 [`scripts/backup_restore_drill.py`](../scripts/backup_restore_drill.py) 已在本机完成**单机、静态来源快照、独立目录、随机回环端口的端到端演练**。正式轮次 `pass=true`，总耗时 11.457 s，历史产品指纹、审计与告警可读，新增预报/签发/通知在重启后仍在。原始读数和成功/失败日志见[闭环补强记录第 3 节](../_evidence/post-delivery-hardening/README.md#3-备份恢复与重启的正式轮次)。该脚本随后已纳入 CI `verify`，[run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695) 实际执行通过（`pass=true`、6.982 s、审计 15→18、通知 8 行，见[远端 CI 归档](../_evidence/post-delivery-hardening/remote-ci/README.md)）。这只证明该脚本与路径可恢复并继续业务，不是自动定时备份、生产灾备、异地多副本、RPO/RTO 或高可用验收；CI 按提交触发，亦非生产备份调度。脚本面向演练时的静默来源，不声称在并发写入下跨 SQLite 与通知文件提供原子快照。
 
 ### 7.1 可复跑步骤（本机演示凭据）
 
@@ -132,11 +132,11 @@ python -X utf8 -m qinghe.api
 
 ## 8. 发版前验证清单
 
-在 `qinghe-forecast` 根按 [`测试报告.md`](测试报告.md) 第 3 节执行 pytest、分支覆盖率、Ruff、四场冻结回归、轻量契约、文档检查、真实 HTTP/UI 冒烟与报告核验；v2.0 最终本地结果参考 **pytest 73 passed / 35 subtests、分支覆盖率 83%、Ruff 全过、回归 4/4 PASS、契约 PASS、HTTP 6.871 s、UI 42/42（9 张截图）、报告 53 页 / 目录 47 项 / 68 个锚点 / 53 页可抽取文本**，原始读数见 [`_evidence/2026-12-30`](../_evidence/2026-12-30/README.md)。交付后补强的结果另见[闭环补强记录](../_evidence/2026-12-27-closure/README.md)及其[远端 CI 归档](../_evidence/2026-12-27-closure/remote-ci/README.md)：本机完成容器离线增量 + 回环 E2E、备份恢复/重启演练，此前的[远端质量门禁 run 52115917202](https://github.com/AsPang06/qinghe-forecast/actions/runs/52115917202) 全部步骤通过；后续 [run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695)（提交 `0b7340d…`）两作业全成功：`verify` 质量闸门及隔离恢复演练通过（6.982 s），独立容器作业在全新 GitHub 托管 Linux runner 在线联网构建通过、双服务 `healthy`、真实回环 HTTP E2E `pass=true`（5.884 s）。带入 v0.2.0 增量的 [run 52124737887](https://github.com/AsPang06/qinghe-forecast/actions/runs/52124737887) 两作业亦成功；托管 runner 的成功不消除本机 Windows 联网失败记录，也不是生产灾备、自动定时备份或容量验收。任何失败先定位再发布，不修改原始证据日志；数据/参数变更必须走版本治理与重算指纹，不能通过放宽 DC 门限或篡改冻结参考值“修绿”。最终报告和发布标签不会把未重跑项算作通过，补强结果单独记账。
+在 `qinghe-forecast` 根按 [`测试报告.md`](测试报告.md) 第 3 节执行 pytest、分支覆盖率、Ruff、四场冻结回归、轻量契约、文档检查、真实 HTTP/UI 冒烟与报告核验；v2.0 最终本地结果参考 **pytest 73 passed / 35 subtests、分支覆盖率 83%、Ruff 全过、回归 4/4 PASS、契约 PASS、HTTP 6.871 s、UI 42/42（9 张截图）、报告 53 页 / 目录 47 项 / 68 个锚点 / 53 页可抽取文本**，原始读数见 [`_evidence/final-delivery`](../_evidence/final-delivery/README.md)。交付后补强的结果另见[闭环补强记录](../_evidence/post-delivery-hardening/README.md)及其[远端 CI 归档](../_evidence/post-delivery-hardening/remote-ci/README.md)：本机完成容器离线增量 + 回环 E2E、备份恢复/重启演练，此前的[远端质量门禁 run 52115917202](https://github.com/AsPang06/qinghe-forecast/actions/runs/52115917202) 全部步骤通过；后续 [run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695)（提交 `0b7340d…`）两作业全成功：`verify` 质量闸门及隔离恢复演练通过（6.982 s），独立容器作业在全新 GitHub 托管 Linux runner 在线联网构建通过、双服务 `healthy`、真实回环 HTTP E2E `pass=true`（5.884 s）。带入 v0.2.0 增量的 [run 52124737887](https://github.com/AsPang06/qinghe-forecast/actions/runs/52124737887) 两作业亦成功；托管 runner 的成功不消除本机 Windows 联网失败记录，也不是生产灾备、自动定时备份或容量验收。任何失败先定位再发布，不修改原始证据日志；数据/参数变更必须走版本治理与重算指纹，不能通过放宽 DC 门限或篡改冻结参考值“修绿”。最终报告和发布标签不会把未重跑项算作通过，补强结果单独记账。
 
 ## 9. v0.2.0 功能增量：自动调度与排队期初态校正
 
-> 第 1–8 节及 v2.0 冻结标签/证据继续有效。本节是 v0.2.0 功能增量的运行说明；未新增生产部署、真实外部调度器、第三方通知、容量或高可用保证。新增本地自动化读数和限制见[测试报告第 9 节](测试报告.md#9-交付后-v020-功能增量验证与规范化复验不改写-v20-与前节冻结读数)与[v0.2.0 增量与复验记录](../_evidence/2026-12-27-v020/README.md)。
+> 第 1–8 节及 v2.0 冻结标签/证据继续有效。本节是 v0.2.0 功能增量的运行说明；未新增生产部署、真实外部调度器、第三方通知、容量或高可用保证。新增本地自动化读数和限制见[测试报告第 9 节](测试报告.md#9-交付后-v020-功能增量验证与规范化复验不改写-v20-与前节冻结读数)与[v0.2.0 增量与复验记录](../_evidence/scheduled-forecast-increment/README.md)。
 
 ### 9.1 启动依赖与配置
 

@@ -101,7 +101,7 @@ CREATE TABLE IF NOT EXISTS qc_alerts (
 CREATE INDEX IF NOT EXISTS ix_qc_alerts_batch ON qc_alerts(batch_id);
 CREATE INDEX IF NOT EXISTS ix_qc_alerts_event ON qc_alerts(event_id, detected_at);
 -- ---------------------------------------------------------------------------
--- 二期业务表（12/27）：方案、不可变快照、预报任务/结果、幂等与只追加审计。
+-- 二期业务表（核心业务贯通阶段）：方案、不可变快照、预报任务/结果、幂等与只追加审计。
 -- 所有时间戳均为 UTC ISO-8601；业务展示由前端转换为北京时间。
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS schemes (
@@ -299,7 +299,7 @@ CREATE INDEX IF NOT EXISTS ix_audit_occurred ON audit_logs(occurred_at DESC, seq
 CREATE INDEX IF NOT EXISTS ix_audit_entity ON audit_logs(entity_type, entity_id, occurred_at);
 CREATE INDEX IF NOT EXISTS ix_audit_actor ON audit_logs(actor_user_id, occurred_at);
 CREATE INDEX IF NOT EXISTS ix_audit_action ON audit_logs(action, occurred_at);
--- 12/28 C4：只增不改的正式产品和线性更正链。仅保存冻结内容，不从当前方案回填。
+-- 业务闭环阶段 C4：只增不改的正式产品和线性更正链。仅保存冻结内容，不从当前方案回填。
 CREATE TABLE IF NOT EXISTS products (
   product_id TEXT PRIMARY KEY,
   forecast_id TEXT NOT NULL UNIQUE REFERENCES forecasts(forecast_id),
@@ -315,7 +315,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_products_one_successor
   ON products(supersedes_product_id) WHERE supersedes_product_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS ix_products_issued_at ON products(issued_at DESC);
 CREATE INDEX IF NOT EXISTS ix_products_lineage ON products(product_id, supersedes_product_id);
--- 12/28 C5：通知先入箱后投递；失败保留重试时间与最近错误，不伪造已送达。
+-- 业务闭环阶段 C5：通知先入箱后投递；失败保留重试时间与最近错误，不伪造已送达。
 CREATE TABLE IF NOT EXISTS notifications (
   notification_id TEXT PRIMARY KEY,
   event_type TEXT NOT NULL CHECK(event_type IN ('product_issued','qc_alert','forecast_failed')),

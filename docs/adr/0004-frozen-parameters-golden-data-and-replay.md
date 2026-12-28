@@ -1,7 +1,7 @@
 # ADR-0004：参数版本冻结、黄金资料只读与可复现回放
 
 - 状态：一期冻结机制已落地并验证；二期应用侧版本绑定为设计
-- 日期：2026-12-25
+- 阶段：基线建立阶段
 - 关联：`configs/params/qinghe/`、`data/golden/manifest.json`、`data/golden/baseline.json`、`tests/regression.py`
 
 ## 背景

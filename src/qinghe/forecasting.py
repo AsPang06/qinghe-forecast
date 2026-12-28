@@ -1,4 +1,4 @@
-"""预报受理、冻结快照、结果查询与任务终态回填（12/27，C2/C3）。
+"""预报受理、冻结快照、结果查询与任务终态回填（核心业务贯通阶段，C2/C3）。
 
 受理只做本地校验并持久化 queued 任务；真实模型计算由独立模型服务完成，
 应用侧后台线程只负责提交/轮询/校验/回填。任何失败只落脱敏错误，不产生
@@ -597,7 +597,7 @@ def _elapsed_ms(started_at: str | None, finished_at: str) -> float:
 
 
 def record_forecast_attempt(db_path: str, forecast_id: str, attempt: int) -> bool:
-    """12/29 可重试失败后、下一次模型调用前记录已进行的尝试次数。
+    """质量收口阶段可重试失败后、下一次模型调用前记录已进行的尝试次数。
 
     只允许把 running 任务的 ``attempt_count`` 从较小值推进到 ``attempt``；
     不改状态、不写审计，成功/终失败仍由既有终态事务统一留痕。

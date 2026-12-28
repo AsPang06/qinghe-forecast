@@ -1,4 +1,4 @@
-"""质控告警确认与按业务日聚合的运行监控（12/28 C5/C6）。"""
+"""质控告警确认与按业务日聚合的运行监控（业务闭环阶段 C5/C6）。"""
 from __future__ import annotations
 
 import math

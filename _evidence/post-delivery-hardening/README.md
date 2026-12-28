@@ -1,6 +1,6 @@
-# 2026-12-27 交付后闭环补强：最终增量容器与备份恢复实测
+# 交付后补强阶段：最终增量容器与备份恢复实测
 
-> 本目录是 `v2.0-final` 交付后的补强记录，不修改、不覆盖 v2.0 的原始门禁、报告 DOCX/PDF、发布标签或工作区外备份。历史 [`2026-12-30`](../2026-12-30/README.md) 中“最终版本未重跑容器、未做恢复演练”的记录在其所属验收范围内仍为事实；本目录只补充其后实际完成的单机、隔离、回环实测。
+> 本目录是 `v2.0-final` 交付后的补强记录，不修改、不覆盖 v2.0 的原始门禁、报告 DOCX/PDF、发布标签或工作区外备份。历史 [`最终交付阶段`](../final-delivery/README.md) 中“最终版本未重跑容器、未做恢复演练”的记录在其所属验收范围内仍为事实；本目录只补充其后实际完成的单机、隔离、回环实测。
 
 ## 1. 结论与边界
 
@@ -19,7 +19,7 @@
 1. 原始旧镜像为 `qinghe-forecast:day28-local`（ID 前缀 `91267fdc93c9`）。先将其原 ID 另标为 `qinghe-forecast:day28-local-pre-closure`，没有删除旧容器、旧卷或旧镜像。
 2. 常规 `docker compose -p qinghe-final-check -f compose.yaml up -d --build --wait --timeout 180` 的联网构建失败；错误原文要点：`failed to resolve source metadata for docker.io/docker/dockerfile:1 ... dial tcp 162.125.32.13:443: connectex: No connection could be made because the target machine actively refused it.` 原始日志保留为 [`compose-build-up.log`](compose-build-up.log)。
 3. 为在不改仓库 Dockerfile 的情况下验证最终代码，使用同内容增量层：以旧镜像为起点，按仓库最终 Dockerfile 的五个 `COPY` 源和 `USER 10001` 入口重建应用层；构建调用 `--network=none`，结果成功。此路线依赖本机已缓存的旧镜像，不能代替公开仓库的全新构建。构建日志 [`offline-incremental-build.log`](offline-incremental-build.log)。
-4. 产物 `qinghe-forecast:day28-local` 的 ID 为 `sha256:0344593adc561cd33276b1e37c862e34179fdc3ca2754bca5ba75b6acd4a750c`，创建时间 `2026-12-27T13:23:19Z`，大小 310324921 bytes，见 [`image-identity.txt`](image-identity.txt)。两个运行容器均以 UID/GID 10001 运行、状态 `running`、健康 `healthy`、重启计数 0，见 [`containers-identity.txt`](containers-identity.txt) 与 [`containers-running.txt`](containers-running.txt)。
+4. 产物 `qinghe-forecast:day28-local` 的 ID 为 `sha256:0344593adc561cd33276b1e37c862e34179fdc3ca2754bca5ba75b6acd4a750c`，大小 310324921 bytes，见 [`image-identity.txt`](image-identity.txt)。两个运行容器均以 UID/GID 10001 运行、状态 `running`、健康 `healthy`、重启计数 0，见 [`containers-identity.txt`](containers-identity.txt) 与 [`containers-running.txt`](containers-running.txt)。
 5. 容器内 `src/`、`web/`、`configs/` 共 **26** 个文件与最终宿主工作树逐一 SHA-256 比较，**0 不一致**；原始清单 [`container-code-sha256.txt`](container-code-sha256.txt)，比对摘要 [`container-code-match.json`](container-code-match.json)。因此本容器证据确实针对补强后的最终代码，而非沿用旧容器。
 6. 隔离 Compose 启动日志 [`compose-up-wait.log`](compose-up-wait.log)、状态 [`compose-ps.txt`](compose-ps.txt)、健康快照 [`container-health.json`](container-health.json)。`scripts/smoke_day28.py --base-url http://127.0.0.1:18000 --key-prefix closure-final-` 对运行中的容器走真实回环 HTTP：[`container-http-e2e.json`](container-http-e2e.json) `kind=docker-compose-http-e2e, pass=true, elapsed_seconds=4.004`，[`container-http-e2e.log`](container-http-e2e.log)。覆盖四角色与 403 边界、方案切换/回滚、3 次成功预报、退回/签发/不可变产品、40 点回放一致、更正链、缺失值 P1 告警确认、监控滚动 DC 0.9997330895、审计、通知；签发产品 `prd_39538c4b16a54142`，SHA-256 `78f2ac76b1a7a8cf56c70cec0bb066391c30adae40b6222f62904d5ad457382e`。
 7. 原 E2E 脚本从宿主脚本读不到容器命名卷内部 JSONL，因此 JSON 中 `notification_log.lines=0` 只表示**宿主脚本未直接读取**，并非投递失败。之后从隔离 App 容器导出 `/data/notifications.jsonl` 为 [`container-notifications.jsonl`](container-notifications.jsonl)：实际 **7** 行，均 `channel=local_log`，其中 `qc_alert` 5 条、`product_issued` 2 条；健康快照 `delivered=7, pending=0, failed=0`。这是本机落盘通道实测，不是外部短信/政务 webhook。
@@ -34,9 +34,9 @@
 $env:PYTHONUTF8 = '1'
 python -X utf8 scripts/backup_restore_drill.py `
   --source-dir _probe\closure_drill\source `
-  --backup-dir _evidence\2026-12-27-closure\backup `
-  --restore-dir _evidence\2026-12-27-closure\restore `
-  --result-json _evidence\2026-12-27-closure\backup-restore-result.json
+  --backup-dir _evidence\post-delivery-hardening\backup `
+  --restore-dir _evidence\post-delivery-hardening\restore `
+  --result-json _evidence\post-delivery-hardening\backup-restore-result.json
 ```
 
 本次实跑使用等价的绝对路径；正式结果与日志是 [`backup-restore-result.json`](backup-restore-result.json)、[`backup-restore.log`](backup-restore.log)（`BACKUP_RESTORE_DRILL_OK`）；标准错误日志为空。`backup/`、`restore/` 是可重建的本机运行副本，含测试凭据派生会话和 SQLite 文件，按仓库 `.gitignore` 不入库。
@@ -54,13 +54,13 @@ python -X utf8 scripts/backup_restore_drill.py `
 
 ## 4. 复跑注意
 
-- 保持 `_evidence/2026-12-30`、报告 DOCX/PDF、标签 `v2.0-final` 不动；本目录是交付后新增证据。若要在同机再次正式演练，改用新的空目标并保留新 `--result-json`，不要覆盖本目录原件。
+- 保持 `_evidence/final-delivery`、报告 DOCX/PDF、标签 `v2.0-final` 不动；本目录是交付后新增证据。若要在同机再次正式演练，改用新的空目标并保留新 `--result-json`，不要覆盖本目录原件。
 - 本机到 Docker Hub 的失败不能通过删除错误日志“修绿”；若网络修复，应直接复跑仓库原 `compose.yaml` 的 `up -d --build --wait` 再把新日志另存。当前阶段只能声明“最终增量容器离线构建与实跑通过、联网全新构建未通过”。
 - 生产自动定时备份、备份保留与失败告警、外部告警通道联调、多节点高可用/生产容量与安全测试仍未完成。隔离恢复演练已加入按提交触发的 CI `verify`（见第 6 节），但这不是生产备份调度；本次工作不改变上述残余边界。
 
 ## 5. 补强后的回归门禁
 
-在加入演练脚本、更新交付/运维文档后重跑本地门禁；本节不替换 12/30 最终阶段的原始日志或覆盖率结果。业务源码未改，因此本地没有重新计算覆盖率，也没有重跑无头 Edge。补强提交推送后另触发了 GitHub 托管的远端质量门禁，它独立于上述本地读数。
+在加入演练脚本、更新交付/运维文档后重跑本地门禁；本节不替换最终交付阶段的原始日志或覆盖率结果。业务源码未改，因此本地没有重新计算覆盖率，也没有重跑无头 Edge。补强提交推送后另触发了 GitHub 托管的远端质量门禁，它独立于上述本地读数。
 
 | 门禁 | 实测 | 原始日志 |
 |---|---|---|
@@ -72,7 +72,7 @@ python -X utf8 scripts/backup_restore_drill.py `
 
 ## 6. CI 端到端补强：干净联网构建、容器 HTTP 与隔离恢复演练
 
-第 5 节记录的是前一次仅含 `verify` 的远端质量门禁。其后提交 `0b7340d553790d977c15cc4d5f040910cf732d81` 在同一工作流补入两个实际执行面，并推送至 `origin/main`；对应 [run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695) 为 `push`、`completed/success`，从 `2026-12-27T13:36:17Z` 到 `13:37:42Z`。本节新增实测收窄第 1、4 节中原先的“远端干净构建／CI 恢复演练未完成”口径，但**不改写本机 Windows 联网构建失败的原始记录**。
+第 5 节记录的是前一次仅含 `verify` 的远端质量门禁。其后提交 `0b7340d553790d977c15cc4d5f040910cf732d81` 在同一工作流补入两个实际执行面，并推送至 `origin/main`；对应 [run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695) 为 `push`、`completed/success`，两个作业均成功完成。本节新增实测收窄第 1、4 节中原先的“远端干净构建／CI 恢复演练未完成”口径，但**不改写本机 Windows 联网构建失败的原始记录**。
 
 | 作业 | 步骤/结果 | 关键原始读数 | 归档 |
 |---|---|---|---|

@@ -1,4 +1,4 @@
-"""值班长审核、不可变签发产品与更正链（12/28，C4）。"""
+"""值班长审核、不可变签发产品与更正链（业务闭环阶段，C4）。"""
 from __future__ import annotations
 
 import sqlite3

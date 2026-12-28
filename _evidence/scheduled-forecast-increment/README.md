@@ -1,6 +1,6 @@
-# v0.2.0 功能增量记录：初版本地验收与交付后复验（2026-12-27，Asia/Shanghai）
+# v0.2.0 功能增量记录：初版本地验收与交付后复验（功能增量阶段）
 
-本目录初版是 v0.2.0 增量提交前的本地说明与验证摘录，**不是**新增 Docker、真实 HTTP、浏览器 E2E 或生产验收的原始归档，不改写 `_evidence/2026-12-30/`、`_evidence/2026-12-27-closure/` 或 `v2.0-final`。原增量提交的远端结果及交付后规范化复验追加在文末，不混写为初版同一次本地运行。
+本目录初版是 v0.2.0 增量提交前的本地说明与验证摘录，**不是**新增 Docker、真实 HTTP、浏览器 E2E 或生产验收的原始归档，不改写 `_evidence/final-delivery/`、`_evidence/post-delivery-hardening/` 或 `v2.0-final`。原增量提交的远端结果及交付后规范化复验追加在文末，不混写为初版同一次本地运行。
 
 ## 范围
 
@@ -50,5 +50,5 @@ node --check _ui_check.js
 
 - **原增量已在远端 CI 实测。** 增量提交 `ee757b9` 推送至 `main` 后，[GitHub Actions run 52124737887](https://github.com/AsPang06/qinghe-forecast/actions/runs/52124737887) 的 `verify` 与 `container-build-and-http` 均成功。`verify` 重新执行测试、覆盖率、Ruff、契约、报告检查、Redocly、隔离恢复演练等；容器作业重新构建镜像并通过既有真实回环 HTTP 黄金路径。它不执行新增调度/校正 UI 的浏览器点击，也不重新生成 Word/PDF 报告。
 - **规范化修复与本地复验。** 修复了 OpenAPI `Health.contract_version` 示例/常量仍为 `0.1.0` 而与运行时及 `info.version` 的 `0.2.0` 冲突的问题，统一由包版本常量提供运行时版本，并在轻量契约检查和运行时测试中分别断言。新增 `tools/check_docs.py` 检查已跟踪 Markdown 的本地链接、标题锚点及当前文档的机器专属绝对路径，清理断链、错误锚点与不可移植命令，并同步当前状态、验收边界与贡献说明。
-- **规范化复验读数（2026-12-27，本机）。** coverage 驱动的全量测试 **79 passed、43 subtests passed**（62.35 s）；分支覆盖率 **84%**（3225 statements、432 missed、842 branches、170 partial，阈值检查退出 0）；Ruff `All checks passed!`；轻量契约 **PASS**（31 operations / 11 app_writes / 71 schemas / 255 refs）；`tools/check_docs.py` 输出 `DOCS_CHECK_OK markdown=23 local_links=354 anchors=11 portable_current_docs=PASS`；冻结回归 **4/4 PASS**、门禁通过；报告静态核验退出 0（53 页、68 个锚点、53/53 页可抽取文本）；`git diff --check` 无输出。初版 79 passed / 43 subtests / 84%（3224 statements）的原始读数保留为历史快照。
+- **规范化复验读数（功能增量阶段，本机）。** coverage 驱动的全量测试 **79 passed、43 subtests passed**（62.35 s）；分支覆盖率 **84%**（3225 statements、432 missed、842 branches、170 partial，阈值检查退出 0）；Ruff `All checks passed!`；轻量契约 **PASS**（31 operations / 11 app_writes / 71 schemas / 255 refs）；`tools/check_docs.py` 输出 `DOCS_CHECK_OK markdown=23 local_links=354 anchors=11 portable_current_docs=PASS`；冻结回归 **4/4 PASS**、门禁通过；报告静态核验退出 0（53 页、68 个锚点、53/53 页可抽取文本）；`git diff --check` 无输出。初版 79 passed / 43 subtests / 84%（3224 statements）的原始读数保留为历史快照。
 - **规范化提交的远端复验。** 提交 `33a8bc5cd1679032609927b0360a156912d74167` 推送后，[GitHub Actions run 52126602284](https://github.com/AsPang06/qinghe-forecast/actions/runs/52126602284) 的 `verify` 与 `container-build-and-http` 均成功。`verify` 包含冻结回归、全量测试、覆盖率、Ruff、契约、新增的文档链接/锚点/可移植性检查、隔离恢复演练、报告锚点及 Redocly；容器作业仍走既有真实 HTTP 黄金路径。它不等于新增调度/校正 UI 的浏览器 E2E，也不重新生成 Word/PDF 报告。

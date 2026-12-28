@@ -1,7 +1,7 @@
-"""阶段 27 真实 HTTP 联调：两个 uvicorn 进程 + 方案管理 + 后台预报 + 结果读回 + 回放。
+"""核心业务贯通阶段真实 HTTP 联调：两个 uvicorn 进程 + 方案管理 + 后台预报 + 结果读回 + 回放。
 
 只使用临时/探针数据库与一次性演示口令，不写生产 var/，不打印令牌/口令。
-运行：python -X utf8 scripts/smoke_day27.py --result-json _evidence/2026-12-27/http-e2e.json
+运行：python -X utf8 scripts/smoke_day27.py --result-json _evidence/core-workflow-integration/http-e2e.json
 """
 
 from __future__ import annotations
@@ -102,7 +102,7 @@ def main() -> int:
         procs.append(app_proc)
         app_stream.close()
 
-        result: dict = {"date": "2026-12-27", "kind": "real-http-e2e", "started_at": datetime.now(timezone.utc).isoformat(), "pass": False}
+        result: dict = {"date": "核心业务贯通阶段", "kind": "real-http-e2e", "started_at": datetime.now(timezone.utc).isoformat(), "pass": False}
         with httpx.Client(timeout=8.0) as client:
             wait_ready(client, model_url + "/health", model_proc, [], {"X-Internal-Token": TOKEN})
             wait_ready(client, app_url + "/health", app_proc, [])

@@ -1,6 +1,6 @@
 # 青河流域洪水预报系统（二期）总体架构
 
-> QH-ARC-001 · v0.1（冻结）· 2026-12-25。目标架构，不是已部署声明。相关：[SRS](SRS.md)、[领域模型](domain-model.md)、[OpenAPI](../openapi.yaml)、[ADR](adr/)。
+> QH-ARC-001 · v0.1（冻结）· 基线建立阶段。目标架构，不是已部署声明。相关：[SRS](SRS.md)、[领域模型](domain-model.md)、[OpenAPI](../openapi.yaml)、[ADR](adr/)。
 
 ## 1. 目标与约束
 
@@ -37,8 +37,8 @@ flowchart LR
 
 - **两个进程，两个数据库卷。** 应用服务掌握用户、方案、预报、产品与审计事实；模型服务独立部署 8001，其 `ModelRunRequest` 顶层仅 `request_id`（服务间请求号，同时作为模型侧幂等键，8–128 字符）、`basin`（当前常量 `qinghe`）、`params{model, model_version, param_set, param_set_version}` 与 `input{rain_mm[], evap_mm[], state0}`。`rain_mm`、`evap_mm` 为等长且 1–10000 项的非负有限数列；`state0` 是 `input` 内的新安江七状态对象，必填 `WU/WL/WD/S`，`QS/QI/QG` 可省略并由引擎默认置 0，显式提供时须为非负有限数。**绝不接收原始参数数值**，而是按名称/版本从只读 Git 配置解析；输入和模型引用均有 `additionalProperties:false` 白名单。模型服务输出 job_id、状态、过程数组与错误，不直接写应用业务库，不知道用户/产品。这样可独立压测/替换模型，而签发与审计仍受应用事务保护。代价见 [ADR-0001](adr/0001-modular-monolith-and-model-service.md)。
 - **异步契约。** 应用创建 `forecasts` 草稿行后立即返回 202 任务编号；后台执行器领取任务、冻结/复用输入快照、调用模型服务 `POST /api/v1/models/xaj/run`，轮询 `GET /api/v1/models/xaj/jobs/{job_id}`（完整契约见 OpenAPI；最终可事件驱动，但同一状态机）。模型服务返回完整结果后，应用服务在同一事务校验长度/有限数、写 `forecast_points`/`forecast_metrics`、置 `task_status=succeeded`、写审计。异常/超时进入 `failed` 并可重试；部分数组不得提交为成功。轮询退避与超时可配置，模型调用不做无限自动重试。
-- **端口/适配器。** `ModelEnginePort` 在服务层定义；测试可用确定性 Fake 适配器验证业务状态机，生产用 HTTP 适配器访问独立模型服务。`xaj` 引擎包目前已完成迁移，HTTP 服务、客户端与持久排队是后续里程碑，不在 12-25 声称完成。
-- **部署边界。** 已交付的 Compose 含 `backend` 与 `model-service` 两个服务：backend 仅绑定宿主回环 `127.0.0.1:8000`（对外部署前仍须接 TLS 反向代理），模型服务只在内部网络暴露 `8001`；命名卷 `app-data`、`model-data` 分别持久化两库与运行数据，容器根文件系统只读、运行用户 UID/GID 10001、丢弃全部能力。健康检查分别报告进程与依赖（数据库、参数注册表、真实模型服务、通知投递），不用模型健康充当整站健康。在 Windows 11 + Docker Desktop 4.103.0（WSL2 后端，Engine 29.10.2，Compose v5.8.1）实际构建并启动两服务 `healthy`，对 Compose 服务实跑 HTTP 黄金路径 `pass=true`；证据见 [`_evidence/2026-12-26`](../_evidence/2026-12-26/README.md)。容器路线未重新驱动无头 Edge，远端 CI/生产反向代理未验收。
+- **端口/适配器。** `ModelEnginePort` 在服务层定义；测试可用确定性 Fake 适配器验证业务状态机，生产用 HTTP 适配器访问独立模型服务。`xaj` 引擎包目前已完成迁移，HTTP 服务、客户端与持久排队是后续里程碑，不在基线建立阶段声称完成。
+- **部署边界。** 已交付的 Compose 含 `backend` 与 `model-service` 两个服务：backend 仅绑定宿主回环 `127.0.0.1:8000`（对外部署前仍须接 TLS 反向代理），模型服务只在内部网络暴露 `8001`；命名卷 `app-data`、`model-data` 分别持久化两库与运行数据，容器根文件系统只读、运行用户 UID/GID 10001、丢弃全部能力。健康检查分别报告进程与依赖（数据库、参数注册表、真实模型服务、通知投递），不用模型健康充当整站健康。在 Windows 11 + Docker Desktop 4.103.0（WSL2 后端，Engine 29.10.2，Compose v5.8.1）实际构建并启动两服务 `healthy`，对 Compose 服务实跑 HTTP 黄金路径 `pass=true`；证据见 [`_evidence/model-service-containerization`](../_evidence/model-service-containerization/README.md)。容器路线未重新驱动无头 Edge，远端 CI/生产反向代理未验收。
 
 ## 4. 关键流程与业务一致性
 
@@ -77,7 +77,7 @@ CSV 适配器按字节校验 UTF-8/表头/行数并保存来源与 SHA-256；QC 
 | Git 管理参数集 YAML | 科学参数可评审、diff、哈希可重现；避免 UI 改参数 | 发布需显式登记版本；运行不热改 YAML；见 [ADR-0004](adr/0004-frozen-parameters-golden-data-and-replay.md) |
 | 独立模型服务 + 异步作业 | 数值与业务解耦、可单独测试/扩容 | 两进程一致性与重试复杂度；幂等、状态对账、集成测试 |
 | numpy 纯计算内核 | 一期 57 项测试/率定成果可追溯，低依赖 | 现有马斯京根分段续算限制需在滚动预报验收中处理，不假定无缝 |
-| Docker Compose、GitHub Actions | 本地一键复现与每次提交自动门禁 | Docker Compose 已在本机 Windows 11 + Docker Desktop/WSL2 实跑（两服务 healthy，真实 HTTP 黄金路径 PASS，见 `_evidence/2026-12-26`）；尚未配置/运行远端 CI，只报告实际验证，不虚构流水线通过 |
+| Docker Compose、GitHub Actions | 本地一键复现与每次提交自动门禁 | Docker Compose 已在本机 Windows 11 + Docker Desktop/WSL2 实跑（两服务 healthy，真实 HTTP 黄金路径 PASS，见 `_evidence/model-service-containerization`）；尚未配置/运行远端 CI，只报告实际验证，不虚构流水线通过 |
 
 **资料分层。** Git 黄金只读源（event CSV、basin、index、参数初值、一期证据）→ 导入批与原始观测（SQLite）→ 快照（规范化 JSON/数组）→ 派生过程点/指标/产品（SQLite）→ 导出文件。黄金由 manifest SHA-256 锚定；数据库缓存不是事实来源。参数集、模型版本、方案定义、快照、产品、审计为不可变事实；只有任务状态、方案状态、告警确认可经服务命令迁移。
 
@@ -87,7 +87,7 @@ CSV 适配器按字节校验 UTF-8/表头/行数并保存来源与 SHA-256；QC 
 - **事务与一致性。** 应用服务的状态迁移、结果落库、幂等记录、审计共用 UnitOfWork。SQLite `BEGIN IMMEDIATE` 或等效写串行保护激活/签发临界区；方案单活动部分唯一索引、产品 `forecast_id UNIQUE`、更正后继部分唯一索引 `UNIQUE(supersedes_product_id) WHERE supersedes_product_id IS NOT NULL`、条件更新受影响行数校验共同防止竞态双写。幂等命中先于重新评估新的状态变更；首次提交的整个响应（含产品 ID、引用和哈希）原样重放，但若首次事务回滚则不留下幂等成功记录。允许重新轮询/重试的调用必须幂等。
 - **备份恢复。** 定期 SQLite 在线备份（backup API/安全快照）到独立卷，保留版本与校验和；恢复演练覆盖“签发行在/审计在/未签发无产品伪造”。备份文件不当明文秘密库分发。最终实现与演练结果另存证据。
 - **监控巡检。** `/health` 显示应用存活性与 DB/模型/配置依赖；每日指标从业务事实按 Asia/Shanghai 日历聚合：资料到达率、缺测数、预报总数/成功率、平均耗时、滚动 DC；只读仪表盘/接口供巡检员。结构化日志带 request_id/forecast_id/product_id，错误用统一代码。
-- **测试策略。** 单元：参数/哈希/状态机/权限/签发事务/DC 边界；契约：OpenAPI 校验、错误格式、角色 403、409 场景；集成：四场黄金回归、异步成功与失败、幂等重发、恢复后查询、质控样本/告警留痕；前端 E2E 与部署冒烟在后续里程碑。**更正验收用例（待实现时执行）**：首次签发引用省略/为 null 且只写 `PRODUCT_ISSUED`；新预报更正后新产品指向链尾、`content.supersedes_product_id` 与哈希一致、动作为 `PRODUCT_CORRECTION_ISSUED`，原产品逐字节与 SHA-256 不变；目标 unknown/unissued→404，跨流域/同预报→409 `CORRECTION_TARGET_INVALID`，再次指向已替代件→409 `PRODUCT_ALREADY_SUPERSEDED`；两个不同预报并发更正同一目标仅一个提交成功且只留对应审计；同键同载荷（含更正）返回原产品且不重复写审计，同键异载荷→409；最终应从原产品沿 `supersedes_product_id` 查出唯一线性链并定位到每个新预报。当前已验证范围见 `_evidence/2026-12-25/` 与根 README，不把后续项目标为通过。
+- **测试策略。** 单元：参数/哈希/状态机/权限/签发事务/DC 边界；契约：OpenAPI 校验、错误格式、角色 403、409 场景；集成：四场黄金回归、异步成功与失败、幂等重发、恢复后查询、质控样本/告警留痕；前端 E2E 与部署冒烟在后续里程碑。**更正验收用例（待实现时执行）**：首次签发引用省略/为 null 且只写 `PRODUCT_ISSUED`；新预报更正后新产品指向链尾、`content.supersedes_product_id` 与哈希一致、动作为 `PRODUCT_CORRECTION_ISSUED`，原产品逐字节与 SHA-256 不变；目标 unknown/unissued→404，跨流域/同预报→409 `CORRECTION_TARGET_INVALID`，再次指向已替代件→409 `PRODUCT_ALREADY_SUPERSEDED`；两个不同预报并发更正同一目标仅一个提交成功且只留对应审计；同键同载荷（含更正）返回原产品且不重复写审计，同键异载荷→409；最终应从原产品沿 `supersedes_product_id` 查出唯一线性链并定位到每个新预报。当前已验证范围见 `_evidence/baseline-establishment/` 与根 README，不把后续项目标为通过。
 
 ## 7. 代码与部署演进的目录映射
 
@@ -101,21 +101,21 @@ qinghe-forecast/
   scripts/ tests/              可重复构建/回归与自动测试；tests/data/qc 四样本
   docs/                        需求/领域/架构/ADR/图示/每日记录
   report/                      总报告源与生成脚本
-  _evidence/2026-12-25/        当日真实命令输出（不是最终系统验收全集）
+  _evidence/baseline-establishment/        该阶段真实命令输出（不是最终系统验收全集）
 ```
 
-后续阶段在冻结契约下填充 L2–L5 和前端，不改变本文件的依赖方向；确有架构变化必须新增/修订 ADR 并更新 OpenAPI 版本。基线日期、已验证命令与未做事项见 [README](../README.md)。
+后续阶段在冻结契约下填充 L2–L5 和前端，不改变本文件的依赖方向；确有架构变化必须新增/修订 ADR 并更新 OpenAPI 版本。基线阶段、已验证命令与未做事项见 [README](../README.md)。
 
-## 交付后执行状态注记（2026-12-27 追加）
+## 交付后执行状态注记（交付后补强阶段追加）
 
 > 本文是冻结的 v0.1 架构基线，以上“尚未配置/运行远端 CI”“最终实现与演练结果另存证据”等是当时状态，原文保留作历史。以下仅追加 v2.0 交付后的实际执行，不改变分层、数据所有权、服务边界或任何设计决策。
 
 - **远端 CI 已运行并扩展为两类作业。** `.github/workflows/ci.yml` 在 GitHub 托管 Linux runner 上执行 `verify`（既有质量门禁，加隔离备份恢复演练）和新作业 `container-build-and-http`。提交 `0b7340d…` 的 [run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695) `completed/success`；此前仅 `verify` 的远端质量门禁也已通过。该事实收窄第 5 节表中“尚未运行远端 CI”的旧口径，不改写 v2.0 验收当时未引用远端 CI 的历史。
 - **容器干净构建的边界已由托管 runner 补强。** `container-build-and-http` 在全新托管 runner 中先移除同名镜像，再执行 `docker compose build --no-cache`，实际从 Docker Hub 拉取固定摘要的 Python 基镜像并构建两服务；Compose 两服务 `healthy`，真实回环 HTTP E2E `pass=true`，5.884 s。此前本机 Windows Docker Desktop 到 Docker Hub 失败、随后以本地旧镜像离线增量实跑的记录各自保留；托管 Linux runner 成功不等于本机联网构建成功，也不是生产容量/高可用验证。
 - **备份恢复由脚本走向可重复 CI 演练。** `verify` 先以原生双进程生成来源快照，再运行单机隔离脚本：双 SQLite 备份、独立目录恢复、读历史、新增业务、停止并重启复核。run `52116585695` 实测 `pass=true`、6.982 s，审计 15→18 条、最终完整性/外键/哈希链 OK、通知 8 行。它验证所实现的恢复路径，不是自动定时生产备份、跨资产同步事务、异地灾备、RPO/RTO 或高可用。
-- **仍保留的架构边界。** 单机 SQLite 单实例、单写者、进程内健康快照、有界模型重试均未改变；生产 TLS/反向代理、容量与长稳、多节点灾备、跨浏览器/安全测试、外部通知通道尚未验收。无头 Edge UI 未在此次 CI 重跑。完整命令、原始 JSON、日志节选与哈希见[闭环补强记录](../_evidence/2026-12-27-closure/README.md)和[远端 CI 归档](../_evidence/2026-12-27-closure/remote-ci/README.md)。
+- **仍保留的架构边界。** 单机 SQLite 单实例、单写者、进程内健康快照、有界模型重试均未改变；生产 TLS/反向代理、容量与长稳、多节点灾备、跨浏览器/安全测试、外部通知通道尚未验收。无头 Edge UI 未在此次 CI 重跑。完整命令、原始 JSON、日志节选与哈希见[闭环补强记录](../_evidence/post-delivery-hardening/README.md)和[远端 CI 归档](../_evidence/post-delivery-hardening/remote-ci/README.md)。
 
-## 交付后功能增量注记（2026-12-27，v0.2.0）
+## 交付后功能增量注记（功能增量阶段，v0.2.0）
 
 > 以上基线保留；以下只补记本地增量实现，不重构冻结分层或数据所有权，也不改写 v2.0 结论。
 

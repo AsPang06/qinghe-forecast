@@ -1,4 +1,4 @@
-"""12/29 E1：新安江模型水量平衡、边界强迫与指标单元测试。"""
+"""质量收口阶段 E1：新安江模型水量平衡、边界强迫与指标单元测试。"""
 from __future__ import annotations
 
 import math

@@ -20,7 +20,7 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          # 与 12/30 最终交付在本机实测的 Python 3.14.8 主次版本一致；精确补丁见证据 environment.txt。
+          # 与最终交付阶段在本机实测的 Python 3.14.8 主次版本一致；精确补丁见证据 environment.txt。
           python-version: "3.14"
           cache: pip
 

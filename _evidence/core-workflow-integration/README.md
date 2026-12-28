@@ -1,6 +1,6 @@
-# 2026-12-27 阶段证据索引
+# 核心业务贯通阶段证据索引
 
-本目录是“12/27 任务安排”这一阶段工作包的实际运行留证。所有文件来自本机仓库当前代码的一次或多次真实执行，不来自设计图、历史阶段日志或手工填写的结果。文件名 `2026-12-27` 是任务日口径；进程/日志的 UTC 与本地时间以 JSON 的 `started_at`、`finished_at` 为准（本次运行落在东八区 12-26 晚）。
+本目录是核心业务贯通阶段工作包的实际运行留证。所有文件来自本机仓库当前代码的一次或多次真实执行，不来自设计图、历史阶段日志或手工填写的结果。原始 JSON 的 `date`、`started_at`、`finished_at` 等机器字段由脚本写入并原样留存，本文不展开具体运行时刻。
 
 ## 1. 结论速览
 
@@ -8,8 +8,8 @@
 |---|---|---|
 | 全量自动化测试 `unittest-full.log` | `python -X utf8 -m unittest discover -s tests -v` | `Ran 45 tests in 17.459s`，`OK (skipped=5)`；5 项为系统 Python 缺 pandas 的历史 QC 用例显式 skip，其余 40 项通过。含本轮新增 `tests/test_day27.py` 9 项（方案/预报/审计集成）与沿用 `test_backend.py` 18 项 |
 | 契约校验 `contract-validation.log` | `python -X utf8 tools/validate_contract.py` | exit 0；`operations=29 app_writes=10 schemas=61 refs=226`；轻量结构、RBAC 与信任边界通过。注意这是完整**目标契约**的静态校验，不等于 29 项都已实现 |
-| 黄金回归 `regression.log` / `regression.json` | `python -X utf8 tests/regression.py --json _evidence/2026-12-27/regression.json` | event1–4 全 PASS，DC 下降均为 `+0.000e+00`；引擎与一期冻结资料未改 |
-| 真实 HTTP 冒烟 `http-e2e.json` / `.log` | `python -X utf8 scripts/smoke_day27.py --result-json _evidence/2026-12-27/http-e2e.json` | `pass=true`：真实回环端口启动独立 App 与模型服务；四角色登录、管理员五类方案动作、预报员越权 403、起报 202→succeeded、40 点+7 指标、CSV 40 行、回放新预报、审计全链校验均通过；耗时 4.079 s |
+| 黄金回归 `regression.log` / `regression.json` | `python -X utf8 tests/regression.py --json _evidence/core-workflow-integration/regression.json` | event1–4 全 PASS，DC 下降均为 `+0.000e+00`；引擎与一期冻结资料未改 |
+| 真实 HTTP 冒烟 `http-e2e.json` / `.log` | `python -X utf8 scripts/smoke_day27.py --result-json _evidence/core-workflow-integration/http-e2e.json` | `pass=true`：真实回环端口启动独立 App 与模型服务；四角色登录、管理员五类方案动作、预报员越权 403、起报 202→succeeded、40 点+7 指标、CSV 40 行、回放新预报、审计全链校验均通过；耗时 4.079 s |
 | 真实浏览器验收 `ui-e2e.json` / `.log` | `node scripts/ui_smoke_day27.mjs`（Windows Edge headless + CDP） | `pass=true`；30 项断言通过，`consoleErrors=[]`、`runtimeExceptions=[]`、`badResponses=[]`、`failedRequests=[]`、`dialogs=[]`；产出 4 张截图与下载的 CSV |
 | 报告回填核验 `report-check.log` | `python -X utf8 tools/check_report.py --write report/build/v03-pages-verified.json`（在最终 PDF 生成之后） | exit 0；`anchors=40`，`pages with extracted text=34/34`；单页目录 32 项页码与打印页脚一致；第 6–7 章仍是待补骨架 |
 
@@ -50,12 +50,12 @@ cd D:\新安江模型\qinghe-forecast
 $env:PYTHONUTF8='1'
 python -X utf8 -m unittest discover -s tests -v
 python -X utf8 tools\validate_contract.py
-python -X utf8 tests\regression.py --json _evidence\2026-12-27\regression.json
-python -X utf8 scripts\smoke_day27.py --result-json _evidence\2026-12-27\http-e2e.json
+python -X utf8 tests\regression.py --json _evidence\core-workflow-integration\regression.json
+python -X utf8 scripts\smoke_day27.py --result-json _evidence\core-workflow-integration\http-e2e.json
 node scripts\ui_smoke_day27.mjs
 python -X utf8 tools\check_report.py --write report\build\v03-pages-verified.json
 ```
 
 - HTTP/UI 冒烟脚本自行选空闲回环端口并启动两个独立 uvicorn 进程；一次性数据库与运行态放在被 gitignore 的 `_probe/`，不会改写 `var/` 运行库或冻结参数/黄金数据。脚本结束时清理自己启动的进程。
-- 这些证据证明的是 12/27 阶段范围内的实现：方案登记/激活/停用/回滚、冻结快照的异步起报、结果查询/导出/回放、幂等/事务/审计与最小工作台。它不证明退回/签发/更正/正式产品、告警确认与调度、D3–D5、容器编排、远端 CI、备份恢复、容量/高可用或全部 M1–M5 验收已完成。
+- 这些证据证明的是核心业务贯通阶段范围内的实现：方案登记/激活/停用/回滚、冻结快照的异步起报、结果查询/导出/回放、幂等/事务/审计与最小工作台。它不证明退回/签发/更正/正式产品、告警确认与调度、D3–D5、容器编排、远端 CI、备份恢复、容量/高可用或全部 M1–M5 验收已完成。
 - 实际运行值随数据库初始 ID 等可能变化；比较时看字段含义、断言与门禁，不改冻结基线去迁就结果。

@@ -84,7 +84,7 @@ def draw_architecture():
     d.text((68, 42), "青河流域洪水预报系统（二期）· 五层架构", font=F(56, True), fill=NAVY)
     d.text(
         (72, 128),
-        "QH-ARC-001 · v0.1 · 2026-12-25 · 目标设计，尚未部署　｜　依赖方向：只准上层调用下层",
+        "QH-ARC-001 · v0.1 · 基线建立阶段 · 目标设计，尚未部署　｜　依赖方向：只准上层调用下层",
         font=F(28),
         fill=MUTED,
     )
@@ -181,7 +181,7 @@ def draw_business_flow():
     d.text((62, 42), "从资料到正式产品 · 可审计的业务流程", font=F(56, True), fill=NAVY)
     d.text(
         (66, 130),
-        "QH-ARC-001 · v0.1 · 2026-12-25 · 二期目标流程设计（当前已完成数值内核、参数/基线回归；HTTP、存储、界面为后续工作）",
+        "QH-ARC-001 · v0.1 · 基线建立阶段 · 二期目标流程设计（当前已完成数值内核、参数/基线回归；HTTP、存储、界面为后续工作）",
         font=F(27),
         fill=MUTED,
     )
@@ -284,7 +284,7 @@ def draw_business_flow():
     for ln in audit_lines:
         d.text((band[0] + 38, yy), ln, font=fit_font(d, ln, band[2] - band[0] - 76, 27, 22), fill="#D9E6F2")
         yy += 43
-    footer = "设计稿 · 目标流程；二期当前已验证范围见仓库 README 与 _evidence/2026-12-25/ · QH-ARC-001 · 2026-12-25"
+    footer = "设计稿 · 目标流程；二期当前已验证范围见仓库 README 与 _evidence/baseline-establishment/ · QH-ARC-001 · 基线建立阶段"
     d.text((W / 2, 1270), footer, font=F(25), fill=MUTED, anchor="mm")
     save(img, "business-flow.png")
 
@@ -299,7 +299,7 @@ def draw_er():
     d.text((64, 42), "青河流域洪水预报系统（二期）· 领域实体关系图", font=F(56, True), fill=NAVY)
     d.text(
         (68, 130),
-        "QH-DM-001 · v0.1 · 2026-12-25 · 逻辑模型 / 目标设计（16 个核心实体，尚未落库） · 支撑技术表未绘入",
+        "QH-DM-001 · v0.1 · 基线建立阶段 · 逻辑模型 / 目标设计（16 个核心实体，尚未落库） · 支撑技术表未绘入",
         font=F(28),
         fill=MUTED,
     )

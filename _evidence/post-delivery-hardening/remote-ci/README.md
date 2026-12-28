@@ -1,16 +1,16 @@
 # GitHub Actions `run 52116585695`：干净构建、容器 HTTP 与 CI 隔离恢复演练
 
-> 本目录是 2026-12-27 交付后闭环补强的**远端原始结果归档**，对应公开仓库 `AsPang06/qinghe-forecast` 的 [`phase2-quality-gates` run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695)。它不改写 `v2.0-final`、v2.0 报告或本机 Windows 联网构建失败的原始记录；结果来自 GitHub 托管的 Linux runner。
+> 本目录是交付后补强阶段的**远端原始结果归档**，对应公开仓库 `AsPang06/qinghe-forecast` 的 [`phase2-quality-gates` run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695)。它不改写 `v2.0-final`、v2.0 报告或本机 Windows 联网构建失败的原始记录；结果来自 GitHub 托管的 Linux runner。
 
 ## 1. 运行事实
 
 - 触发：`push`，验证的代码/工作流提交为 `0b7340d553790d977c15cc4d5f040910cf732d81`（`ci: exercise backup recovery and clean container acceptance`）。
-- 创建 `2026-12-27T13:36:17Z`，完成 `2026-12-27T13:37:42Z`；`status=completed`、`conclusion=success`，两个作业全部步骤成功。
+- 工作流 `status=completed`、`conclusion=success`，两个作业全部步骤成功；原始摘要保留运行时间字段，本表按阶段记录结果。
 
-| 作业 | 作业 ID | 实测时间（UTC） | 关键结果 |
-|---|---|---|---|
-| `verify`（18 步） | 161151487874 | 13:36:25 → 13:37:41 | 冻结回归、pytest **73 passed / 35 subtests passed**（14.93 s；覆盖率运行 14.72 s）、分支覆盖率 **83%**（2893 statements / 406 missed / 732 branches / 155 partial）、Ruff `All checks passed!`、轻量契约 `operations=29 app_writes=10 schemas=61 refs=226`、报告检查与 Redocly 均成功；新增的隔离回环备份恢复演练 `pass=true`、`BACKUP_RESTORE_DRILL_OK` |
-| `container-build-and-http`（13 步） | 161151487496 | 13:36:25 → 13:37:30 | 先移除名为 `qinghe-forecast:day28-local` 的镜像后执行 `docker compose build --no-cache`；日志显示登录 Docker Hub、解析/拉取固定摘要的 `python:3.14.8-slim-bookworm`、按 `requirements.lock` 安装依赖、导出两层镜像 `Built`；双服务 Compose `healthy`，真实回环 `HTTP_E2E_OK elapsed=5.884s` |
+| 作业 | 作业 ID | 关键结果 |
+|---|---|---|
+| `verify`（18 步） | 161151487874 | 冻结回归、pytest **73 passed / 35 subtests passed**（14.93 s；覆盖率运行 14.72 s）、分支覆盖率 **83%**（2893 statements / 406 missed / 732 branches / 155 partial）、Ruff `All checks passed!`、轻量契约 `operations=29 app_writes=10 schemas=61 refs=226`、报告检查与 Redocly 均成功；新增的隔离回环备份恢复演练 `pass=true`、`BACKUP_RESTORE_DRILL_OK` |
+| `container-build-and-http`（13 步） | 161151487496 | 先移除名为 `qinghe-forecast:day28-local` 的镜像后执行 `docker compose build --no-cache`；日志显示登录 Docker Hub、解析/拉取固定摘要的 `python:3.14.8-slim-bookworm`、按 `requirements.lock` 安装依赖、导出两层镜像 `Built`；双服务 Compose `healthy`，真实回环 `HTTP_E2E_OK elapsed=5.884s` |
 
 ### 1.1 托管 runner 上的干净构建与 HTTP 验收
 
@@ -27,17 +27,17 @@
 
 ## 2. 归档文件与校验
 
-- [`run-52116585695-summary.json`](run-52116585695-summary.json)：从 GitHub API 的 run/jobs/artifacts 元数据整理出的可读摘要，含两个作业、全部步骤的状态、artifact ID、大小、GitHub 计算的摘要与到期时间。
-- [`run-52116585695-excerpt.log`](run-52116585695-excerpt.log)：从 `gh run view 52116585695 --log` 原样选取并去除终端 ANSI 控制符的代表性日志行（UTC 时间保留），用于直接复核构建、HTTP、演练和门禁读数；它是**节选**而非完整原始日志。
+- [`run-52116585695-summary.json`](run-52116585695-summary.json)：从 GitHub API 的 run/jobs/artifacts 元数据整理出的可读摘要，含两个作业、全部步骤的状态、artifact ID、大小及 GitHub 计算的摘要。
+- [`run-52116585695-excerpt.log`](run-52116585695-excerpt.log)：从 `gh run view 52116585695 --log` 原样选取并去除终端 ANSI 控制符的代表性日志行（原始日志时间字段随文件归档），用于直接复核构建、HTTP、演练和门禁读数；它是**节选**而非完整原始日志。
 - `backup-source-http-e2e.json`、`backup-restore-result.json`、`container-http-e2e.json`、`container-compose-ps.txt`、`container-compose.log`：GitHub artifact 下载并解压后的原文件拷贝，内容未改。
 - [`SHA256SUMS.txt`](SHA256SUMS.txt)：对上述归档文件的 SHA-256 清单，不含清单自身。GitHub API 给出的两个整个 zip artifact 摘要与解压后单文件的摘要不是同一对象，后者以本清单为准。
 
-| GitHub artifact 名称 | API ID / 下载包大小 | GitHub archive digest | 到期（UTC） |
-|---|---|---|---|
-| `ci-backup-restore-0b7340d553790d977c15cc4d5f040910cf732d81` | 17979007902 / 4467 bytes | `sha256:1594a0b89912d66ce25d9f3824076dd492b9231bc6bc8e72c88d4306e402785d` | 2027-03-27T13:36:17Z |
-| `ci-container-http-0b7340d553790d977c15cc4d5f040910cf732d81` | 17978354353 / 3059 bytes | `sha256:d260e269ac9764dd07cb813d8f695f6ce198e2f0dbc7e7f14942bd438a4280e6` | 2027-03-27T13:36:17Z |
+| GitHub artifact 名称 | API ID / 下载包大小 | GitHub archive digest |
+|---|---|---|
+| `ci-backup-restore-0b7340d553790d977c15cc4d5f040910cf732d81` | 17979007902 / 4467 bytes | `sha256:1594a0b89912d66ce25d9f3824076dd492b9231bc6bc8e72c88d4306e402785d` |
+| `ci-container-http-0b7340d553790d977c15cc4d5f040910cf732d81` | 17978354353 / 3059 bytes | `sha256:d260e269ac9764dd07cb813d8f695f6ce198e2f0dbc7e7f14942bd438a4280e6` |
 
-静态归档保存在仓库内，不依赖 Actions artifact 到期后仍可下载；如需从 GitHub 重新取证，在已登录且有该公开仓库读取权限的 GitHub CLI 环境使用新的空目录：
+静态归档保存在仓库内，不依赖 Actions artifact 的在线保留期限；如需从 GitHub 重新取证，在已登录且有该公开仓库读取权限的 GitHub CLI 环境使用新的空目录：
 
 ```powershell
 gh run view 52116585695 -R AsPang06/qinghe-forecast --json name,workflowName,event,headSha,status,conclusion,createdAt,updatedAt,url,jobs,artifacts
@@ -49,7 +49,7 @@ gh run view 52116585695 -R AsPang06/qinghe-forecast --log
 
 ## 3. 取证边界与仍待完成
 
-- **已实际验证**：GitHub 托管 Linux runner 从公开源码、在线拉取固定基镜像、清空同名本地镜像并用 `--no-cache` 重建成功；两个服务健康且真实回环 HTTP 黄金路径通过；`verify` 内含独立隔离恢复/重启演练且通过。此前“远端 CI 仅配置未运行”“最终容器镜像未在干净环境联网重建”“恢复演练未纳入 CI”的旧口径已被本次实测收窄；历史文档仍保留其所属日期的原始记录。
+- **已实际验证**：GitHub 托管 Linux runner 从公开源码、在线拉取固定基镜像、清空同名本地镜像并用 `--no-cache` 重建成功；两个服务健康且真实回环 HTTP 黄金路径通过；`verify` 内含独立隔离恢复/重启演练且通过。此前“远端 CI 仅配置未运行”“最终容器镜像未在干净环境联网重建”“恢复演练未纳入 CI”的旧口径已被本次实测收窄；历史文档保留其所属阶段的原始记录。
 - **不改变本机失败记录**：本机 Windows Docker Desktop 到 Docker Hub 的联网构建失败日志仍在，不能改写成成功；成功的是 GitHub 托管 Linux runner 的在线构建，二者环境不同。
 - **仍未完成**：真实生产部署、TLS 反向代理与容量/并发/长稳/压力测试；自动定时生产备份、异地灾备与多节点高可用；无头 Edge UI 在本轮 CI 重跑；跨浏览器/安全渗透；真实第三方短信或政务 webhook 联调。两作业仅证明源代码与部署定义的可重复构建、隔离验收和单机演练，不构成生产验收。
 - Actions 对较旧主要版本的 `checkout`/`setup-python`/`setup-node`/`upload-artifact` 给出 Node 运行时升级提示，但本次对应步骤全部成功；属于非阻断的维护提示，未改变工作流动作版本。

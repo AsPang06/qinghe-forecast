@@ -165,7 +165,7 @@ def main() -> int:
             assert status == 202 and replay["job_id"] == accepted["job_id"]
             print(f"[idempotency] 同键同载荷重放 -> 202 原 job_id={replay['job_id']}（未新建作业）")
             summary = {
-                "date": "2026-12-26", "kind": "real-http-smoke", "health": health, "events_total": len(events["items"]),
+                "date": "服务化与容器阶段", "kind": "real-http-smoke", "health": health, "events_total": len(events["items"]),
                 "alerts_total": alerts["total"], "series_points_per_station": 40,
                 "forcing": {"event_id": "event1", "n": len(rain), "rain_sum_mm": sum(rain), "rain_max_mm": max(rain), "evap_sum_mm": sum(evap)},
                 "model": {"request_id": REQUEST_ID, "job_id": accepted["job_id"], "status": job["status"], "duration_ms": job.get("duration_ms"), "initial_state_note": "全零冷启动，仅验证 HTTP 驱动与过程线返回；不用于精度/黄金基线验收"},

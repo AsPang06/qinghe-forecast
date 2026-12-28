@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WORK = process.env.QINGHE_UI_WORK_DIR ? path.resolve(process.env.QINGHE_UI_WORK_DIR) : path.join(ROOT, '_probe', 'day28_browser');
-const EVIDENCE = process.env.QINGHE_EVIDENCE_DIR ? path.resolve(process.env.QINGHE_EVIDENCE_DIR) : path.join(ROOT, '_evidence', '2026-12-28');
+const EVIDENCE = process.env.QINGHE_EVIDENCE_DIR ? path.resolve(process.env.QINGHE_EVIDENCE_DIR) : path.join(ROOT, '_evidence', 'business-control-and-issuance');
 // 预报落库按 Asia/Shanghai 业务日归属；复跑时默认取机器当前业务日，也可显式指定。
 const BUSINESS_DATE = process.env.QINGHE_UI_MONITOR_DATE || new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(new Date());
 fs.mkdirSync(WORK, { recursive: true });
@@ -26,7 +26,7 @@ const freePort = () => new Promise((resolve, reject) => {
 const children = [];
 let ws = null, browserChild = null;
 const result = {
-  date: process.env.QINGHE_UI_DATE || '2026-12-28', business_date: BUSINESS_DATE, kind: 'edge-headless-cdp-ui-e2e', started_at: new Date().toISOString(),
+  date: process.env.QINGHE_UI_DATE || '业务闭环阶段', business_date: BUSINESS_DATE, kind: 'edge-headless-cdp-ui-e2e', started_at: new Date().toISOString(),
   checks: [], consoleErrors: [], runtimeExceptions: [], badResponses: [], failedRequests: [], dialogs: [], screenshots: [], pass: false,
 };
 const check = (name, condition, detail) => {

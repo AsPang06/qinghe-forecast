@@ -1,4 +1,4 @@
-"""青河流域洪水预报应用 API（12/27：方案治理、冻结快照预报、结果查询与留痕）。"""
+"""青河流域洪水预报应用 API（核心业务贯通阶段：方案治理、冻结快照预报、结果查询与留痕）。"""
 from __future__ import annotations
 
 import asyncio
@@ -280,7 +280,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             duration_ms = round((time.perf_counter() - started) * 1000.0, 3)
             request.app.state.http_metrics.observe(status_code, duration_ms)
             try:
-                # 12/29 访问日志：只记方法/路径/状态/耗时/关联 ID；不记 query、正文或凭据。
+                # 质量收口阶段访问日志：只记方法/路径/状态/耗时/关联 ID；不记 query、正文或凭据。
                 log_event(
                     ACCESS_LOGGER, "http_request",
                     request_id=rid, method=request.method, path=request.url.path,
@@ -393,7 +393,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return get_daily_monitoring(str(settings.app_db_path), date)
 
     # ------------------------------------------------------------------
-    # 方案治理（12/27 C1）：所有角色可读，仅 admin 可写。
+    # 方案治理（核心业务贯通阶段 C1）：所有角色可读，仅 admin 可写。
     # ------------------------------------------------------------------
     @app.get("/api/v1/schemes")
     async def schemes_list(user: AuthContext = Depends(require_roles(*ROLES))):
@@ -455,7 +455,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return get_scheme_schedule(str(settings.app_db_path), scheme_id)
 
     # ------------------------------------------------------------------
-    # 预报与结果（12/27 C2/C3）。POST 只入队，后台执行器异步调用独立模型服务。
+    # 预报与结果（核心业务贯通阶段 C2/C3）。POST 只入队，后台执行器异步调用独立模型服务。
     # ------------------------------------------------------------------
     @app.get("/api/v1/forecasts")
     async def forecasts_list(
@@ -560,7 +560,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     # ------------------------------------------------------------------
-    # 审计（12/27 C6）：仅 admin 可读，倒序并支持实体/动作/操作人/时间过滤。
+    # 审计（核心业务贯通阶段 C6）：仅 admin 可读，倒序并支持实体/动作/操作人/时间过滤。
     # ------------------------------------------------------------------
     @app.get("/api/v1/audit-logs")
     async def audit_logs(
@@ -640,7 +640,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 checks["notification_delivery"]["message"] = "存在未送达通知，请检查投递日志并按重试计划处理"
         except Exception:
             checks["notification_delivery"] = {"status": "degraded", "message": "通知台账不可查询"}
-        # 12/29 最小系统指标：只读基础存活信息与进程内中间件统计，不引入额外依赖。
+        # 质量收口阶段最小系统指标：只读基础存活信息与进程内中间件统计，不引入额外依赖。
         try:
             checks["runtime"] = {"status": "ok", **runtime_snapshot(settings, app.state.started_monotonic)}
         except Exception:

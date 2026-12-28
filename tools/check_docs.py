@@ -101,7 +101,7 @@ def main() -> int:
                 decoded = unquote(fragment).lower()
                 if decoded not in anchors_by_file.get(destination, set()):
                     errors.append(f"{rel}: 锚点不存在 {raw}")
-        if not rel.startswith("_evidence/") or rel.startswith("_evidence/2026-12-27-v020/"):
+        if not rel.startswith("_evidence/") or rel.startswith("_evidence/scheduled-forecast-increment/"):
             for match in ABSOLUTE_PATH_RE.finditer(text):
                 line_no = text.count("\n", 0, match.start()) + 1
                 errors.append(f"{rel}:{line_no}: 当前文档含机器专属绝对路径")

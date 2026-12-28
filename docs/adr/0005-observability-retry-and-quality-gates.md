@@ -1,12 +1,12 @@
 # ADR-0005：可观测性、预报有界重试、水量平衡修复与质量门禁
 
 - 状态：已实现并在本机原生双进程验收；容器与远端 CI 未在本次复验
-- 日期：2026-12-29
+- 阶段：质量收口阶段
 - 关联：[`src/qinghe/observability.py`](../../src/qinghe/observability.py)、[`src/qinghe/forecast_worker.py`](../../src/qinghe/forecast_worker.py)、[`src/qinghe/forecasting.py`](../../src/qinghe/forecasting.py)、[`src/xaj/model.py`](../../src/xaj/model.py)、[`tests/test_day29.py`](../../tests/test_day29.py)、[`tests/test_water_balance.py`](../../tests/test_water_balance.py)、[`docs/测试报告.md`](../测试报告.md)、[`docs/RUNBOOK.md`](../RUNBOOK.md)
 
 ## 背景
 
-12/28 的纵切已有健康依赖、日常业务监控、持久化任务状态、产品签发/回退/更正、通知重试与审计，但运行诊断仍只能看到零散依赖状态；没有逐请求关联、模型调用尝试记录、进程资源/HTTP 快照。预报 worker 对模型服务的瞬态超时或不可达一次失败就把任务置为失败，缺少自动有界恢复的路径；失败次数也无法从数据库核对。另一方面，水量平衡审计发现在有 `IM` 的时段，`RIM = PE_pos × IM` 已计入总产流，却仍在蓄水更新中被保留为土壤/张力水，导致逐时段凭空增水。项目还缺一套可重复的本地与 CI 质量门禁，以及把 12/29 实际结果写入最终报告的交付机制。
+业务闭环阶段的纵切已有健康依赖、日常业务监控、持久化任务状态、产品签发/回退/更正、通知重试与审计，但运行诊断仍只能看到零散依赖状态；没有逐请求关联、模型调用尝试记录、进程资源/HTTP 快照。预报 worker 对模型服务的瞬态超时或不可达一次失败就把任务置为失败，缺少自动有界恢复的路径；失败次数也无法从数据库核对。另一方面，水量平衡审计发现在有 `IM` 的时段，`RIM = PE_pos × IM` 已计入总产流，却仍在蓄水更新中被保留为土壤/张力水，导致逐时段凭空增水。项目还缺一套可重复的本地与 CI 质量门禁，以及把质量收口阶段实际结果写入最终报告的交付机制。
 
 ## 决策
 
@@ -30,7 +30,7 @@
 ### 4. 把本地实测门禁固化并可复现
 
 - 正式测试从 unittest 迁到/并存 pytest：全量 73 项，包含 9 项水量专项、5 项 day29 集成与既有业务/引擎/校验/部署资产测试；分支覆盖率用 `coverage run --branch --source=src`，本轮总覆盖 83%，是实测基线而非 100% 目标或每个异常分支都已集成验证的声明。Ruff 仅启用经典错误/未定义名规则 `E4,E7,E9,F`，对冻结内核/历史写法保留最小 per-file ignore，不做大规模风格重排。
-- `.github/workflows/ci.yml` 在 Python 3.14 环境装 `requirements-dev.txt` 后顺序执行冻结回归、pytest、分支覆盖率（报告并设 80% 下限，本轮实测 83%）、Ruff、轻量 OpenAPI 校验、报告目录/锚点核验与既有 Redocly lint；工作流配置只是可复现意图，本次未实际触发远端 Actions，不声称远端 CI 通过。测试/覆盖率/回归/契约/HTTP/UI/报告核验的原始日志保存在 `_evidence/2026-12-29/`，数值以日志和 JSON 为准。
+- `.github/workflows/ci.yml` 在 Python 3.14 环境装 `requirements-dev.txt` 后顺序执行冻结回归、pytest、分支覆盖率（报告并设 80% 下限，本轮实测 83%）、Ruff、轻量 OpenAPI 校验、报告目录/锚点核验与既有 Redocly lint；工作流配置只是可复现意图，本次未实际触发远端 Actions，不声称远端 CI 通过。测试/覆盖率/回归/契约/HTTP/UI/报告核验的原始日志保存在 `_evidence/quality-hardening/`，数值以日志和 JSON 为准。
 - 报告工具以 python-docx 生成 DOCX、LibreOffice 无头转 PDF、pypdf 抽取文本验证。`check_report.py` 核对目录标题的印刷页码与实际 PDF 页、关键文本锚点与逐页可提取文本；最终报告 v1.0 为 49 页、41/41 目录项、62 锚点、49/49 页可提取。第 6–7 章写明实现、测试、实际界面截图、未完成项与适用边界。
 
 ## 备选方案与取舍
@@ -42,15 +42,15 @@
 
 ## 事实与局限
 
-- 本次最终门禁：pytest `73 passed, 35 subtests passed in 34.72s`；覆盖率 83%（2,893 statements/406 miss，732 branches/155 partial）；Ruff `All checks passed!`；四场冻结回归 4/4 PASS、DC 差约 1e-5 或更小；原生双 uvicorn HTTP 黄金路径 pass=true（8.579 s）；无头 Edge UI 42/42（约 20.4 s、9 截图）。原始输出见 [`_evidence/2026-12-29/README.md`](../../_evidence/2026-12-29/README.md)。
+- 本次最终门禁：pytest `73 passed, 35 subtests passed in 34.72s`；覆盖率 83%（2,893 statements/406 miss，732 branches/155 partial）；Ruff `All checks passed!`；四场冻结回归 4/4 PASS、DC 差约 1e-5 或更小；原生双 uvicorn HTTP 黄金路径 pass=true（8.579 s）；无头 Edge UI 42/42（约 20.4 s、9 截图）。原始输出见 [`_evidence/quality-hardening/README.md`](../../_evidence/quality-hardening/README.md)。
 - 日志无内建轮转/压缩与权限管理；JSONL 写失败只保证不拖垮业务，目录不可写需运维处理。健康指标为进程内最近样本，重启清零、不是监控系统或容量 SLA。
 - 自动重试只覆盖模型调用路径的可重试失败；没有死信队列/自动人工升级。人工回放与签发边界仍按既有产品规则。未测长期模型服务宕机下的业务容量、并发竞争压测或外部 webhook。
-- 12/29 未重跑 Docker；既有 12/26 容器健康/Compose HTTP 证据是较早基线，不能替代最终代码容器复验。未运行远端 GitHub Actions、未做备份恢复演练、未做跨浏览器/生产安全渗透测试。未完成项及二期后续路线详见报告第 7 章。
+- 质量收口阶段未重跑 Docker；既有服务化与容器阶段容器健康/Compose HTTP 证据是较早基线，不能替代最终代码容器复验。未运行远端 GitHub Actions、未做备份恢复演练、未做跨浏览器/生产安全渗透测试。未完成项及二期后续路线详见报告第 7 章。
 
-## 交付后状态补记（2026-12-27，不改写上面的决策与历史事实）
+## 交付后状态补记（交付后补强阶段，不改写上面的决策与历史事实）
 
-本补记只记录 ADR 生效后的实际执行。顶部“容器与远端 CI 未在本次复验”和第 4 项“工作流配置只是可复现意图”属于 12/29 当时口径；不修改决策、阈值、测试基线或 v2.0 冻结报告。
+本补记只记录 ADR 生效后的实际执行。顶部“容器与远端 CI 未在本次复验”和第 4 项“工作流配置只是可复现意图”属于质量收口阶段当时口径；不修改决策、阈值、测试基线或 v2.0 冻结报告。
 
 - **质量门禁已实际触发。** 在 v2.0 交付后的补强提交 `35891ff` 上，GitHub Actions [run 52115917202](https://github.com/AsPang06/qinghe-forecast/actions/runs/52115917202) 的既有 `verify` 全部通过。随后 `0b7340d…` 的 [run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695) `completed/success`：冻结回归、pytest（73 passed / 35 subtests）、分支覆盖 83%（门槛 80%）、Ruff、契约（29 operations / 10 app_writes / 61 schemas / 226 refs）、报告检查与 Redocly 全部成功；边界仍是单机、历史资料回归，不等于新流域精度或生产安全保证。
 - **第 4 项的可复现意图增加真实执行面。** `.github/workflows/ci.yml` 的 `verify` 已运行隔离的 SQLite 双库备份、恢复、新增预报/签发/通知与重启复核，实测 `pass=true`、6.982 s、审计 15→18 条、最终完整性与哈希链 OK；独立 `container-build-and-http` 在全新 GitHub 托管 Linux runner 上执行 `docker compose build --no-cache`，实际从 Docker Hub 拉取固定摘要基镜像并构建，两服务 `healthy`，真实回环 HTTP `pass=true`、5.884 s。这是每次 CI 校验中的单机脚本演练，不是自动定时生产备份、并发一致性、灾备或高可用。
-- **未变化的限制。** 本机 Windows Docker Desktop 联网构建失败及离线增量实跑记录继续保留，不能用托管 Linux runner 的成功改写；无头 Edge UI 未在本轮 CI 重跑，容量/压力/长稳、多浏览器、安全渗透、生产 TLS、外部 webhook、自动定时备份/异地灾备仍属后续。原始 JSON、日志节选、artifact 元数据与哈希见[闭环补强记录](../../_evidence/2026-12-27-closure/README.md)及[远端 CI 归档](../../_evidence/2026-12-27-closure/remote-ci/README.md)。
+- **未变化的限制。** 本机 Windows Docker Desktop 联网构建失败及离线增量实跑记录继续保留，不能用托管 Linux runner 的成功改写；无头 Edge UI 未在本轮 CI 重跑，容量/压力/长稳、多浏览器、安全渗透、生产 TLS、外部 webhook、自动定时备份/异地灾备仍属后续。原始 JSON、日志节选、artifact 元数据与哈希见[闭环补强记录](../../_evidence/post-delivery-hardening/README.md)及[远端 CI 归档](../../_evidence/post-delivery-hardening/remote-ci/README.md)。

@@ -1,8 +1,8 @@
 """阶段 28 真实 HTTP 黄金路径：两个独立 uvicorn 进程，或已运行的 Compose 服务。
 
 本脚本只用一次性演示库/口令，不读生产库、不输出访问令牌或口令。
-运行：python -X utf8 scripts/smoke_day28.py --result-json _evidence/2026-12-28/http-e2e.json
-容器：python -X utf8 scripts/smoke_day28.py --base-url http://127.0.0.1:8000 --bootstrap-password <口令> --key-prefix compose-e2e- --result-json _evidence/2026-12-26/container-http-e2e.json
+运行：python -X utf8 scripts/smoke_day28.py --result-json _evidence/business-control-and-issuance/http-e2e.json
+容器：python -X utf8 scripts/smoke_day28.py --base-url http://127.0.0.1:8000 --bootstrap-password <口令> --key-prefix compose-e2e- --result-json _evidence/model-service-containerization/container-http-e2e.json
 """
 from __future__ import annotations
 

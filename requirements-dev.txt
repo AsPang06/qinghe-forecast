@@ -5,12 +5,12 @@ pandas>=2.2,<4
 Pillow>=10,<13
 # 仅在重新生成当前总报告或检查 PDF 目录/文本时使用 tools/build_report_v22.py（共享样式在 report_common.py）、check_report_v22.py。
 # python-docx 生成 .docx，pypdf 独立抽取 PDF 文本核验目录/锚点。
-# 无头转 PDF 还需要操作系统安装 LibreOffice（非 pip 依赖；12/29 实测 26.8.2.2）。
+# 无头转 PDF 还需要操作系统安装 LibreOffice（非 pip 依赖；质量收口阶段实测 26.8.2.2）。
 python-docx>=1.1,<2
 pypdf>=5,<7
 # API 测试客户端（Starlette TestClient）与真实 HTTP 验收脚本。
 httpx>=0.27,<1
-# 12/29 质量门禁：静态检查、pytest 与覆盖率（固定版本便于本地/CI 复现）。
+# 质量收口阶段质量门禁：静态检查、pytest 与覆盖率（固定版本便于本地/CI 复现）。
 pytest==9.2.0
 coverage==7.18.1
 ruff==0.17.8

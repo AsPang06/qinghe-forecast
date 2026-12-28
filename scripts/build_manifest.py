@@ -58,7 +58,7 @@ def main() -> int:
         entry("data/golden/集合预报情景.csv", "registered_not_implemented", "青河流域数据包-学生版/集合预报情景.csv", "第二阶段扩展资料：仅登记，二期首日不实现集合预报。"),
         entry("configs/params/qinghe/calib-2023A.yaml", "frozen_parameter_set", "data/golden/phase1/best_params.csv", "名称 calib-2023A、版本 1.0.0；录入 best_params.csv 的发布值，不重跑优化。", "9658d22c87c46e10f376ebc65b9dd46e2872d4534e1c7612e6a4510190bab0ff"),
         entry("configs/params/qinghe/initial-v0.yaml", "frozen_parameter_set", "data/golden/params_initial.csv", "名称 initial-v0、版本 0.1.0；未率定对照。", "51309e2378a254115aa8bb9b9df1af122c1be4974bf0ec192f4cab3f35ec2893"),
-        entry("data/golden/baseline.json", "regression_baseline", "scripts/freeze_baseline.py", "一期发布参考值冻结；12/29 引擎水量平衡修复后 DC 漂移 ≤1.5e-5，DC 允许下降 0.01。", digest("scripts/freeze_baseline.py")),
+        entry("data/golden/baseline.json", "regression_baseline", "scripts/freeze_baseline.py", "一期发布参考值冻结；质量收口阶段引擎水量平衡修复后 DC 漂移 ≤1.5e-5，DC 允许下降 0.01。", digest("scripts/freeze_baseline.py")),
     ]
     manifest = {
         "schema_version": 1,

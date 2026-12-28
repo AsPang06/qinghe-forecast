@@ -30,7 +30,7 @@ class RegressionGateTests(unittest.TestCase):
         for item in results:
             with self.subTest(event_id=item.event_id):
                 self.assertTrue(item.passed)
-                # 12/29 水量平衡修复后 DC 相对一期冻结参考值有 1e-5 量级漂移
+                # 质量收口阶段水量平衡修复后 DC 相对一期冻结参考值有 1e-5 量级漂移
                 # （有的场次略优、有的略降）：只约束下降不得超过冻结门限 0.01。
                 self.assertLessEqual(item.drop, 0.01)
                 self.assertGreater(item.dc, 0.99)

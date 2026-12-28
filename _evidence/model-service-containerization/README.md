@@ -1,4 +1,4 @@
-# 2026-12-26 取证索引与复核记录
+# 服务化与容器阶段取证索引与复核记录
 
 > 说明：第 1–4 节记录阶段 26 的模型服务取证与结论；第 5 节记录 F1 容器化的 Docker Compose 实际验收。各节原始日志与采集时间保留实际机器时钟。
 
@@ -9,9 +9,9 @@
 | 文件 | 对应检查 | 实跑结论 |
 |---|---|---|
 | `unittest.log` | `python -X utf8 -m unittest discover -s tests -v` | Ran 36 tests in 3.830s；OK (skipped=5)。5 项原一期校验器用例因当前系统 Python 无 pandas **显式跳过**；其余 31 项通过。环境未装 pytest，项目不使用 pytest 作为验证依据。 |
-| `smoke-http.log` | `python -X utf8 scripts/smoke_http.py --result-json _evidence/2026-12-26/model-event1-result.json` | SMOKE_OK。真实两进程经临时端口/临时数据库；无令牌模型健康检查 401，有令牌 200；应用 health 三依赖 ok；API 登录、场次、序列、告警、参数登记与模型异步作业全链路读回。 |
+| `smoke-http.log` | `python -X utf8 scripts/smoke_http.py --result-json _evidence/model-service-containerization/model-event1-result.json` | SMOKE_OK。真实两进程经临时端口/临时数据库；无令牌模型健康检查 401，有令牌 200；应用 health 三依赖 ok；API 登录、场次、序列、告警、参数登记与模型异步作业全链路读回。 |
 | `model-event1-result.json` | 上一条命令写出的模型结果快照 | 4,524 bytes。作业 `MJ-14699311988444DC8AE6` succeeded、duration_ms=5.336、40 点；q0=0、q_last=0.582987 m³/s、峰值 11.308142 m³/s @ period_index=14；状态与末态均保存。仅作为可复算链路证据，不替代冻结的四场精度回归。 |
-| `regression-rerun.log` / `regression-rerun.json` | `python -X utf8 tests/regression.py --json _evidence/2026-12-26/regression-rerun.json` | 四场全 PASS；每场 DC 相对冻结基线下降 +0.000e+00，门限 0.01（不得超过）。没有修改参数、内核或黄金数据。 |
+| `regression-rerun.log` / `regression-rerun.json` | `python -X utf8 tests/regression.py --json _evidence/model-service-containerization/regression-rerun.json` | 四场全 PASS；每场 DC 相对冻结基线下降 +0.000e+00，门限 0.01（不得超过）。没有修改参数、内核或黄金数据。 |
 | `report-check.log` | `python -X utf8 tools/check_report.py --pdf report/青河流域洪水预报系统（二期）总结报告_草稿.pdf --expect report/build/v02-pages.json` | 27 页；`TOC_PAGE_MAP_OK: 26/26 entries match PDF`；`TEXT_QUALITY_ANCHORS_OK: 29 anchors; pages with extracted text=27/27`。另经渲染目检目录、实体表、ER 图与尾章。 |
 
 工作目录均为 `D:\新安江模型\qinghe-forecast`。控制台使用 `PYTHONUTF8=1` / `-X utf8`。上述证据是在最终代码和报告上所得；之后没有改动已测行为或报告内容。
@@ -29,7 +29,7 @@
 3. **测试跳过如实披露。** 31 项实际执行通过 + 5 项 skipped；不能表述为 36 项全部执行通过。无远端 GitHub Actions 运行证据；无 GHCR、容量或并发压测证据；Docker Compose 实跑见第 5 节。
 4. **报告状态。** v0.2 是内部讨论稿：第 1–2 章为冻结事实，第 3 章需求规格说明、第 4 章领域模型初稿本次补入；第 5–7 章保留明确待补骨架，不为未完成工作预填结论。PDF 的目录为静态回填页码，不是 Word 自动域；最终页数与打印页码经渲染 PDF 复核。
 5. **环境限制。** 工作区没有安装 pandas、pytest，未联网补装；原始一期两处 pandas 用例按测试自身机制 skip。文档工具将 Courier 字体替换，不影响中文与表格可读性；最终报告页数 27。冒烟使用临时数据库，没有写入生产 `var/`，没有硬编码演示口令。
-6. **日期范围。** 本次完成的是任务安排中 12/26 的工程线 B3–B5 数据入库/质控/模型服务及基础工作台骨架，以及报告线第 3、4 章阶段成果。后续日期才要求的业务闭环与部署项保持待办。
+6. **阶段范围。** 服务化与容器阶段完成工程线 B3–B5 数据入库/质控/模型服务及基础工作台骨架，以及报告线第 3、4 章阶段成果。业务闭环、签发、告警与部署配置等后续阶段能力在本阶段保持待办，由后续阶段补齐。
 
 ## 4. 交付快照
 
@@ -57,8 +57,8 @@
 
 - 最终镜像 `qinghe-forecast:day28-local`，amd64/linux，`Config.User=10001:10001`，Image ID `sha256:91267fdc93c991513bf4a104e6793469b0056e09a9f6823c25467666d622d596`，大小 309,433,523 bytes（含 Python 运行栈，不代表源码大小）。`docker compose ps`：`qinghe-forecast-backend-1` 与 `qinghe-forecast-model-service-1` 均 `Up ... (healthy)`；仅 backend 映射 `127.0.0.1:8000->8000/tcp`，model-service 仅 EXPOSE 8000-8001、无宿主映射。
 - 运行事实（`container-runtime-facts.txt`）：两容器 `user=10001:10001`、`readonly=true`、`capDrop=["ALL"]`、`no-new-privileges:true`；backend 只挂 `qinghe-forecast_app-data:/data`，model-service 只挂 `qinghe-forecast_model-data:/data`。卷为本次新建的本地命名卷，启动只含种子/演示数据，后续黄金路径写入了本报告列出的业务记录；取证后 compose 保持运行。
-- 最终健康（`container-health-after.json`，`checked_at=2026-12-26T13:40:42.835Z`）：`status=ok`，`database=ok`、`param_registry=ok`、`model_service=ok`（backend 通过容器网络真实调用独立模型服务），`notification_delivery=ok` 且 `pending=0 / delivered=7 / failed=0`。`curl.exe -fsS http://127.0.0.1:8000/health` 退出 0；同一时刻 `http://127.0.0.1:8000/ui/` 返回 HTTP 200、`text/html; charset=utf-8`、88,974 bytes（`container-ui-check.txt`）；未在容器路线重新驱动无头 Edge，浏览器截图仍仅属 12/28 原生证据。
-- 2026-12-26 21:39:50–21:39:54（Asia/Shanghai）对 Compose 服务运行扩展后的 `scripts/smoke_day28.py --base-url http://127.0.0.1:8000 --key-prefix compose-e2e- ...`：**HTTP_E2E_OK，`pass=true`，4.657 s**。四角色真实登录；两参数集激活/切换/回滚到 calib-2023A rev4；起报成功；forecaster 签发 403；chief 退回成终态且无产品；重新起报，chief 签发不可变首版产品 `prd_f21f66f8dce243a5`（sha256 `2a931da151bee64137a6ca1b60aff28a3d3a18ae1b550c113ad77ce1a8666d98`）；对源预报回放生成新草案，40 点与全部指标逐项一致；对新草案签发更正 `prd_18cfaa37cf9847c9` 且首版不变；inspector 确认缺测 P1 告警 `QA-20261226-B8E9D6322BE0`、admin 确认 403；inspector 读监控成功且 forecaster 越权 403；admin 读审计覆盖 10 类预期动作且 inspector 越权 403。原始结果 `container-http-e2e.json`（`kind=docker-compose-http-e2e`，date=2026-12-26）与 `container-http-e2e.log`。
+- 最终健康（`container-health-after.json`）：`status=ok`，`database=ok`、`param_registry=ok`、`model_service=ok`（backend 通过容器网络真实调用独立模型服务），`notification_delivery=ok` 且 `pending=0 / delivered=7 / failed=0`。`curl.exe -fsS http://127.0.0.1:8000/health` 退出 0；同一时刻 `http://127.0.0.1:8000/ui/` 返回 HTTP 200、`text/html; charset=utf-8`、88,974 bytes（`container-ui-check.txt`）；未在容器路线重新驱动无头 Edge，浏览器截图仍仅属业务闭环阶段原生证据。
+- 在服务化与容器阶段对 Compose 服务运行扩展后的 `scripts/smoke_day28.py --base-url http://127.0.0.1:8000 --key-prefix compose-e2e- ...`：**HTTP_E2E_OK，`pass=true`，4.657 s**。四角色真实登录；两参数集激活/切换/回滚到 calib-2023A rev4；起报成功；forecaster 签发 403；chief 退回成终态且无产品；重新起报，chief 签发不可变首版产品 `prd_f21f66f8dce243a5`（sha256 `2a931da151bee64137a6ca1b60aff28a3d3a18ae1b550c113ad77ce1a8666d98`）；对源预报回放生成新草案，40 点与全部指标逐项一致；对新草案签发更正 `prd_18cfaa37cf9847c9` 且首版不变；inspector 确认缺测 P1 告警 `QA-20261226-B8E9D6322BE0`、admin 确认 403；inspector 读监控成功且 forecaster 越权 403；admin 读审计覆盖 10 类预期动作且 inspector 越权 403。原始结果 `container-http-e2e.json`（`kind=docker-compose-http-e2e`）与 `container-http-e2e.log`。
 - 容器内监控统计：3/3 起报成功，成功率 1.0，平均 141.6317 ms，rolling DC `0.999738048391094`，缺测数 0，到报率 `null`（无观察分母）；与原生运行是不同的独立实跑，数值/ID/耗时不要求相同。审计计数：SCHEME_CREATED 2、SCHEME_ACTIVATED 2、SCHEME_ROLLED_BACK 1、FORECAST_REQUESTED 2、FORECAST_SUCCEEDED 3、FORECAST_REPLAYED 1、FORECAST_RETURNED 1、PRODUCT_ISSUED 1、PRODUCT_CORRECTION_ISSUED 1、QC_ALERT_ACKNOWLEDGED 1。
 - `scripts/smoke_day28.py` 的扩展仅增加可选 `--base-url/--bootstrap-password/--key-prefix` 与结果字段，默认仍启动两个独立的本地 uvicorn。修改后原生兼容性另跑 `HTTP_E2E_OK`（10.51 s，`native-http-e2e-after-compat.json/.log`），说明默认路线未被破坏；UI 冒烟脚本未改、未在容器上重跑。
 
@@ -83,8 +83,8 @@
 ```powershell
 docker compose ps
 curl.exe -fsS http://127.0.0.1:8000/health
-python -X utf8 scripts\smoke_day28.py --base-url http://127.0.0.1:8000 --bootstrap-password '<compose.yaml 中的本机演示口令>' --key-prefix compose-e2e- --result-json _evidence\2026-12-26\container-http-e2e.json
-docker compose cp backend:/data/notifications.jsonl _evidence\2026-12-26\container-notifications.jsonl
+python -X utf8 scripts\smoke_day28.py --base-url http://127.0.0.1:8000 --bootstrap-password '<compose.yaml 中的本机演示口令>' --key-prefix compose-e2e- --result-json _evidence\model-service-containerization\container-http-e2e.json
+docker compose cp backend:/data/notifications.jsonl _evidence\model-service-containerization\container-notifications.jsonl
 docker compose logs --no-color backend model-service
 ```
 

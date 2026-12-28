@@ -5,7 +5,7 @@
 ## 1. 分支与提交
 
 - `main`：可复现的稳定线；只接受经评审的合并，不直接强推或改写历史。
-- 功能/文档分支：`phase2/<主题>`，例如 `phase2/night-20261225`。一次分支聚焦一个可说明的目标，不大杂烩。
+- 功能/文档分支：`phase2/<主题>`，例如 `phase2/baseline-establishment`。一次分支聚焦一个可说明的目标，不大杂烩。
 - 提交信息建议 Conventional Commits，如 `feat(engine): …`、`test(gate): …`、`docs(contract): …`、`docs(report): …`。每个提交应能说明“改了什么、为什么、如何验证”。
 - 不提交 `.venv/`、`.tools/`、缓存、`.env`、本地数据库、令牌或真实账号密码。黄金资料需要最新 manifest 才能合并。
 
@@ -39,7 +39,7 @@ npx --yes @redocly/cli@2.99.0 lint openapi.yaml --extends=minimal
 - 数值/资料改动：贴出四场 DC/RMSE 与门禁结果，说明与基线差异。
 - 仅文档改动：至少运行 `tools/check_docs.py`；动了契约还需跑契约检查，涉及报告内容还需跑 `tools/check_report_v22.py` 或必要渲染检查。视觉设计图需自检并保存命令证据。
 - 契约变更：重跑 `validate_contract.py`、Redocly lint 和单元测试，并把最终输出更新到证据索引；外部 lint 通过不代表运行时行为已实现，更正等业务规则仍需实现阶段集成测试。
-- 真实证据写到 `_evidence/<日期>/`，附环境、命令、结果和限制；截图/图应以仓库内实际文件为准，不伪造终端或通过记录。
+- 真实证据写到 `_evidence/<阶段>/`，附环境、命令、结果和限制；截图/图应以仓库内实际文件为准，不伪造终端或通过记录。
 
 ## 4. 简短评审与合并
 

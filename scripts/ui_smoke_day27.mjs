@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WORK = path.join(ROOT, '_probe', 'day27_browser');
-const EVIDENCE = path.join(ROOT, '_evidence', '2026-12-27');
+const EVIDENCE = path.join(ROOT, '_evidence', 'core-workflow-integration');
 fs.mkdirSync(WORK, { recursive: true });
 fs.mkdirSync(EVIDENCE, { recursive: true });
 const PYTHON = process.env.QINGHE_TEST_PYTHON || 'python';
@@ -24,7 +24,7 @@ const freePort = () => new Promise((resolve, reject) => {
 const children = [];
 let ws = null, browserChild = null;
 const result = {
-  date: '2026-12-27', kind: 'edge-headless-cdp-ui-e2e', started_at: new Date().toISOString(),
+  date: '核心业务贯通阶段', kind: 'edge-headless-cdp-ui-e2e', started_at: new Date().toISOString(),
   checks: [], consoleErrors: [], runtimeExceptions: [], badResponses: [], failedRequests: [], dialogs: [], screenshots: [], pass: false,
 };
 const check = (name, condition, detail) => {

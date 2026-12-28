@@ -1,4 +1,4 @@
-"""12/28 验收：复核签发/只读更正链、告警确认、监控、通知送达与重试。"""
+"""业务闭环阶段验收：复核签发/只读更正链、告警确认、监控、通知送达与重试。"""
 from __future__ import annotations
 
 import hashlib
@@ -271,7 +271,7 @@ class ProductWorkflowTests(ModelBackedDay28):
             self.assertEqual(body["forecast_succeeded"], body["forecast_total"])
             self.assertEqual(body["forecast_success_rate"], 1.0)
             self.assertGreaterEqual(body["avg_duration_ms"], 0.0)
-        # 12/29 水量平衡修复后 event1 的 DC 由 0.999738048391094 微降至该值。
+        # 质量收口阶段水量平衡修复后 event1 的 DC 由 0.999738048391094 微降至该值。
         self.assertAlmostEqual(body["rolling_dc"], 0.9997330895237562, places=10)
         empty = self.client.get("/api/v1/monitoring/daily?date=1999-01-01", headers=self.tokens["inspector"]).json()
         self.assertEqual((empty["forecast_total"], empty["forecast_succeeded"], empty["forecast_success_rate"], empty["avg_duration_ms"], empty["rolling_dc"]),

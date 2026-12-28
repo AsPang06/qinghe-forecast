@@ -68,12 +68,12 @@ class Settings:
     bootstrap_password: str
     password_iterations: int
     model_request_timeout_seconds: float
-    # 12/27 预报后台执行器：短轮询独立模型服务；超时为总作业上限。
+    # 核心业务贯通阶段预报后台执行器：短轮询独立模型服务；超时为总作业上限。
     forecast_poll_interval_seconds: float = 0.05
     forecast_job_timeout_seconds: float = 20.0
     forecast_idle_wait_seconds: float = 0.2
     forecast_worker_enabled: bool = True
-    # 12/28 通知与巡检：inbox 中每个 <event_id>*.csv 被吸收为独立质控来报。
+    # 业务闭环阶段通知与巡检：inbox 中每个 <event_id>*.csv 被吸收为独立质控来报。
     operations_worker_enabled: bool = True
     operations_poll_interval_seconds: float = 5.0
     operations_inbox_dir: Path | None = None
@@ -84,7 +84,7 @@ class Settings:
     # 二期补强：每日/汛期自动调度。调度线程只落 queued 任务，模型由预报执行器异步调用。
     schedule_worker_enabled: bool = True
     schedule_poll_interval_seconds: float = 5.0
-    # 12/29 可观测性与重试：访问/模型调用日志写入独立 JSON Lines 文件。
+    # 质量收口阶段可观测性与重试：访问/模型调用日志写入独立 JSON Lines 文件。
     forecast_max_retries: int = 2
     forecast_retry_backoff_seconds: float = 0.25
     log_dir: Path | None = None

@@ -1,11 +1,11 @@
-# 2026-12-25 夜间工作包独立评审记录
+# 基线建立阶段夜间工作包独立评审记录
 
 > 性质：**非作者的独立 AI 代理只读静态复核**，不是人工评审、同行评议、签字盖章或正式验收。本记录保留首轮问题、作者回应与后续增量复核；不虚构任何人类姓名、LGTM 或审批结论。
 
 ## 1. 首轮评审范围与结论
 
-- 评审对象：`phase2/night-20261225`，提交 `8e6e781`（父提交为 `main` 的 `9e4b256`，相对 `main` 新增 74 个文件，首轮评审时工作树干净）。
-- 评审方式：另建的独立子代理，只读仓库与运行轻量只读验证；未修改文件。实际重跑系统 Python 的 `tests/regression.py`、`tools/validate_contract.py`、`tools/check_report.py --expect`，均退出 0；四场回归 DC/drop 与冻结基线一致，PDF 16 页且目录映射、占位章与草稿口径一致。首轮未重跑单元测试与 Redocly/npx，相关最终复验见 `_evidence/2026-12-25/README.md`。
+- 评审对象：一期夜间交付分支的提交 `8e6e781`（父提交为 `main` 的 `9e4b256`，相对 `main` 新增 74 个文件，首轮评审时工作树干净）。
+- 评审方式：另建的独立子代理，只读仓库与运行轻量只读验证；未修改文件。实际重跑系统 Python 的 `tests/regression.py`、`tools/validate_contract.py`、`tools/check_report.py --expect`，均退出 0；四场回归 DC/drop 与冻结基线一致，PDF 16 页且目录映射、占位章与草稿口径一致。首轮未重跑单元测试与 Redocly/npx，相关最终复验见 `_evidence/baseline-establishment/README.md`。
 - 首轮结论：**需修改后合并**。共 1 项阻断、4 项非阻断；评审者同时明确认可实测/设计/未实现边界的披露、模型服务只读版本引用与 chief 签发边界，并认为除第 1 项外其余小问题不支持阻断合并。
 
 ## 2. 首轮 findings 与作者处置
@@ -20,11 +20,11 @@
 
 ## 3. 作者复验与可追溯证据
 
-- 修订后重跑系统 Python：`python tests/regression.py --json _evidence/2026-12-25/regression-rerun.json`，exit 0，四场 DC 下降均为 0，4/4 PASS；数值内核、参数、黄金数据未改。
+- 修订后重跑系统 Python：`python tests/regression.py --json _evidence/baseline-establishment/regression-rerun.json`，exit 0，四场 DC 下降均为 0，4/4 PASS；数值内核、参数、黄金数据未改。
 - 修订后重跑：`python -m unittest discover -s tests -p "test_*.py" -v`，exit 0，18 项中 13 项实过、5 项因系统解释器无 pandas 显式 skipped；内置 pandas 环境对原一期质控 5 项的实跑见证据索引。没有“单一环境全绿”的宣称。
 - 修订后重跑：`python tools/validate_contract.py`，exit 0，28 operations、10 个应用写 POST、61 schemas、220 本地 refs；更正相关结构断言通过。该工具只检查契约结构，不等于服务或数据库测试。
-- 修订后重跑：Redocly CLI `@redocly/cli@2.99.0 lint openapi.yaml --extends=minimal`，exit 0，无 warning；最终输出在 [redocly.txt](../../_evidence/2026-12-25/redocly.txt)。
-- 流程图由 `tools/generate_diagrams.py` 重生成并目检；报告、冻结数值与运行范围未因本次契约修订改变。完整命令记录见 [_evidence/2026-12-25/README.md](../../_evidence/2026-12-25/README.md)。
+- 修订后重跑：Redocly CLI `@redocly/cli@2.99.0 lint openapi.yaml --extends=minimal`，exit 0，无 warning；最终输出在 [redocly.txt](../../_evidence/baseline-establishment/redocly.txt)。
+- 流程图由 `tools/generate_diagrams.py` 重生成并目检；报告、冻结数值与运行范围未因本次契约修订改变。完整命令记录见 [_evidence/baseline-establishment/README.md](../../_evidence/baseline-establishment/README.md)。
 - 以上“已修”是作者实现声明；F1 的最终关闭以增量复核意见与分支提交历史为准，不把作者自检或自动 lint 当作独立审批。
 
 ## 4. 增量复核
