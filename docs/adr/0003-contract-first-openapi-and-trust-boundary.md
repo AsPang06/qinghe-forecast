@@ -1,28 +1,23 @@
-# ADR-0003：OpenAPI 3.1 契约先行与服务间零信任边界
+# ADR-0003：以 OpenAPI 3.1 为 HTTP 契约并隔离服务信任边界
 
-- 状态：建议采纳；基线建立阶段已写契约并验证，HTTP 实现未开始
-- 阶段：基线建立阶段
-- 关联：`openapi.yaml`（QH-API-001 v0.1.0）、QH-SRS-001、`tools/validate_contract.py`
+- 状态：**已采纳（已实施）**
+- 关联：[`openapi.yaml`](../../openapi.yaml)（QH-API-001 v0.2.0）、[QH-ARC-001](../architecture.md)、[QH-SRS-001](../SRS.md)、[ADR-0001](0001-modular-monolith-and-model-service.md)
 
 ## 背景
 
-前端、应用和模型三方最容易在字段、角色、错误码和异步状态上各自解释；若模型接口接受原始参数或直写业务库，数值实验会绕过冻结、权限与审计。
+前端、应用与模型服务若各自维护字段和状态解释，会产生错误类型、错误角色和错误异步语义。模型接口若接受任意可调参数或业务身份，就绕过了参数冻结、RBAC 与审计；前端若直接讲模型端口，则绕过业务校验。课程交付需要一份可检查的 HTTP 契约，但静态检查不能冒充形式化证明或渗透测试。
 
 ## 决策
 
-- `openapi.yaml` 是唯一 HTTP/JSON 契约；前后端不各自维护字段清单。应用资源挂 `http://app:8000`，模型资源在 operation 级覆盖 servers 到 `http://model:8001`。
-- 用户侧用 bearer 短期会话和 RBAC；每个应用 operation 用 `x-required-roles` 声明角色，服务端仍需强制校验。forecaster 发起/回放，chief 复核/签发，admin 管理参数与方案、看审计但不签发，inspector 确认告警但不签发。
-- 写业务统一 `Idempotency-Key`（模型侧用 body `request_id`）；错误统一 `ErrorEnvelope{error:{code,message,request_id,details?}}`，以稳定 code 而不是文案作客户端分支。
-- 模型请求只含 `request_id, basin, params{模型/参数集版本引用}, input{rain_mm,evap_mm,state0}`，`additionalProperties:false`；无原始参数、无用户身份。参数真值只由应用管理员在只读参数集接口查看，展示层不直连数据库/模型。
-- 异步任务状态 `queued→running→succeeded|failed`；发布状态 `draft→issued` 或 `draft→returned`（终态）；未成功不得签发，未签发产品查询必须 409 `PRODUCT_NOT_ISSUED`，重复签发 409 `PRODUCT_ALREADY_EXISTS`，越权 403 `ROLE_NOT_ALLOWED`。
+1. **单一契约源**：`openapi.yaml`（OpenAPI 3.1、`info.version: 0.2.0`）描述应用资源和独立模型服务的 HTTP/JSON。当前接口覆盖认证、事件/序列、参数集、方案及生命周期/调度、预报/回放/初态/导出、产品、质控告警、审计、日监控及模型运行/作业查询，共 32 个 operations。实际响应由 FastAPI/Pydantic 处理；契约中的角色矩阵与代码校验共同维护，`tools/validate_contract.py` 做轻量静态一致性核验（当前 32 operations、12 app_writes、71 schemas、264 refs）。
+2. **用户侧认证与 RBAC**：应用仅接受 `Authorization: Bearer` 会话；登录会话令牌随机生成，库内只存摘要，可过期/撤销。口令为 PBKDF2-HMAC-SHA256 派生值。每个业务 operation 由服务端按角色强制授权并在契约 `x-required-roles` 标注；前端不显示原始参数真值，也不以隐藏按钮代替权限。
+3. **角色最小权限**：`forecaster` 起报/回放；`chief` 复核退回/签发/更正与排队初态校正；`admin` 管理方案配置/生命周期/受控删除、查阅审计与监控；`inspector` 查询并确认质控告警、查看监控。任何角色都不能以请求字段自选更高权限，模型服务也不替业务服务决定签发权。
+4. **模型服务独立信任域**：模型 operation 覆盖 servers 到模型进程地址，仅接受 `X-Internal-Token`（常量时间比较）保护的冻结版本引用、轨迹数组、初态与幂等键；严格拒绝额外/未知字段。应用不向模型传原始可调参数、用户令牌、Token 或个人身份。模型作业落在自己的 SQLite，不与业务库共享连接。
+5. **统一异步与错误语义**：所有业务写接口要求 `Idempotency-Key`，同键同载荷返回首次结果、异载荷冲突；统一 `ErrorEnvelope` 不泄露堆栈。预报提交先入 `queued` 后由 worker 执行，产品签发/更正只接受已成功草稿并保留冻结内容与摘要；阶段以契约版本和 `docs/测试报告.md` 为准，不再声明“HTTP 尚未开始”。
 
-## 验证
+## 后果与验证
 
-- 轻量检查：`tools/validate_contract.py` 检查 28 个 operation、10 个应用业务写入、61 个 schema、220 处引用、operationId 唯一、路径参数、Idempotency-Key、角色矩阵及模型请求防参数透传。
-- 外部检查：Redocly CLI 2.99.0 `lint openapi.yaml --extends=minimal` 验证通过，包含示例 schema 一致性；这不是业务实现测试，也不能替代后续端到端测试。
-- CI 与 PR 模板要求契约变更时重跑，未跑不等于通过。
-
-## 后果
-
-- 正面：接口讨论有可执行文件；测试可从契约生成/对照；安全边界明文化。
-- 代价：OpenAPI 手工维护需防漂移；实现期要增加路由/schema/权限/示例一致性测试，不能只依赖文档校验。
+- 正面：前端与测试可按契约定位端点、字段与角色；服务间边界可用静态角色矩阵、后端越权测试和模型鉴权单测验证，减少隐式耦合。
+- 代价与边界：契约是手写 YAML 与实现的约定，轻量校验不验证所有运行时响应、所有 OpenAPI 工具兼容性或安全漏洞；需要测试和评审持续约束。共享内部令牌是单机部署的简化秘密模型，不等同于生产身份联邦、mTLS 或密钥轮换系统。前端/模型端口仍需网络与部署边界配合。
+- 实施位置：`openapi.yaml`、`tools/validate_contract.py`、`src/qinghe/api.py`、`security.py`、`model_service.py`、`errors.py`；RBAC、模型令牌/字段拒绝与错误信封由 `tests/test_backend.py` 等覆盖。当前测试/契约读数和未验收边界见[测试报告](../测试报告.md)。
+- 未选方案：只有代码无契约（跨端字段漂移）；GraphQL/gRPC 重改造（课程前端与调试工具收益有限）；应用直接调用数值函数或模型接受任意参数（破坏版本冻结与审计边界）。

@@ -1,56 +1,30 @@
 # ADR-0005：可观测性、预报有界重试、水量平衡修复与质量门禁
 
-- 状态：已实现并在本机原生双进程验收；容器与远端 CI 未在本次复验
-- 阶段：质量收口阶段
-- 关联：[`src/qinghe/observability.py`](../../src/qinghe/observability.py)、[`src/qinghe/forecast_worker.py`](../../src/qinghe/forecast_worker.py)、[`src/qinghe/forecasting.py`](../../src/qinghe/forecasting.py)、[`src/xaj/model.py`](../../src/xaj/model.py)、[`tests/test_day29.py`](../../tests/test_day29.py)、[`tests/test_water_balance.py`](../../tests/test_water_balance.py)、[`docs/测试报告.md`](../测试报告.md)、[`docs/RUNBOOK.md`](../RUNBOOK.md)
+- 状态：**已采纳（已实施）**；当前验证结论为本机自动化/静态门禁，容器与远端 CI 仅保留既有基线归档。
+- 关联：[`src/qinghe/observability.py`](../../src/qinghe/observability.py)、[`src/qinghe/forecast_worker.py`](../../src/qinghe/forecast_worker.py)、[`src/qinghe/forecasting.py`](../../src/qinghe/forecasting.py)、[`src/qinghe/notifications.py`](../../src/qinghe/notifications.py)、[`src/xaj/model.py`](../../src/xaj/model.py)、[测试报告](../测试报告.md)、[RUNBOOK](../RUNBOOK.md)、[ADR-0004](0004-frozen-parameters-golden-data-and-replay.md)
 
 ## 背景
 
-业务闭环阶段的纵切已有健康依赖、日常业务监控、持久化任务状态、产品签发/回退/更正、通知重试与审计，但运行诊断仍只能看到零散依赖状态；没有逐请求关联、模型调用尝试记录、进程资源/HTTP 快照。预报 worker 对模型服务的瞬态超时或不可达一次失败就把任务置为失败，缺少自动有界恢复的路径；失败次数也无法从数据库核对。另一方面，水量平衡审计发现在有 `IM` 的时段，`RIM = PE_pos × IM` 已计入总产流，却仍在蓄水更新中被保留为土壤/张力水，导致逐时段凭空增水。项目还缺一套可重复的本地与 CI 质量门禁，以及把质量收口阶段实际结果写入最终报告的交付机制。
+业务闭环需要的不只是接口存在：一次模型调用超时应可恢复或明确失败，失败次数与尝试次数可核对，请求/调用可关联，健康状态能说明依赖与投递问题；同时，质量修复不能靠改冻结参数或参考 DC。此前当不透水面积产流 `RIM = PE_pos × IM` 已计入总产流却仍留在蓄量中时，每个产流时段会凭空增加水量；另需一套可重复执行的门禁防止回归。
 
 ## 决策
 
-### 1. 先修物理状态更新，再重算资产指纹
+1. **先修复守恒再核对资产**：`src/xaj/model.py` 的流域蓄水更新从 `W' = W0 + PE − (R − W_over)` 修正为 `W' = W0 + PE − (R − W_over) − RIM`，把不透水面积产流从张力水蓄量扣除。用逐时段闭合、极端输入、零雨/干旱、超容初态等专项验证；重算引擎源码指纹，冻结 CSV、16 参数、参考 DC 口径和事件划分未改。回归门禁仍是四场 `DC_current ≥ DC_reference − 0.01`。
+2. **有界重试与明确终态**：`ForecastWorker` 仅为带 `retryable=True` 的瞬态模型失败重试（不可达、超时、暂不可判定作业状态、模型作业超时等），默认额外重试 `QINGHE_FORECAST_MAX_RETRIES=2`，退避 `基础秒 × 2^(n−1)`（基础默认 0.25 s）；每次尝试前持久推进 `attempt_count`，调用幂等键后缀按尝试区分，worker 停止后不再安排重试。重试耗尽或校验/结构/令牌/快照/业务异常不可重试时任务置 `failed`，保留脱敏信息且不产生产品；失败不原地复活，人工以新起报或回放恢复。并发认领/计数不一致则不可重试失败，不能覆盖终态。
+3. **可关联、低泄露的可观测性**：请求响应返回 `X-Request-ID`，`access.jsonl` 追加请求方法、路径、状态、耗时；`model-calls.jsonl` 按 `forecast_id`、尝试次序列模型调用结果、时长、错误码、是否可重试/将重试。日志不记录请求体/查询串/认证头/Cookie/口令或内部令牌。`/health` 检查数据库、参数注册表、模型服务与通知投递，返回当前进程 runtime/资源与最近 500 个 HTTP 样本；这是即时诊断快照、重启清零，不是持久 APM 或 SLA。业务日监控另由受 RBAC 保护的聚合返回，合格分母缺失时不伪造 0。
+4. **通知 outbox 与失败可见**：业务事件写本地通知箱，再写通知 JSONL/可配置 webhook；投递结果与重试状态单独更新，失败不反写已提交的业务结果或审计。`OperationsWorker` 周期性处理到期投递，失败进入重试/失败状态并反映于健康。外部 webhook、短信、政务网关未做生产联调。
+5. **可重复门禁**：`tests/regression.py` 四场冻结回归；`pytest` 全量自动化；`coverage --branch --source=src` 分支覆盖率门槛 80%；`ruff` 静态检查；`tools/validate_contract.py` 轻量契约；`tools/check_report_v22.py` 核对 PDF 页数/锚点/文本；`tools/check_docs.py` 检查已跟踪 Markdown 的本地链接、锚点与路径可移植性。门禁失败应定位根因或如实报告，不修改冻结数据/阈值/原始证据来修绿。
+6. **证据分层**：当前交付读数来自本机工作树实际复跑，记录于 `report/build/v22-*.log`；`_evidence/` 保存早期阶段原生 HTTP、无头 Edge、备份恢复与 CI 结果，只在其所属版本/环境范围内有效。本轮不再宣称这些旧归档验证了新增调度、初态校正、删除控件或当前容器标签。
 
-- 保持产流/汇流与参数不变，蓄水式改为 `W' = W0 + PE − (R − W_over) − RIM`：不透水面积产流直接进河网，不得同时留存在张力水中。修复后用收支闭合、极端输入与 `IM > 0` 构造场景测试，而不是用放宽回归门限掩盖缺陷。
-- 引擎源码改变必须更新 `data/golden/baseline.json` 与 `manifest.json` 的源码 SHA-256，但**冻结 CSV、16 个参数、事件角色与参考指标数值不改**。回归仍比较当前 DC 与冻结参考 DC，差在浮点量级；高 DC 只作为合成数据复现证据。
+## 当前验收读数与边界（2026-12 文档整理时的工作树记录）
 
-### 2. 轻量、无新增外部依赖的可观测性
+- 全量 pytest：**82 passed、43 subtests passed、0 skipped**；coverage 报告 **84%**（3267 statements / 435 missed / 856 branches / 173 partial），门槛通过；Ruff 通过。
+- 契约静态检查：**32 operations / 12 app_writes / 71 schemas / 264 refs**；四场回归 **4/4 PASS**，最大 DC 降幅约 `1.478e-05`（event3，远低于 0.01）。报告静态核验 **36 页**、目录 47/47、关键锚点 56、36/36 页可抽取文本。精确日志、读数与命令见[测试报告](../测试报告.md)。
+- 未验证：新增自动调度/排队期初校正/删除控件没有新增真实浏览器 E2E 或容器复验；没有多 worker 共享调度、高并发压测、安全渗透、生产高可用/异地灾备、日志轮转、第三方 webhook 实网送达或 SLA 验收。既有无头 Edge 42/42 断言、真实 HTTP 冒烟、备份恢复/重启演练和容器 CI 结果均为基线归档，详细限制见测试报告与 RUNBOOK。
+- 实施位置：上述 `observability.py`、`forecast_worker.py`、`operations_worker.py`、`notifications.py`、`model_service.py`、`xaj/model.py`、`tools/`、`.github/workflows/ci.yml`；回归与重试/日志/通知测试见 `tests/`。
 
-- 采用 Python 标准库 `logging` 与自建 JSON Lines 格式化/文件处理：访问日志 `access.jsonl` 与模型调用日志 `model-calls.jsonl`，不为此引入 Prometheus/OpenTelemetry 服务依赖。日志目录由 `QINGHE_LOG_DIR` 指定，未设时放 App 库同目录 `logs/`；每行自带 UTC 时间、logger、event 与上下文字段。
-- API 中间件为每请求生成 `request_id`（`req_…`），在响应头 `X-Request-ID` 返回并在访问日志记录方法、路径、状态、耗时；**不记录**查询串、请求/响应体、认证头、Cookie、密码或令牌。日志记录失败不能破坏业务响应。模型调用以 `forecast_id`、`attempt`、`model_request_id`、结果、耗时、错误码、可重试与是否将重试关联同一条排障链。
-- `/health` 保留数据库/参数/模型/通知分项，并增加进程内 `runtime`（pid、uptime、线程数、App 库字节数、磁盘可用）与 `http_requests`（总数、状态类、均值、p95、最大耗时，最近 500 个样本）。任一检查非 ok 时总体 degraded；它是本进程快照，重启清零，不承诺跨实例聚合或长期指标保留。业务日统计仍由 `GET /api/v1/monitoring/daily` 从持久化数据计算，角色与口径不变。
+## 后果
 
-### 3. 模型调用失败采用有界、可审计、非幂等污染的自动重试
-
-- `QINGHE_FORECAST_MAX_RETRIES` 默认 2（总尝试最多 3），`QINGHE_FORECAST_RETRY_BACKOFF_SECONDS` 默认 0.25 s，第 n 次失败后指数退避 `基础 × 2^(n−1)`；仅在异常标记 `retryable=True`、有剩余预算且 worker 未停止时重试。校验/被拒/快照不可用/结果非法/持久状态不符合预期等不可重试错误立即失败；最终失败仍保留失败状态与脱敏错误，不产生产品。
-- 每次尝试使用可区分的模型请求幂等键：首次 `qhm-{forecast_id}`，后续 `qhm-{forecast_id}-r{attempt}`，避免复用已有作业键造成“假成功/旧结果”。数据库 `attempt_count` 通过 `record_forecast_attempt` 在进入下一次尝试时只允许按较小值向当前尝试号推进，状态不是运行中则拒绝，防止覆盖终态或并发执行。
-- 重试耗尽后人工恢复必须重新起报或回放形成新草稿（新 `forecast_id`），不自动复活终态、不绕过签发。重试逻辑是对瞬态模型调用故障的有界缓解，不是对长期宕机、数据错误或所有异常的吞错，也不改变单机 SQLite 无高可用的边界。
-
-### 4. 把本地实测门禁固化并可复现
-
-- 正式测试从 unittest 迁到/并存 pytest：全量 73 项，包含 9 项水量专项、5 项 day29 集成与既有业务/引擎/校验/部署资产测试；分支覆盖率用 `coverage run --branch --source=src`，本轮总覆盖 83%，是实测基线而非 100% 目标或每个异常分支都已集成验证的声明。Ruff 仅启用经典错误/未定义名规则 `E4,E7,E9,F`，对冻结内核/历史写法保留最小 per-file ignore，不做大规模风格重排。
-- `.github/workflows/ci.yml` 在 Python 3.14 环境装 `requirements-dev.txt` 后顺序执行冻结回归、pytest、分支覆盖率（报告并设 80% 下限，本轮实测 83%）、Ruff、轻量 OpenAPI 校验、报告目录/锚点核验与既有 Redocly lint；工作流配置只是可复现意图，本次未实际触发远端 Actions，不声称远端 CI 通过。测试/覆盖率/回归/契约/HTTP/UI/报告核验的原始日志保存在 `_evidence/quality-hardening/`，数值以日志和 JSON 为准。
-- 报告工具以 python-docx 生成 DOCX、LibreOffice 无头转 PDF、pypdf 抽取文本验证。`check_report.py` 核对目录标题的印刷页码与实际 PDF 页、关键文本锚点与逐页可提取文本；最终报告 v1.0 为 49 页、41/41 目录项、62 锚点、49/49 页可提取。第 6–7 章写明实现、测试、实际界面截图、未完成项与适用边界。
-
-## 备选方案与取舍
-
-- **接入 Prometheus/OpenTelemetry、集中日志**：对目标部署更专业，但引入新基础设施与依赖，超出单机教学纵切；先用无依赖 JSONL + 健康快照满足排障与验收，后续可平滑转接采集器。
-- **只记录应用日志到 stdout/直接重试无限次**：stdout 难以按请求关联与长期查证；无限重试会掩盖持续故障、拖住 worker 并可能越过任务超时。选择有预算、只对可重试错误、持久计数并保留终态失败。
-- **失败任务原地重跑/复用原 forecast_id**：简单但可能破坏状态机/幂等键语义与审计可追溯性；复用人工作业创建或回放的新预报，保留原失败记录。
-- **直接改参考 DC 或冻结数据让回归通过**：会损害质量证据与可复现性；本次只修状态式、重算源码指纹，参考指标与数据集不动。
-
-## 事实与局限
-
-- 本次最终门禁：pytest `73 passed, 35 subtests passed in 34.72s`；覆盖率 83%（2,893 statements/406 miss，732 branches/155 partial）；Ruff `All checks passed!`；四场冻结回归 4/4 PASS、DC 差约 1e-5 或更小；原生双 uvicorn HTTP 黄金路径 pass=true（8.579 s）；无头 Edge UI 42/42（约 20.4 s、9 截图）。原始输出见 [`_evidence/quality-hardening/README.md`](../../_evidence/quality-hardening/README.md)。
-- 日志无内建轮转/压缩与权限管理；JSONL 写失败只保证不拖垮业务，目录不可写需运维处理。健康指标为进程内最近样本，重启清零、不是监控系统或容量 SLA。
-- 自动重试只覆盖模型调用路径的可重试失败；没有死信队列/自动人工升级。人工回放与签发边界仍按既有产品规则。未测长期模型服务宕机下的业务容量、并发竞争压测或外部 webhook。
-- 质量收口阶段未重跑 Docker；既有服务化与容器阶段容器健康/Compose HTTP 证据是较早基线，不能替代最终代码容器复验。未运行远端 GitHub Actions、未做备份恢复演练、未做跨浏览器/生产安全渗透测试。未完成项及二期后续路线详见报告第 7 章。
-
-## 交付后状态补记（交付后补强阶段，不改写上面的决策与历史事实）
-
-本补记只记录 ADR 生效后的实际执行。顶部“容器与远端 CI 未在本次复验”和第 4 项“工作流配置只是可复现意图”属于质量收口阶段当时口径；不修改决策、阈值、测试基线或 v2.0 冻结报告。
-
-- **质量门禁已实际触发。** 在 v2.0 交付后的补强提交 `35891ff` 上，GitHub Actions [run 52115917202](https://github.com/AsPang06/qinghe-forecast/actions/runs/52115917202) 的既有 `verify` 全部通过。随后 `0b7340d…` 的 [run 52116585695](https://github.com/AsPang06/qinghe-forecast/actions/runs/52116585695) `completed/success`：冻结回归、pytest（73 passed / 35 subtests）、分支覆盖 83%（门槛 80%）、Ruff、契约（29 operations / 10 app_writes / 61 schemas / 226 refs）、报告检查与 Redocly 全部成功；边界仍是单机、历史资料回归，不等于新流域精度或生产安全保证。
-- **第 4 项的可复现意图增加真实执行面。** `.github/workflows/ci.yml` 的 `verify` 已运行隔离的 SQLite 双库备份、恢复、新增预报/签发/通知与重启复核，实测 `pass=true`、6.982 s、审计 15→18 条、最终完整性与哈希链 OK；独立 `container-build-and-http` 在全新 GitHub 托管 Linux runner 上执行 `docker compose build --no-cache`，实际从 Docker Hub 拉取固定摘要基镜像并构建，两服务 `healthy`，真实回环 HTTP `pass=true`、5.884 s。这是每次 CI 校验中的单机脚本演练，不是自动定时生产备份、并发一致性、灾备或高可用。
-- **未变化的限制。** 本机 Windows Docker Desktop 联网构建失败及离线增量实跑记录继续保留，不能用托管 Linux runner 的成功改写；无头 Edge UI 未在本轮 CI 重跑，容量/压力/长稳、多浏览器、安全渗透、生产 TLS、外部 webhook、自动定时备份/异地灾备仍属后续。原始 JSON、日志节选、artifact 元数据与哈希见[闭环补强记录](../../_evidence/post-delivery-hardening/README.md)及[远端 CI 归档](../../_evidence/post-delivery-hardening/remote-ci/README.md)。
+- 正面：瞬态故障可在有限预算内恢复且每次尝试可核对；错误状态不会被伪装成功；审计/健康/日志分别面向业务追溯、依赖诊断与请求关联；水量守恒修复有专项证据。
+- 代价：有限重试增加最坏延迟且不提供刚好一次外部副作用；进程内指标无持久历史、无轮转；单机 SQLite/线程模型不能推论到分布式可靠性。生产化仍需外部队列或锁、集中日志/指标、备份策略、加密与密钥管理、压测和渗透测试。
+- 未选方案：无限重试或原地复活失败任务（阻止终态核对与掩盖系统性故障）；静默吞掉模型瞬态异常（失去业务可见性）；删除冲突约束/降低覆盖率或回归门禁来“修绿”（破坏审计与数值基线）。

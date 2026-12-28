@@ -1,8 +1,9 @@
-"""Generate the three Phase-2 design diagrams without external rendering tools.
+"""Generate the three final-delivery diagrams without external rendering tools.
 
 Usage:  python tools/generate_diagrams.py
 Requires Pillow and the Microsoft YaHei fonts shipped with Windows.
-All figures are DESIGN TARGETS; they do not claim that the service is deployed.
+The figures describe the implemented single-host course baseline. They are
+documentation assets, not evidence of a production deployment.
 """
 from __future__ import annotations
 
@@ -25,7 +26,6 @@ MUTED = "#51667D"
 LIGHT = "#F4F7FB"
 WHITE = "#FFFFFF"
 SHADOW = "#DCE4EE"
-LINE = "#657B91"
 
 
 @lru_cache(maxsize=None)
@@ -40,11 +40,6 @@ def fit_font(draw, text, max_width, size, min_size=18, bold=False):
             return font
         size -= 1
     return F(min_size, bold)
-
-
-def rgb(hex_value: str) -> tuple[int, int, int]:
-    h = hex_value.lstrip("#")
-    return tuple(int(h[i : i + 2], 16) for i in (0, 2, 4))
 
 
 TOKEN_RE = re.compile(r"[A-Za-z0-9_./+%:=\-]+|.")
@@ -84,55 +79,35 @@ def draw_architecture():
     d.text((68, 42), "青河流域洪水预报系统（二期）· 五层架构", font=F(56, True), fill=NAVY)
     d.text(
         (72, 128),
-        "QH-ARC-001 · v0.1 · 基线建立阶段 · 目标设计，尚未部署　｜　依赖方向：只准上层调用下层",
+        "QH-ARC-001 · v1.0 · 最终交付（已实施）　｜　单机课程范围：模块化单体 + 独立模型服务　｜　上层调用下层",
         font=F(28),
         fill=MUTED,
     )
     layers = [
         (
-            "L1",
-            "展示层",
-            "浏览器交互",
-            "#1D5FA8",
-            "#EAF3FD",
+            "L1", "展示层", "浏览器交互", "#1D5FA8", "#EAF3FD",
             "原生 HTML · CSS · JS　｜　ECharts 水文图　｜　登录 · 预报 · 方案 · 质控 · 监控 · 审计",
             "只做渲染与交互；不直连数据库、不计算指标、不暴露参数真值、不自行判定签发权限",
         ),
         (
-            "L2",
-            "应用层",
-            "HTTP 接口与用例守卫",
-            "#0C7C72",
-            "#E7F5F2",
+            "L2", "应用层", "HTTP 接口与用例守卫", "#0C7C72", "#E7F5F2",
             "FastAPI 路由　｜　Pydantic 契约　｜　认证会话 · RBAC　｜　幂等 · request_id · 错误映射",
             "统一鉴权、白名单校验、依赖装配与编排；不写 SQL、不实现数值步骤、不绕过服务规则",
         ),
         (
-            "L3",
-            "服务层",
-            "业务不变式与事务编排",
-            "#3F4DBB",
-            "#ECEFFE",
+            "L3", "服务层", "业务不变式与事务编排", "#3F4DBB", "#ECEFFE",
             "Forecast · Scheme · Qc · Product · Audit · Monitoring Services　｜　ModelEnginePort",
             "状态机 · 快照与版本绑定 · 幂等 · 同事务审计；不依赖 HTTP 框架，可替换基础设施适配器",
         ),
         (
-            "L4",
-            "数据层",
-            "持久化与事实保护",
-            "#A65A00",
-            "#FFF4E2",
+            "L4", "数据层", "持久化与事实保护", "#A65A00", "#FFF4E2",
             "Repository · Unit of Work　｜　SQLite WAL · foreign_keys · 约束与迁移　｜　只读参数注册表",
             "快照 / 签发产品 / 审计只追加；方案与告警仅按命令迁移；不决定“谁可以签发”",
         ),
         (
-            "L5",
-            "接入层",
-            "I/O 与外部适配",
-            "#673AB7",
-            "#F3EDFB",
+            "L5", "接入层", "I/O 与外部适配", "#673AB7", "#F3EDFB",
             "CSV 导入 · 时钟/ID · 日志 · 调度触发　｜　ModelEnginePort → HTTP → 模型服务 :8001 · xaj 内核",
-            "只读 Git 参数集 YAML；超时、有限重试、输入指纹；失败显式上报，不承载业务规则",
+            "只读 Git 参数集 YAML；超时、有界重试、输入指纹；失败显式上报，不承载业务规则",
         ),
     ]
     x, w, top, h, gap = 64, W - 128, 200, 178, 59
@@ -181,32 +156,32 @@ def draw_business_flow():
     d.text((62, 42), "从资料到正式产品 · 可审计的业务流程", font=F(56, True), fill=NAVY)
     d.text(
         (66, 130),
-        "QH-ARC-001 · v0.1 · 基线建立阶段 · 二期目标流程设计（当前已完成数值内核、参数/基线回归；HTTP、存储、界面为后续工作）",
+        "QH-ARC-001 · v1.0 · 最终交付（已实施）　｜　手工、每日、汛期调度均创建异步预报；验证范围与边界见 docs/测试报告.md",
         font=F(27),
         fill=MUTED,
     )
     margin, gap, cw, top, ch = 60, 46, 439, 250, 402
     stages = [
         {
-            "n": "01", "title": "资料接入", "sub": "原始资料进入系统", "color": "#1D5FA8", "tint": "#EAF3FD",
-            "bullets": ["CSV 原文、来源、SHA-256", "表头 · 编码 · 行数校验", "登记 data_batch", "重复导入按哈希幂等"],
-            "out": "产出：原始批次（received）",
-            "branch_title": "拒绝分支 · 不进入计算", "branch_color": "#475569", "branch_tint": "#F1F5F9",
-            "branch": ["解码或 schema 失败 → rejected", "保存错误摘要与原始文件指纹", "不进入质控通过 / 计算流程"],
+            "n": "01", "title": "资料接入", "sub": "原始资料进入系统，原件不改写", "color": "#1D5FA8", "tint": "#EAF3FD",
+            "bullets": ["CSV 原文、来源、SHA-256", "表头 · 编码 · 行数校验", "登记 data_batches 与观测", "重复导入按来源与哈希幂等"],
+            "out": "产出：data_batches + observations",
+            "branch_title": "异常分支 · 不入计算", "branch_color": "#475569", "branch_tint": "#F1F5F9",
+            "branch": ["表头 / 行数 / 编码失败 → 拒绝导入", "内容异常 → quarantined 并生成告警", "原始观测不改写；异常留痕可追溯"],
         },
         {
             "n": "02", "title": "自动质控", "sub": "问题可见，原件不改", "color": "#0C7C72", "tint": "#E7F5F2",
-            "bullets": ["缺测 · 负值 · 范围", "时间回退 · 间隔异常", "产生 qc_alerts 问题记录", "只报告，不改写原始观测"],
-            "out": "产出：accepted 或隔离批次",
-            "branch_title": "异常分支 · P1 警示", "branch_color": "#B42318", "branch_tint": "#FEF2F2",
-            "branch": ["隔离批次，阻断正式预报入口", "投递值班告警：受理 ≤300 s", "确认 / 澄清 / 关闭全程留痕"],
+            "bullets": ["缺测 · 负值 · 范围", "时间回退 · 间隔异常", "写入 qc_alerts：P1 / P2", "巡检员确认告警并落审计"],
+            "out": "产出：qc_alerts / 巡检确认与处置",
+            "branch_title": "异常分支 · P1 阻断", "branch_color": "#B42318", "branch_tint": "#FEF2F2",
+            "branch": ["资料未 passed 或有 open P1 → 阻断起报", "确认仅更新告警处置状态与备注", "原始观测、批次与告警正文不改写"],
         },
         {
             "n": "03", "title": "异步预报", "sub": "冻结输入与版本", "color": "#5B3BB5", "tint": "#F1EDFB",
-            "bullets": ["预报员提交（幂等）→ 202", "冻结输入快照与方案版本", "模型服务按引用解析参数", "成功落库过程线、指标、末状态"],
-            "out": "产出：forecast（draft）",
-            "branch_title": "失败分支 · 可重试", "branch_color": "#B42318", "branch_tint": "#FEF2F2",
-            "branch": ["超时 / 模型异常 → failed", "错误脱敏；不提交半成品", "保留失败事实，可另发重试任务"],
+            "bullets": ["预报员提交（幂等）→ 202", "冻结输入快照与方案修订 / 版本", "worker 调模型；瞬态失败有界重试", "成功落库过程线、指标、末状态"],
+            "out": "产出：forecast（草稿 / 运行态）",
+            "branch_title": "失败分支 · 有界重试", "branch_color": "#B42318", "branch_tint": "#FEF2F2",
+            "branch": ["瞬态错误 → 自动重试（默认额外 2 次）", "耗尽 / 不可重试 → failed，不产生产品", "脱敏留痕；人工新起报或回放恢复"],
         },
         {
             "n": "04", "title": "复核审查", "sub": "草稿不是正式产品", "color": "#A65A00", "tint": "#FFF4E2",
@@ -276,175 +251,219 @@ def draw_business_flow():
     d.rounded_rectangle((band[0] + 30, band[1] + 24, band[0] + 38, band[1] + 66), radius=4, fill="#F6C453")
     d.text((band[0] + 58, band[1] + 20), "贯穿全流程的审计与不可变事实", font=F(35, True), fill="#F6C453")
     audit_lines = [
-        "同事务写 audit_logs：FORECAST_REQUESTED / SUCCEEDED / FAILED · FORECAST_RETURNED · PRODUCT_ISSUED / PRODUCT_CORRECTION_ISSUED；无“无痕路径”。",
-        "不可变：原始观测不改写 · input_snapshot 冻结 · 方案定义只读 · 正式产品冻结（content_json + SHA-256）；回放和更正都新建记录。",
+        "同事务写 audit_logs：方案生命周期 / 删除 / 起报 / 回放 / 初态校正 / 退回 / 签发 / 更正 / 告警确认；无“无痕路径”。",
+        "不可变：原始观测不改写 · input_snapshot 冻结 · 方案修订只读 · 正式产品冻结（content_json + SHA-256）；回放和更正都新建记录。",
         "溯源链：正式产品 → 唯一预报 → 方案修订 / 参数版本 / 模型版本 / 输入快照；更正以 supersedes_product_id 指向链尾，原产品不变。",
     ]
     yy = band[1] + 80
     for ln in audit_lines:
         d.text((band[0] + 38, yy), ln, font=fit_font(d, ln, band[2] - band[0] - 76, 27, 22), fill="#D9E6F2")
         yy += 43
-    footer = "设计稿 · 目标流程；二期当前已验证范围见仓库 README 与 _evidence/baseline-establishment/ · QH-ARC-001 · 基线建立阶段"
+    footer = "QH-ARC-001 · v1.0 · 最终交付流程　｜　提交与调度只创建异步任务，由 worker 执行　｜　验证范围与边界见 docs/测试报告.md"
     d.text((W / 2, 1270), footer, font=F(25), fill=MUTED, anchor="mm")
     save(img, "business-flow.png")
 
 
 # ----------------------------------------------------------------------------
-# 3. Entity relationship diagram
+# 3. Entity relationship diagram: all 23 implemented SQLite business tables
 # ----------------------------------------------------------------------------
 def draw_er():
-    W, H = 2900, 2110
+    W, H = 3300, 2440
     img = Image.new("RGB", (W, H), LIGHT)
     d = ImageDraw.Draw(img)
     d.text((64, 42), "青河流域洪水预报系统（二期）· 领域实体关系图", font=F(56, True), fill=NAVY)
     d.text(
         (68, 130),
-        "QH-DM-001 · v0.1 · 基线建立阶段 · 逻辑模型 / 目标设计（16 个核心实体，尚未落库） · 支撑技术表未绘入",
+        "QH-DM-001 · v1.0 · 最终交付（已实施）　｜　按职责展示已落库的全部 23 张业务表　｜　外键 / 逻辑引用以 → 标注　｜　约束以 DDL 为准",
         font=F(28),
         fill=MUTED,
     )
     C_ID, C_DATA, C_CFG, C_OUT = "#475569", "#0F766E", "#4338CA", "#B45309"
-    entities = {
-        "users": (50, 220, C_ID, [("PK", "user_id"), (None, "username · role"), (None, "password_hash · is_active"), (None, "last_login_at?")]),
-        "stations": (50, 650, C_DATA, [("PK", "station_id"), ("FK", "basin_id → basins"), (None, "code · kind · is_active")]),
-        "observations": (50, 1120, C_DATA, [("PK", "obs_id"), ("FK", "batch_id → data_batches"), ("FK", "station_id → stations"), (None, "obs_time · element · value"), (None, "unit · qc_status")]),
-        "basins": (620, 220, C_DATA, [("PK", "basin_id"), (None, "name · outlet_name"), (None, "area_km2 · dt_hours")]),
-        "events": (620, 560, C_DATA, [("PK", "event_id"), ("FK", "basin_id → basins"), (None, "purpose · is_holdout"), (None, "start_at · end_at · n_periods"), (None, "peak_period_index"), (None, "initial_state_json")]),
-        "data_batches": (620, 1000, C_DATA, [("PK", "batch_id"), ("FK", "event_id → events"), (None, "sha256 · row_count · status"), (None, "imported_by → users · imported_at")]),
-        "audit_logs": (620, 1510, C_ID, [("PK", "audit_id"), (None, "actor_user_id? → users · actor_label"), (None, "actor_role · action · occurred_at"), (None, "entity_type · entity_id · request_id"), (None, "from_state? · to_state? · reason?"), (None, "details_json? · prev_hash? · entry_hash?")]),
-        "param_sets": (1190, 220, C_CFG, [("PK", "(name, version)"), (None, "yaml_sha256 · yaml_path"), (None, "parameters_json"), (None, "provenance_json · registered_by"), (None, "registered_at")]),
-        "schemes": (1190, 580, C_CFG, [("PK", "scheme_id"), ("FK", "basin_id → basins"), (None, "name · model_name"), (None, "param_set_name · param_set_version"), (None, "model_version · schedule_mode"), (None, "status · revision"), (None, "created_by → users · first_activated_at?")]),
-        "qc_alerts": (1190, 1060, C_DATA, [("PK", "alert_id"), ("FK", "batch_id → data_batches"), (None, "event_id · obs_time? · station_code?"), (None, "column_name? · rule_code · severity"), (None, "message · status · detected_at"), (None, "notified_at? · acknowledged_by? · note?")]),
-        "model_versions": (1760, 220, C_CFG, [("PK", "(name, version)"), (None, "interface_version · code_sha256"), (None, "registered_at · notes")]),
-        "forecasts": (1760, 570, C_OUT, [("PK", "forecast_id"), ("FK", "scheme_id → schemes"), ("FK", "snapshot_id → input_snapshots"), (None, "task_status · publish_status"), (None, "requested_by → users · attempt_count"), (None, "replay_of_forecast_id? → forecasts"), (None, "started_at? · finished_at? · duration_ms?")]),
-        "input_snapshots": (1760, 1070, C_CFG, [("PK", "snapshot_id"), (None, "event_id? → events · created_by"), (None, "canonicalization · created_at"), (None, "timestamps_json · rain_mm_json"), (None, "evap_mm_json · state0_json"), (None, "source_batch_ids_json · payload_sha256")]),
-        "products": (2330, 220, C_OUT, [("PK", "product_id"), ("FK", "forecast_id → forecasts（UNIQUE）"), (None, "issued_by → users · issued_at"), (None, "opinion · content_sha256"), (None, "content_json"), (None, "supersedes_product_id? → products")]),
-        "forecast_points": (2330, 580, C_OUT, [("PK", "(forecast_id, period_index)"), ("FK", "forecast_id → forecasts"), (None, "timestamp · rain_mm · evap_mm"), (None, "sim_q_m3s · observed_q_m3s?"), (None, "q_in/qs/qi/qg · r/e/w/s")]),
-        "forecast_metrics": (2330, 950, C_OUT, [("PK/FK", "forecast_id → forecasts"), (None, "dc? · rmse? · kge?"), (None, "peak_obs · peak_sim · peak_err_pct?"), (None, "peak_time_err_h? · runoff_depth_*?"), (None, "na_reason?")]),
-    }
-    NW, HEADER, ROW_H = 460, 56, 36
-    layout = {}
-    for name, (x, y, color, fields) in entities.items():
-        h = HEADER + len(fields) * ROW_H + 24
-        layout[name] = {"x": x, "y": y, "w": NW, "h": h, "color": color}
-
-    # Relation helpers: coordinates are canvas pixels. Endpoints are center points on card boundaries.
-    def E(name, side, at=None):
-        n = layout[name]
-        x0, y0, w, h = n["x"], n["y"], n["w"], n["h"]
-        if side == "left":
-            return (x0, at if at is not None else y0 + h / 2)
-        if side == "right":
-            return (x0 + w, at if at is not None else y0 + h / 2)
-        if side == "top":
-            return (at if at is not None else x0 + w / 2, y0)
-        if side == "bottom":
-            return (at if at is not None else x0 + w / 2, y0 + h)
-        raise ValueError(side)
-
-    def draw_relation(points, optional_child=False):
-        # draw the link first; cards later mask the endpoints, giving a clean boundary.
-        pts = [tuple(p) for p in points]
-        sx, sy = pts[0]
-        nx, ny = pts[1]
-        # parent short perpendicular tick at 24 px from boundary
-        import math
-        dx, dy = nx - sx, ny - sy
-        length = math.hypot(dx, dy) or 1.0
-        ux, uy = dx / length, dy / length
-        mx, my = sx + ux * 24, sy + uy * 24
-        px, py = -uy, ux
-        d.line((mx - px * 9, my - py * 9, mx + px * 9, my + py * 9), fill=LINE, width=4)
-        # child marker
-        ex, ey = pts[-1]
-        qx, qy = pts[-2]
-        dx, dy = ex - qx, ey - qy
-        length = math.hypot(dx, dy) or 1.0
-        ux, uy = dx / length, dy / length
-        px, py = -uy, ux
-        if optional_child:
-            cx, cy = ex - ux * 26, ey - uy * 26
-            pts_draw = pts[:-1] + [(ex - ux * 2, ey - uy * 2)]
-            d.line(pts_draw, fill=LINE, width=4, joint="curve")
-            # hollow circle means 0..1
-            d.ellipse((cx - 8, cy - 8, cx + 8, cy + 8), fill=WHITE, outline=LINE, width=3)
-        else:
-            bx, by = ex - ux * 21, ey - uy * 21
-            pts_draw = pts[:-1] + [(bx, by)]
-            d.line(pts_draw, fill=LINE, width=4, joint="curve")
-            d.line((bx, by, ex, ey), fill=LINE, width=4)
-            d.line((bx, by, ex + px * 9, ey + py * 9), fill=LINE, width=4)
-            d.line((bx, by, ex - px * 9, ey - py * 9), fill=LINE, width=4)
-
-    # 1 basins → schemes / events / stations
-    draw_relation([E("basins", "right", 330), (1120, 330), (1120, 686), E("schemes", "left", 686)])
-    draw_relation([E("basins", "bottom"), E("events", "top")])
-    draw_relation([E("basins", "left", 330), (548, 330), (548, 738), E("stations", "right", 738)])
-    # 2 versions → schemes
-    draw_relation([E("param_sets", "bottom"), E("schemes", "top")])
-    draw_relation([E("model_versions", "left", 340), (1708, 340), (1708, 662), E("schemes", "right", 662)])
-    # 3 schemes + snapshots → forecasts
-    draw_relation([E("schemes", "right", 760), E("forecasts", "left", 760)])
-    draw_relation([E("input_snapshots", "top"), E("forecasts", "bottom")])
-    # 4 data and QC
-    draw_relation([E("events", "bottom"), E("data_batches", "top")])
-    draw_relation([E("data_batches", "left", 1110), (560, 1110), (560, 1230), E("observations", "right", 1230)])
-    draw_relation([E("stations", "bottom"), E("observations", "top")])
-    draw_relation([E("data_batches", "right", 1130), E("qc_alerts", "left", 1130)])
-    # 5 forecasts → products / points / metrics
-    draw_relation([E("forecasts", "right", 640), (2250, 640), (2250, 380), E("products", "left", 380)], optional_child=True)
-    draw_relation([E("forecasts", "right", 740), E("forecast_points", "left", 740)])
-    draw_relation([E("forecasts", "right", 840), (2292, 840), (2292, 1055), E("forecast_metrics", "left", 1055)], optional_child=True)
-    # 6 actor → audit (other actor FKs are annotated in cards/legend)
-    draw_relation([E("users", "right", 325), (594, 325), (594, 1620), E("audit_logs", "left", 1620)])
-
-    # Cards
-    for name, (x, y, color, fields) in entities.items():
-        n = layout[name]
-        h, w = n["h"], n["w"]
-        d.rounded_rectangle((x, y + 6, x + w, y + h + 6), radius=21, fill=SHADOW)
-        d.rounded_rectangle((x, y, x + w, y + h), radius=21, fill=WHITE, outline=color, width=3)
-        d.rounded_rectangle((x + 2, y + 2, x + w - 2, y + HEADER), radius=19, fill=color)
-        d.rectangle((x + 2, y + 31, x + w - 2, y + HEADER), fill=color)
-        d.text((x + 21, y + 9), name, font=F(29, True), fill=WHITE)
-        # small group tag in header right
-        group_label = {C_ID: "身份 / 审计", C_DATA: "基础资料 / 质控", C_CFG: "版本 / 方案", C_OUT: "预报 / 产品"}[color]
-        d.text((x + w - 20, y + 28), group_label, font=F(20), fill="#E8EEF6", anchor="rm")
-        yy = y + HEADER + 14
-        for tag, text in fields:
-            if tag:
-                tf = F(18, True)
-                tw = d.textlength(tag, font=tf)
-                badge_w = int(tw + 18)
-                d.rounded_rectangle((x + 20, yy + 1, x + 20 + badge_w, yy + 29), radius=8,
-                                    fill="#FEF3C7" if tag.startswith("PK") else "#DBEAFE")
-                d.text((x + 20 + badge_w / 2, yy + 15), tag, font=tf,
-                       fill="#92400E" if tag.startswith("PK") else "#1D4ED8", anchor="mm")
-                tx = x + 20 + badge_w + 10
-            else:
-                tx = x + 23
-            ff = fit_font(d, text, x + w - tx - 16, 25, 19)
-            d.text((tx, yy), text, font=ff, fill=TEXT)
-            yy += ROW_H
-
-    # Legend and annotations
-    ly = 1946
-    d.line((64, ly - 27, W - 64, ly - 27), fill="#C4D1E0", width=2)
-    d.text((66, ly), "读图：父端短横杠 = 1；子端三叉 = N；子端空心圆 = 0..1。颜色：", font=F(24), fill=MUTED)
-    lx = 1250
-    for color, label in [(C_ID, "身份 / 审计"), (C_DATA, "基础资料 / 质控"), (C_CFG, "版本 / 方案"), (C_OUT, "预报 / 产品")]:
-        d.rounded_rectangle((lx, ly + 5, lx + 25, ly + 30), radius=5, fill=color)
-        d.text((lx + 36, ly), label, font=F(24), fill=MUTED)
-        lx += 48 + int(d.textlength(label, font=F(24))) + 34
-    notes = [
-        "注 1：imported_by / created_by / requested_by / issued_by → users 及审计多态引用（entity_type + entity_id）以字段标注，不另绘连线；actor_user_id 可为空（system / 调度）。",
-        "注 2：forecasts.replay_of_forecast_id → forecasts、products.supersedes_product_id → products 为自关联；input_snapshots 由接受的资料规范化生成，来源批次以 source_batch_ids_json 保存（逻辑引用，不另绘采集连线）。",
-        "注 3：forecast_points / forecast_metrics 仅成功任务可有完整数据；products 仅签发后存在。主键 / 外键为逻辑标识；时区、约束、审计哈希与更多不变量见 docs/domain-model.md。",
+    columns = [
+        {
+            "heading": "身份 / 审计 / 运维", "x": 60, "color": C_ID, "tables": [
+                ("users", [
+                    ("PK", "user_id"), (None, "username（UNIQUE）· role"),
+                    (None, "password_hash · is_active"), (None, "created_at · last_login_at?"),
+                ]),
+                ("sessions", [
+                    ("PK", "token_hash"), ("FK", "user_id → users"),
+                    (None, "created_at · expires_at"), (None, "revoked_at?"),
+                ]),
+                ("idempotency_keys", [
+                    ("PK/FK", "actor_user_id → users · scope · idem_key"),
+                    (None, "request_sha256 · status_code"), (None, "response_json · headers_json"),
+                    (None, "created_at"),
+                ]),
+                ("audit_logs", [
+                    ("PK", "seq · audit_id（UNIQUE）"), ("FK", "actor_user_id? → users · actor_label"),
+                    (None, "actor_role · action · occurred_at"), (None, "entity_type · entity_id"),
+                    (None, "from_state? · to_state? · reason?"), (None, "details_json? · request_id"),
+                    (None, "prev_hash? · entry_hash"),
+                ]),
+                ("notifications", [
+                    ("PK", "notification_id · UNIQUE(event_type, entity_id)"), (None, "event_type · entity_type · entity_id"),
+                    (None, "payload_json · created_at"), (None, "status · attempts · next_attempt_at?"),
+                    (None, "last_attempt_at? · delivered_at? · last_error?"), (None, "delivered_channels_json"),
+                ]),
+            ],
+        },
+        {
+            "heading": "原始资料 / 质控", "x": 867, "color": C_DATA, "tables": [
+                ("events", [
+                    ("PK", "event_id"), (None, "name · role · is_holdout"),
+                    (None, "start_time · end_time · n_periods"), (None, "description"),
+                ]),
+                ("stations", [
+                    ("PK", "station_code"), (None, "station_name · station_type"),
+                    (None, "unit · display_order"),
+                ]),
+                ("data_batches", [
+                    ("PK", "batch_id · UNIQUE(source_name, raw_sha256)"), ("FK", "event_id → events"),
+                    (None, "source_name · raw_sha256"), (None, "status · imported_at · imported_by"),
+                    (None, "observation_count · alert_count"),
+                ]),
+                ("observations", [
+                    ("PK", "(batch_id, row_no, station_code)"), ("FK", "batch_id → data_batches"),
+                    ("FK", "event_id → events · station_code → stations"), (None, "obs_time · value? · value_status"),
+                    (None, "qc_status · raw_token"),
+                ]),
+                ("qc_alerts", [
+                    ("PK", "alert_id"), ("FK", "batch_id → data_batches"),
+                    (None, "event_id · obs_time? · station_code?"), (None, "column_name? · rule_code · severity"),
+                    (None, "message · status · detected_at"), (None, "notified_at? · acknowledged_by? · acknowledged_at?"),
+                    (None, "note? · notification_channels"),
+                ]),
+            ],
+        },
+        {
+            "heading": "配置 / 方案 / 调度", "x": 1674, "color": C_CFG, "tables": [
+                ("param_sets", [
+                    ("PK", "(name, version)"), (None, "file_name · yaml_sha256"),
+                    (None, "parameters_json"), (None, "provenance_json · registered_at"),
+                ]),
+                ("model_versions", [
+                    ("PK", "(name, version)"), (None, "code_sha256 · baseline_path"),
+                    (None, "registered_at"),
+                ]),
+                ("schemes", [
+                    ("PK", "scheme_id"), ("FK", "model_name, model_version → model_versions"),
+                    ("FK", "param_set_name, param_set_version → param_sets"), ("FK", "created_by → users"),
+                    (None, "basin_id · name · schedule_mode"), (None, "status · revision · first_activated_at?"),
+                    (None, "deactivated_at? · created_at"),
+                ]),
+                ("scheme_revisions", [
+                    ("PK", "(scheme_id, revision)"), ("FK", "scheme_id → schemes"),
+                    (None, "status · source_action · recorded_at"), (None, "snapshot_json"),
+                ]),
+                ("scheme_deletions", [
+                    ("PK/FK", "scheme_id → schemes"), ("FK", "deleted_by → users"),
+                    (None, "deleted_at · reason · request_id"),
+                ]),
+                ("scheme_schedules", [
+                    ("PK/FK", "scheme_id → schemes"), ("FK", "source_event_id → events · created_by → users"),
+                    (None, "schedule_mode · local_time · flood_start? · flood_end?"),
+                    (None, "lead_periods · next_offset · next_due_at?"), (None, "state · terminal_reason? · created_at"),
+                ]),
+                ("schedule_runs", [
+                    ("PK", "run_id · UNIQUE(scheme_id, scheduled_for)"), ("FK", "scheme_id → scheme_schedules"),
+                    ("FK", "forecast_id? → forecasts"), (None, "scheduled_for · input_offset · status · reason? · created_at"),
+                ]),
+            ],
+        },
+        {
+            "heading": "预报 / 产品", "x": 2481, "color": C_OUT, "tables": [
+                ("input_snapshots", [
+                    ("PK", "snapshot_id"), ("FK", "created_by → users"),
+                    (None, "event_id? · snapshot_kind · created_at"), (None, "payload_json"),
+                    (None, "payload_sha256（UNIQUE）"),
+                ]),
+                ("forecasts", [
+                    ("PK", "forecast_id"), ("FK", "scheme_id → schemes · scheme_revision"),
+                    ("FK", "snapshot_id → input_snapshots"), ("FK", "requested_by → users"),
+                    ("FK", "replay_of_forecast_id? → forecasts"),
+                    (None, "forecast_kind · priority · task_status · publish_status"),
+                    (None, "attempt_count · created_at · started_at?"), (None, "finished_at? · duration_ms? · error_code? · error_retryable?"),
+                    (None, "error_message? · state_end_json?"), (None, "audit_id · request_id"),
+                    (None, "frozen_model_name · frozen_model_version"), (None, "frozen_param_set_name · frozen_param_set_version · frozen_yaml_sha256"),
+                ]),
+                ("initial_state_adjustments", [
+                    ("PK", "adjustment_id"), ("FK", "forecast_id → forecasts · version"),
+                    ("FK", "previous_snapshot_id → input_snapshots"), ("FK", "new_snapshot_id → input_snapshots · approved_by → users"),
+                    (None, "before_json · after_json · reason"), (None, "approved_role · adjusted_at · request_id"),
+                ]),
+                ("forecast_points", [
+                    ("PK/FK", "(forecast_id, period_index) → forecasts"), (None, "timestamp · rain_mm · evap_mm"),
+                    (None, "observed_q_m3s? · sim_q_m3s"), (None, "q_in_m3s · qs_m3s · qi_m3s · qg_m3s"),
+                    (None, "r_mm · e_mm · w_mm · s_mm"),
+                ]),
+                ("forecast_metrics", [
+                    ("PK/FK", "forecast_id → forecasts"), (None, "dc? · rmse? · kge?"),
+                    (None, "peak_obs_m3s? · peak_sim_m3s? · peak_err_pct?"), (None, "peak_time_err_h?"),
+                    (None, "runoff_depth_obs_mm? · runoff_depth_sim_mm? · runoff_depth_err_pct?"), (None, "na_reason?"),
+                ]),
+                ("products", [
+                    ("PK", "product_id"), ("FK", "forecast_id → forecasts（UNIQUE）"),
+                    ("FK", "issued_by → users · issued_at"), (None, "content_json · content_sha256"),
+                    (None, "opinion · audit_id（UNIQUE）"), ("FK", "supersedes_product_id? → products（自关联）"),
+                ]),
+            ],
+        },
     ]
-    ny = ly + 46
+    NW, HEADER, ROW_H, PAD, V_GAP, TOP = 757, 52, 34, 22, 24, 242
+    table_colors = {}
+    bottom = TOP
+    for col in columns:
+        x, color = col["x"], col["color"]
+        d.rounded_rectangle((x + 4, 184, x + 16, 220), radius=4, fill=color)
+        d.text((x + 28, 183), col["heading"], font=F(31, True), fill=color)
+        y = TOP
+        for name, fields in col["tables"]:
+            table_colors[name] = color
+            h = HEADER + len(fields) * ROW_H + PAD
+            d.rounded_rectangle((x, y + 6, x + NW, y + h + 6), radius=21, fill=SHADOW)
+            d.rounded_rectangle((x, y, x + NW, y + h), radius=21, fill=WHITE, outline=color, width=3)
+            d.rounded_rectangle((x + 2, y + 2, x + NW - 2, y + HEADER), radius=19, fill=color)
+            d.rectangle((x + 2, y + 31, x + NW - 2, y + HEADER), fill=color)
+            d.text((x + 21, y + 9), name, font=F(29, True), fill=WHITE)
+            yy = y + HEADER + 14
+            for tag, text in fields:
+                if tag:
+                    tf = F(18, True)
+                    tw = d.textlength(tag, font=tf)
+                    badge_w = int(tw + 18)
+                    d.rounded_rectangle((x + 20, yy + 1, x + 20 + badge_w, yy + 29), radius=8,
+                                        fill="#FEF3C7" if tag.startswith("PK") else "#DBEAFE")
+                    d.text((x + 20 + badge_w / 2, yy + 15), tag, font=tf,
+                           fill="#92400E" if tag.startswith("PK") else "#1D4ED8", anchor="mm")
+                    tx = x + 20 + badge_w + 10
+                else:
+                    tx = x + 23
+                available = x + NW - tx - 16
+                ff = fit_font(d, text, available, 25, 19)
+                assert d.textlength(text, font=ff) <= available, f"ER field overflow in {name}: {text}"
+                d.text((tx, yy), text, font=ff, fill=TEXT)
+                yy += ROW_H
+            y += h + V_GAP
+        bottom = max(bottom, y - V_GAP)
+    assert bottom < 2170, f"ER cards overflow: {bottom}"
+
+    # Legend and traceability notes.
+    ly = 2225
+    d.line((64, ly - 34, W - 64, ly - 34), fill="#C4D1E0", width=2)
+    legend = "读图：PK 主键 / 复合主键；FK 外键或逻辑引用；→ 指向父表；? 可空；· 分隔字段。四组按职责布局，外键关系以字段标注。"
+    d.text((66, ly), legend, font=F(24), fill=MUTED)
+    notes = [
+        "注 1：23 张业务表的 DDL、CHECK、UNIQUE、部分唯一索引与不可变触发器见 src/qinghe/storage.py；本图列全部表及主要字段，索引与触发器未逐一展开。",
+        "注 2：audit_logs.actor_user_id 可空（系统 / worker），actor_label、entity_type + entity_id 支持非用户主体与多态审计；forecasts、products 分别经 replay_of_forecast_id、supersedes_product_id 自关联。",
+        "注 3：notifications 为本地通知箱；input_snapshots.event_id、qc_alerts.event_id 等是未声明外键的逻辑关联。状态机、来源与完整不变量见 docs/domain-model.md。",
+    ]
+    ny = ly + 47
     for note in notes:
         d.text((66, ny), note, font=fit_font(d, note, W - 132, 23, 18), fill=MUTED)
         ny += 37
+    assert ny < H - 8, f"ER notes overflow: {ny}"
+    print(f"ER layout: bottom={bottom}, notes_end={ny}, tables={len(table_colors)}")
     save(img, "er.png")
 
 
