@@ -7,14 +7,14 @@
     "package": "xaj",
     "version": "1.0.0",
     "upstream_repo": "xaj-calibration",
-    "upstream_commit": "afc0351",
+    "upstream_commit": "68c35e97fe20ecf6ba68ab5cb19d074038c61e74",
     "model_py_sha256": "d9d2075353846283f97aacf8578185ceaaf7a98bf08e8450dd5b4ed548f12829",
     "metrics_py_sha256": "047138ea0a5182a4d8581d8356f30653db572937b5da1a7e76090ba47e12a8ae"
   },
   "parameter_set": {
     "name": "calib-2023A",
     "version": "1.0.0",
-    "yaml_sha256": "73688095ba69c1bd918cc40f38bb701013c0971941c63c3cbe18440530ea3a37"
+    "yaml_sha256": "7a62ad2f597daf3ae07c760f5ea9c9d5be870edb5d2444d22b886d25a3e002b9"
   },
   "gate": {
     "metric": "dc",

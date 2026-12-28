@@ -26,7 +26,7 @@
     {
       "path": "configs/params/qinghe/calib-2023A.yaml",
       "role": "frozen_parameter_set",
-      "sha256": "73688095ba69c1bd918cc40f38bb701013c0971941c63c3cbe18440530ea3a37",
+      "sha256": "7a62ad2f597daf3ae07c760f5ea9c9d5be870edb5d2444d22b886d25a3e002b9",
       "source": "data/golden/phase1/best_params.csv",
       "note": "名称 calib-2023A、版本 1.0.0；录入 best_params.csv 的发布值，不重跑优化。",
       "source_sha256": "9658d22c87c46e10f376ebc65b9dd46e2872d4534e1c7612e6a4510190bab0ff"
@@ -42,10 +42,10 @@
     {
       "path": "data/golden/baseline.json",
       "role": "regression_baseline",
-      "sha256": "cfea036c65aaf67edd68178bcb8ffb920fd542ae9629d543ee14bbc400cea5f0",
+      "sha256": "835bb1d0962dd1b579308fbd047efb54c1b997c03ecba587d694e63b7b00ac61",
       "source": "scripts/freeze_baseline.py",
-      "note": "一期发布参考值冻结；12/29 引擎水量平衡修复后 DC 漂移 ≤1.5e-5，DC 允许下降 0.01。",
-      "source_sha256": "5525b1a9b485aaa2f030bcab8c20c8c90fd36ae04a139675648d641004daa594"
+      "note": "一期发布参考值冻结；质量收口阶段引擎水量平衡修复后 DC 漂移 ≤1.5e-5，DC 允许下降 0.01。",
+      "source_sha256": "f729687e8efe2f78328f4e46ea295325322086e8c5aa62f61ef198478084038f"
     },
     {
       "path": "data/golden/basin_info.csv",

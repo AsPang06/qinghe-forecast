@@ -52,7 +52,7 @@ def main() -> int:
             "package": "xaj",
             "version": "1.0.0",
             "upstream_repo": "xaj-calibration",
-            "upstream_commit": "afc0351",
+            "upstream_commit": "68c35e97fe20ecf6ba68ab5cb19d074038c61e74",
             "model_py_sha256": sha256_file(ROOT / "src" / "xaj" / "model.py"),
             "metrics_py_sha256": sha256_file(ROOT / "src" / "xaj" / "metrics.py"),
         },

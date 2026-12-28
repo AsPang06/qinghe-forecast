@@ -7,7 +7,7 @@ description: 一期三场率定洪水（event1–event3）联合率定所得参�
 provenance:
   kind: phase1-calibration-published
   source_repository: xaj-calibration
-  source_commit: afc0351
+  source_commit: 68c35e97fe20ecf6ba68ab5cb19d074038c61e74
   source_artifact: data/golden/phase1/best_params.csv
   source_artifact_sha256: 9658d22c87c46e10f376ebc65b9dd46e2872d4534e1c7612e6a4510190bab0ff
   method: 差分进化全局搜索 + Nelder–Mead 局部精修；三场加权目标
