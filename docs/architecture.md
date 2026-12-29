@@ -107,7 +107,7 @@ Model 进程  python -m qinghe.model_service   :8001
 | `web/` | 原生工作台 |
 | `configs/`、`data/golden/` | 参数/质控配置与冻结资料 |
 | `tests/`、`scripts/`、`tools/` | 自动化测试、端到端/恢复演练、契约/图表/报告检查 |
-| `docs/`、`report/`、`openapi.yaml` | 现行文档、现行分发报告 v3.0（[PDF](../report/青河流域洪水预报系统（二期）总结报告_v3.0.pdf) / DOCX 同名 `.docx`)与契约；归档 v2.2/v2.3 保留在 `report/` 仅作历史；`_evidence/`（含 `forecast-review/`）、`report/build/` 保存验证证据与核验记录 |
+| `docs/`、`report/`、`openapi.yaml` | 现行文档、现行分发报告 v4.0（[PDF](../report/青河流域洪水预报系统（二期）总结报告_v4.0.pdf) / DOCX 同名 `.docx`)与契约；归档 v2.2/v2.3/v3.0 保留在 `report/` 仅作历史；`_evidence/`（含 `forecast-review/`）、`report/build/` 保存验证证据与核验记录 |
 | `Dockerfile`、`compose.yaml`、`.github/workflows/ci.yml` | 容器与持续集成定义 |
 
 架构决策的理由和取舍见 [ADR 0001–0005](adr/0001-modular-monolith-and-model-service.md)；实体、关系与状态机见[领域模型](domain-model.md)。现行文档描述当前已实施的系统；验证结果与边界见[测试报告](测试报告.md)，原始运行记录见 [`_evidence/`](../_evidence/README.md)。

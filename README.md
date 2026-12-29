@@ -2,7 +2,7 @@
 
 青河流域洪水预报系统把新安江水文模型封装为可查询、可预报、可复核、可签发、可复盘、可审计的防汛业务应用。系统覆盖从资料导入到正式产品与审计追溯的完整闭环：**资料入库与质控 → 方案与版本治理（参数集版本登记、灰度与回滚）→ 手工/自动调度预报 → 复核签发与更正 → 通知、监控和审计**；并支持**历史场次回放、两条成功预报只读对比、误差分析 CSV 导出**。
 
-本仓库包含数值内核、独立模型服务、业务应用、浏览器工作台、OpenAPI 契约、容器部署、自动化测试与工程文档。代码与 [OpenAPI 契约](openapi.yaml) 版本为 `0.2.0`；现行随仓库分发报告为 [总结报告 v3.0](report/青河流域洪水预报系统（二期）总结报告_v3.0.pdf)（DOCX 同名 `.docx`），其 87 项测试口径是增量 I1/I2 之前的历史快照，最新读数以[测试报告](docs/测试报告.md)为准。归档的 v2.2/v2.3 报告保留在 `report/`，不再作为现行分发报告或测试口径来源。
+本仓库包含数值内核、独立模型服务、业务应用、浏览器工作台、OpenAPI 契约、容器部署、自动化测试与工程文档。代码与 [OpenAPI 契约](openapi.yaml) 版本为 `0.2.0`；现行随仓库分发报告为 [总结报告 v4.0](report/青河流域洪水预报系统（二期）总结报告_v4.0.pdf)（DOCX 同名 `.docx`），与当前 103 项测试、86% 覆盖率及 R4/R6/R8/R9 口径一致，最新读数以[测试报告](docs/测试报告.md)为准。归档的 v2.2/v2.3/v3.0 报告保留在 `report/`，不再作为现行分发报告或测试口径来源。
 
 ## 1. 项目成果
 
@@ -86,7 +86,7 @@ docker compose ps
 
 | 验证项 | 当前结论 |
 |---|---|
-| 自动化测试 | **2026-12-29 当前工作树实测** `pytest`：**103 passed、60 subtests passed、0 failed、0 skipped**；在课程 UC3 `tests/test_uc3_review.py` 5 项、`tests/test_day30_increments.py` 8 项、企业微信通知 4 项基础上新增 R4 版本登记与灰度回滚 4 项（`tests/test_r4_rollout.py`：参数集登记与不可覆盖、灰度比例与稳定分桶、晋升/回滚与任务冻结版本、权限与状态冲突）；本次实跑命令与口径见[测试报告](docs/测试报告.md) |
+| 自动化测试 | **2026-12-29 R7 收口实测** `pytest`：**103 passed、60 subtests passed、0 failed、0 skipped**；在课程 UC3 `tests/test_uc3_review.py` 5 项、`tests/test_day30_increments.py` 8 项、企业微信通知 4 项基础上新增 R4 版本登记与灰度回滚 4 项（`tests/test_r4_rollout.py`：参数集登记与不可覆盖、灰度比例与稳定分桶、晋升/回滚与任务冻结版本、权限与状态冲突）；本次实跑命令与口径见[测试报告](docs/测试报告.md) |
 | 分支覆盖率 | 本次重测 **86%**（3916 statements / 465 missed / 1058 branches / 213 partial），`coverage report --fail-under=80` 通过（本次口径见[测试报告](docs/测试报告.md)） |
 | 数值回归 | 四场冻结洪水 **4/4 PASS（归档结果）**，最大 DC 降幅 `1.478e-5`，门限为单场不超过 `0.01`（`report/build/v22-regression.json`） |
 | 静态与契约 | Ruff 本次重测全部通过；OpenAPI 轻量检查通过：**42 operations / 17 app_writes / 84 schemas / 348 refs**（`info.version` 0.2.0）。在课程 UC3 对比与误差分析操作基础上，R4 新增参数集运行期登记（`registerParamSet`）、灰度查询/启动/调整/晋升/回滚（`listSchemeRollouts`、`startRollout`、`getRollout`、`listRollouts`、`changeRolloutCanary`、`promoteRollout`、`rollbackRollout`）及对应请求/响应模型 |
@@ -95,7 +95,7 @@ docker compose ps
 | 本机双进程 HTTP | 归档结果：`pass=true`；四角色 RBAC、方案、起报/退回/签发/回放/更正、质控、监控、审计与通知全链路通过，通知 7 条全部投递（`_evidence/post-delivery-revalidation/README.md`） |
 | 单机备份恢复/重启 | 归档结果：`pass=true`；源/快照业务指纹一致，恢复后可读历史并新增业务，审计链 18 条、两库完整性通过（`_evidence/post-delivery-revalidation/README.md`） |
 | 本地 Docker 容器 HTTP | 归档结果：双服务 healthy；黄金路径、管理员受控删除、真实调度与游标推进、排队初态校正脚本均 `pass=true`（`_evidence/model-service-containerization/README.md`、`_evidence/post-delivery-revalidation/README.md`） |
-| 总结报告 v3.0 | 当前可交付报告为 `report/青河流域洪水预报系统（二期）总结报告_v3.0.pdf`（DOCX 同名 `.docx`）：**116 页**、9 章 + 参考文献 + 附录 A–F、60 张表（55 个编号表题）、25 张内嵌图、目录 73/73 回填、136 个 PDF 书签、43 种字体全部嵌入；`tools/check_report_v3.py` **48/48 PASS**（`report/build/v30-report-check.log`）。该报告是增量 I1/I2 之前的 87 项口径快照，后续增量完成时应重跑构建并更新口径；归档 v2.3（29 页、目录 44/44、关键锚点 41、29/29 页可抽取）仅作历史 |
+| 总结报告 v4.0 | 当前可交付报告为 `report/青河流域洪水预报系统（二期）总结报告_v4.0.pdf`（DOCX 同名 `.docx`）：**122 页**、9 章 + 参考文献 + 附录 A–G、59 个编号表题（含非编号布局表共 64 张）、25 张内嵌图、目录 74/74 回填、143 个 PDF 书签、44 种字体全部嵌入；`tools/check_report_v4.py` **50/50 PASS**（`report/build/v40-report-check.log`）。报告与当前 103 passed / 60 subtests / 86% 覆盖率、R4/R6/R8/R9 及 R7 封版记录一致；归档 v3.0（116 页、87 项旧口径）与 v2.3（29 页、目录 44/44）仅作历史 |
 
 四场冻结回归结果（归档，来自 `report/build/v22-regression.json`）：
 
@@ -106,13 +106,13 @@ docker compose ps
 | event3 | 0.99971539 | 0.99973017 | 3.094 | PASS |
 | event4（独立检验） | 0.99906088 | 0.99905639 | 3.488 | PASS |
 
-**验证边界。** 自动化测试以 `TestClient`、临时 SQLite 与单元测试为主，不能替代真实浏览器、容量压测或生产环境验收。无头 Edge 基础工作台回归 `checks=42 screenshots=9` 覆盖基础业务路径；新增控件验收 `checks=24 screenshots=3` 覆盖自动调度游标、queued 初态校正与受控删除及其权限/错误路径；本次新增的课程 UC3 流程 `checks=23 screenshots=1` 覆盖对比区、只读对比与两类导出按钮；I1/I2 的阈值配置、等级判定与范围/跳变质控目前为后端自动化验证，未新增浏览器点击或旧库升级专项。R4 参数集运行期登记、灰度/晋升/回滚目前为后端自动化与契约验证，未纳入无头 Edge 点击证据；参数集仅可登记为新的不可变版本，模型代码/结构与已有参数集版本不可热改，灰度仅针对同模型下参数集版本按任务分桶，不提供分布式路由、模型结构灰度或蓝绿实例。新增调度/初态/删除控件除后端自动化、契约与归档的容器 HTTP 验证外，已有真实浏览器点击，但仍缺键盘、窄屏、可访问性与完整响应式证据。当前结论来自本机实测，不表述为远端托管 CI 重新通过；课程 R7（远端 CI 最终验证与里程碑封存）仍待项目负责人收口；R9 的本机回环压测原始读数已归档，99.9% 可用率与 5 年留存已由小组决定从验收范围删除。本报告 v3.0 是 87 项旧口径快照。系统面向单机演示：不提供生产 TLS/反向代理、多节点高可用、分布式调度、异地灾备、自动定时备份、跨浏览器矩阵、安全渗透或短信/政务网关等第三方实网联调（企业微信群机器人已接入）。详细方法、证据与限制见[测试报告](docs/测试报告.md)。
+**验证边界。** 自动化测试以 `TestClient`、临时 SQLite 与单元测试为主，不能替代真实浏览器、容量压测或生产环境验收。无头 Edge 基础工作台回归 `checks=42 screenshots=9` 覆盖基础业务路径；新增控件验收 `checks=24 screenshots=3` 覆盖自动调度游标、queued 初态校正与受控删除及其权限/错误路径；本次新增的课程 UC3 流程 `checks=23 screenshots=1` 覆盖对比区、只读对比与两类导出按钮；I1/I2 的阈值配置、等级判定与范围/跳变质控目前为后端自动化验证，未新增浏览器点击或旧库升级专项。R4 参数集运行期登记、灰度/晋升/回滚为后端自动化、契约与 admin API 演示，未新增浏览器 UI；参数集仅可登记为新的不可变版本，模型代码/结构与已有参数集版本不可热改，灰度仅针对同模型下参数集版本按任务分桶，不提供分布式路由、模型结构灰度或蓝绿实例。新增调度/初态/删除控件除后端自动化、契约与归档的容器 HTTP 验证外，已有真实浏览器点击，但仍缺键盘、窄屏、可访问性与完整响应式证据。R4 已合并并推送 `main`，GitHub Actions run#30 的 verify 与 container-build-and-http 双作业成功；本次 v4.0 收口提交再次通过 GitHub Actions 并打 tag `m4-final`（见 docs/handover/04-R7收口冲刺与最终交接.md）。R9 的本机回环压测原始读数已归档，99.9% 可用率与 5 年留存已由小组决定从验收范围删除。本报告 v4.0 已按最新读数重建，v3.0 的 87 项旧口径仅作历史快照。系统面向单机演示：不提供生产 TLS/反向代理、多节点高可用、分布式调度、异地灾备、自动定时备份、跨浏览器矩阵、安全渗透或短信/政务网关等第三方实网联调（企业微信群机器人已接入）。详细方法、证据与限制见[测试报告](docs/测试报告.md)。
 
 ## 5. 文档与交付物
 
 | 文档 | 内容 |
 |---|---|
-| [总结报告 v3.0（PDF）](report/青河流域洪水预报系统（二期）总结报告_v3.0.pdf) / [DOCX](report/青河流域洪水预报系统（二期）总结报告_v3.0.docx) | 现行分发报告：数值基础、需求、领域模型、系统架构、交付成果与验证、课程要求对照与后续路线；对照课程 M1–M5 与 O1–O4。归档 [v2.2](report/青河流域洪水预报系统（二期）总结报告_v2.2.pdf) / [v2.3](report/青河流域洪水预报系统（二期）总结报告_v2.3.pdf) 仅作历史。 |
+| [总结报告 v4.0（PDF）](report/青河流域洪水预报系统（二期）总结报告_v4.0.pdf) / [DOCX](report/青河流域洪水预报系统（二期）总结报告_v4.0.docx) | 现行分发报告：数值基础、需求、领域模型、系统架构、交付成果与验证、二期收口（附录 G）、课程要求对照与后续路线；对照课程 M1–M5 与 O1–O4。归档 v2.2 / v2.3 / v3.0 仅作历史。 |
 | [软件需求规格说明](docs/SRS.md) | 统一编号的课程 UC1–UC5 用例视图、FR-01–FR-28 功能需求、E-01–E-04 扩展能力、NFR-01–NFR-06（性能/时效/可用/安全/审计/可维护）与实测/裁剪口径、追溯矩阵。 |
 | [总体架构](docs/architecture.md) | 五层逻辑架构、两进程部署、关键机制与技术选型（含只读复盘链路）。 |
 | [领域模型](docs/domain-model.md) | 26 张应用库表（含 27 个不可变触发器）、实体关系、状态机与核心业务不变量；参数集无状态字段，版本只追加登记，灰度记录与任务分桶绑定只追加留痕。 |
@@ -121,7 +121,7 @@ docker compose ps
 | [架构决策记录](docs/adr/0001-modular-monolith-and-model-service.md) | ADR 0001–0005：模块化单体、SQLite 事务审计、契约信任边界、冻结参数与回放、可靠性与质量门禁。 |
 | [贡献指南](CONTRIBUTING.md) | 分支与提交、不可破坏的领域事实、提交前验证与文档写作规范。 |
 
-工程图由 [tools/generate_diagrams.py](tools/generate_diagrams.py) 生成，包括[总体架构](docs/diagrams/architecture.png)、[业务流程](docs/diagrams/business-flow.png)与[实体关系图](docs/diagrams/er.png)。总结报告 v3.0 的 DOCX/PDF 由报告构建流程产出，核验以报告构建日志为准；归档的 v2.3 构建与核验脚本保留为 [tools/build_report_v23.py](tools/build_report_v23.py) 与 [tools/check_report_v23.py](tools/check_report_v23.py)。
+工程图由 [tools/generate_diagrams.py](tools/generate_diagrams.py) 生成，包括[总体架构](docs/diagrams/architecture.png)、[业务流程](docs/diagrams/business-flow.png)与[实体关系图](docs/diagrams/er.png)。总结报告 v4.0 的 DOCX/PDF 由 [tools/build_report_v4.py](tools/build_report_v4.py) 从 DOCX 源重建并导出 PDF，[tools/check_report_v4.py](tools/check_report_v4.py) 核验 50/50 项通过，日志见 `report/build/v40-build.log`、`v40-report-check.log`；归档的 v2.3 构建与核验脚本保留为 [tools/build_report_v23.py](tools/build_report_v23.py) 与 [tools/check_report_v23.py](tools/check_report_v23.py)。
 
 运行验证的原始日志、结果 JSON 与截图保存在 [`_evidence/`](_evidence/README.md)。最新证据入口为[预报复盘证据](_evidence/forecast-review/README.md)（课程 UC3 对比与误差分析 E2E、基础工作台 42 checks 回归与 9 张截图）；其余主题见[证据索引](_evidence/README.md)。原始证据保留机器生成的现场字段，作为可复核附件，不改变本页与现行工程文档所描述的最终系统行为。
 
@@ -131,7 +131,7 @@ docker compose ps
 qinghe-forecast/
   README.md                 项目总览与成果
   docs/                     需求（SRS）、架构、领域模型、测试报告、运行手册、ADR 与设计图
-  report/                   总结报告 v3.0（DOCX/PDF，现行）、归档 v2.2/v2.3 与构建核验记录
+  report/                   总结报告 v4.0（DOCX/PDF，现行）、归档 v2.2/v2.3/v3.0 与构建核验记录
   src/xaj/                  新安江数值内核、输入验证与评价指标
   src/qinghe/               模型服务、应用 API、领域服务、存储、调度与可观测性
   web/index.html            原生浏览器工作台（含对比区与两类导出按钮）
