@@ -161,6 +161,11 @@ def get_forecast_detail(
         detail = forecast_summary(row)
         detail["accuracy_grade"] = None
         detail["versions"] = _versions_view(row)
+        assignment = conn.execute(
+            "SELECT rollout_id,cohort,bucket,assigned_at FROM forecast_rollout_assignments WHERE forecast_id=?",
+            (forecast_id,),
+        ).fetchone()
+        detail["rollout"] = dict(assignment) if assignment is not None else None
         detail["snapshot"] = _snapshot_ref(snapshot)
         snapshot_payload = parse_json(snapshot["payload_json"])
         detail["initial_state"] = {
@@ -552,17 +557,15 @@ def _verify_frozen_registry(conn: Any, scheme: Any) -> Any:
         raise ApiError(409, "STATE_CONFLICT", "方案引用的模型或参数登记不可用，不能发起预报", {"reason": "registry_unavailable"})
     try:
         import xaj
+        from .registry import verify_registered_param_set
 
         with open(xaj.__file__, "rb") as handle:
             code_sha = hashlib.file_digest(handle, "sha256").hexdigest()
-        from .config import load_named_param_set
-
-        disk = load_named_param_set(scheme["param_set_name"])
-        if (
-            code_sha != model_row["code_sha256"] or disk.sha256 != param_row["yaml_sha256"]
-            or disk.version != scheme["param_set_version"]
-        ):
+        if code_sha != model_row["code_sha256"]:
             raise ValueError("registry checksum mismatch")
+        _, param_row = verify_registered_param_set(
+            conn, scheme["param_set_name"], scheme["param_set_version"]
+        )
     except Exception:
         raise ApiError(409, "STATE_CONFLICT", "方案引用的模型或参数登记与冻结基线校验不一致", {"reason": "registry_unverified"}) from None
     return param_row
@@ -616,19 +619,37 @@ def create_forecast(
                 raise ApiError(404, "RESOURCE_NOT_FOUND", "请求的方案不存在")
             if scheme["status"] != "active":
                 raise ApiError(409, "STATE_CONFLICT", "方案不是当前生效版本，不能发起新预报", {"current_status": scheme["status"]})
-            param_row = _verify_frozen_registry(conn, scheme)
+            _verify_frozen_registry(conn, scheme)
             now = now_utc()
             if is_event:
                 snapshot = _resolve_event_snapshot(conn, normalized["event_id"], actor.user_id or "", now)
             else:
                 snapshot = _resolve_window_snapshot(conn, start_at, end_at, actor.user_id or "", now)
             forecast_id = new_id("fc_", 16)
+            from .rollout import resolve_forecast_versions
+
+            versions, assignment = resolve_forecast_versions(conn, scheme, forecast_id, now)
+            resolved_param = conn.execute(
+                "SELECT yaml_sha256 FROM param_sets WHERE name=? AND version=?",
+                (versions["param_set_name"], versions["param_set_version"]),
+            ).fetchone()
+            if resolved_param is None:
+                raise ApiError(
+                    409, "STATE_CONFLICT", "方案引用的参数版本登记不可用，不能发起预报",
+                    {"reason": "registry_unavailable"},
+                )
+            rollout_details: dict[str, Any] = {}
+            if assignment is not None:
+                rollout_details = {
+                    "rollout_id": assignment["rollout_id"], "cohort": assignment["cohort"], "bucket": assignment["bucket"],
+                }
             audit_id = append_audit(
                 conn, actor=actor, action="FORECAST_REQUESTED", entity_type="forecast", entity_id=forecast_id,
                 from_state=None, to_state="queued", reason=None,
                 details={
                     "scheme_id": scheme_id, "scheme_revision": int(scheme["revision"]),
                     "snapshot_id": snapshot["snapshot_id"], "forecast_kind": kind, "priority": priority,
+                    **rollout_details,
                 },
                 request_id=request_id, occurred_at=now,
             )
@@ -640,10 +661,19 @@ def create_forecast(
                    VALUES(?,?,?,?,?,?, 'queued','draft',NULL,?,?,NULL,NULL,1,NULL,NULL,NULL,NULL,NULL,?,?,?,?,?,?,?)""",
                 (
                     forecast_id, scheme_id, int(scheme["revision"]), snapshot["snapshot_id"], kind, priority,
-                    actor.user_id, now, audit_id, request_id, scheme["model_name"], scheme["model_version"],
-                    scheme["param_set_name"], scheme["param_set_version"], param_row["yaml_sha256"],
+                    actor.user_id, now, audit_id, request_id, versions["model_name"], versions["model_version"],
+                    versions["param_set_name"], versions["param_set_version"], resolved_param["yaml_sha256"],
                 ),
             )
+            if assignment is not None:
+                conn.execute(
+                    """INSERT INTO forecast_rollout_assignments(forecast_id,rollout_id,cohort,bucket,assigned_at)
+                       VALUES(?,?,?,?,?)""",
+                    (
+                        forecast_id, assignment["rollout_id"], assignment["cohort"],
+                        int(assignment["bucket"]), assignment["assigned_at"],
+                    ),
+                )
             row = conn.execute("SELECT * FROM forecasts WHERE forecast_id=?", (forecast_id,)).fetchone()
             body = forecast_summary(row)
             headers = {"Location": f"/api/v1/forecasts/{forecast_id}"}

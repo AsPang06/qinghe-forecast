@@ -127,7 +127,7 @@ def _tick_one(db_path: str, schedule: Any, now: datetime, request_id: str) -> tu
                 conn.commit()
                 return "skipped", None
 
-            param_row = _verify_frozen_registry(conn, scheme)
+            _verify_frozen_registry(conn, scheme)
             created_at = now_utc()
             schema_user_id = str(current["created_by"])
             snapshot = _build_snapshot(
@@ -145,6 +145,20 @@ def _tick_one(db_path: str, schedule: Any, now: datetime, request_id: str) -> tu
             ).fetchone()
             actor = Actor(schema_user_id, "自动调度·" + str(schedule_user["username"]), schedule_user["role"])
             forecast_id = new_id("fc_", 16)
+            from .rollout import resolve_forecast_versions
+
+            versions, assignment = resolve_forecast_versions(conn, scheme, forecast_id, created_at)
+            resolved_param = conn.execute(
+                "SELECT yaml_sha256 FROM param_sets WHERE name=? AND version=?",
+                (versions["param_set_name"], versions["param_set_version"]),
+            ).fetchone()
+            if resolved_param is None:
+                raise ApiError(409, "STATE_CONFLICT", "方案引用的参数版本登记不可用", {"reason": "registry_unavailable"})
+            rollout_details: dict[str, Any] = {}
+            if assignment is not None:
+                rollout_details = {
+                    "rollout_id": assignment["rollout_id"], "cohort": assignment["cohort"], "bucket": assignment["bucket"],
+                }
             forecast_audit_id = append_audit(
                 conn, actor=actor, action="FORECAST_REQUESTED", entity_type="forecast", entity_id=forecast_id,
                 from_state=None, to_state="queued", reason=None,
@@ -153,6 +167,7 @@ def _tick_one(db_path: str, schedule: Any, now: datetime, request_id: str) -> tu
                     "snapshot_id": snapshot["snapshot_id"], "forecast_kind": "operational", "priority": "normal",
                     "trigger": "schedule", "scheduled_for": due, "input_offset": offset,
                     "previous_forecast_id": previous_id,
+                    **rollout_details,
                 },
                 request_id=request_id, occurred_at=created_at,
             )
@@ -164,10 +179,19 @@ def _tick_one(db_path: str, schedule: Any, now: datetime, request_id: str) -> tu
                    VALUES(?,?,?,?, 'operational','normal','queued','draft',NULL,?,?,NULL,NULL,1,NULL,NULL,NULL,NULL,NULL,?,?,?,?,?,?,?)""",
                 (
                     forecast_id, scheme["scheme_id"], int(scheme["revision"]), snapshot["snapshot_id"],
-                    schema_user_id, created_at, forecast_audit_id, request_id, scheme["model_name"], scheme["model_version"],
-                    scheme["param_set_name"], scheme["param_set_version"], param_row["yaml_sha256"],
+                    schema_user_id, created_at, forecast_audit_id, request_id, versions["model_name"], versions["model_version"],
+                    versions["param_set_name"], versions["param_set_version"], resolved_param["yaml_sha256"],
                 ),
             )
+            if assignment is not None:
+                conn.execute(
+                    """INSERT INTO forecast_rollout_assignments(forecast_id,rollout_id,cohort,bucket,assigned_at)
+                       VALUES(?,?,?,?,?)""",
+                    (
+                        forecast_id, assignment["rollout_id"], assignment["cohort"],
+                        int(assignment["bucket"]), assignment["assigned_at"],
+                    ),
+                )
             conn.execute(
                 """INSERT INTO schedule_runs(run_id,scheme_id,scheduled_for,forecast_id,input_offset,status,reason,created_at)
                    VALUES(?,?,?,?,?,'created',NULL,?)""",

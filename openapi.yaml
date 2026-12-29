@@ -5,7 +5,7 @@ info:
   version: 0.2.0
   description: |
     QH-API-001 · v0.2.0。基线建立阶段的 v0.1 是设计基线；本版在不删除既有字段的前提下，
-    回注已落地的定时调度读取与值班长初始状态校正接口。契约结构通过轻量检查，不等同于外部 OpenAPI
+    回注已落地的定时调度读取、值班长初始状态校正与 R4 参数集版本登记/灰度发布接口。契约结构通过轻量检查，不等同于外部 OpenAPI
     验证器、生产安全评审或对所有响应做运行时全量校验。
 
     事实边界：
@@ -15,9 +15,13 @@ info:
     - 预报成功后的 `points` 是冻结输入上的模型结果；正式产品只能由 chief 签发，签发后只读。
     - 非手工方案按 `Asia/Shanghai` 到期生成 queued 预报；仅上一段成功的 `state_end` 可作为下一段初态。
     - 只有 chief 可在 queued 阶段校正初始状态；原快照不变，新快照、前后值与原因在同事务留痕。
+    - 管理员可在运行期登记新的参数集 YAML 版本（内容哈希去重、不可覆盖、审计留痕）；模型代码与结构不可在运行期登记。
+      版本灰度只对同一模型下的参数集版本生效：方案在启动或调整灰度时选择待灰度参数集版本，新预报以任务请求号稳定分桶（1%–99% 流量走目标版本），
+      可回滚未晋升的灰度；晋升后仅影响新任务，原基线方案可经方案生命周期回滚。运行期注册、灰度与晋升均不要求重启应用或用例环境隔离。
 
     通用约定：JSON 编码；时间为带时区的 ISO 8601 date-time，业务日历使用 `Asia/Shanghai`；
-    金额不适用；Q 流量的单位在字段名中携带（m3/s），水深与降水为 mm。所有 list 采用 `limit`/`offset`。
+    金额不适用；Q 流量的单位在字段名中携带（m3/s），水深与降水为 mm。分页 list 采用 `limit`/`offset`；
+    方案灰度记录是每方案有界集合，返回 `items`/`total`，不分页。
     所有业务写接口要求 `Idempotency-Key`（除登录等非业务写操作）；相同调用者、相同键、相同载荷返回首次结果，
     相同键不同载荷返回 409 `IDEMPOTENCY_KEY_REUSED`。错误统一返回 `ErrorEnvelope`。
     所有应用操作使用 `bearerAuth`。每个应用 operation 通过 `x-required-roles` 声明允许角色；
@@ -33,7 +37,7 @@ tags:
   - name: 资料
     description: 历史事件与水文序列（含质控状态）。
   - name: 参数与方案
-    description: 只读参数集与可审计的方案生命周期。
+    description: 参数集版本登记/只读查询、可审计的方案生命周期与参数集版本灰度发布。
   - name: 预报
     description: 异步预报、回放、复核退回、签发与正式产品。
   - name: 质控
@@ -218,8 +222,8 @@ paths:
     get:
       operationId: listParamSets
       tags: [参数与方案]
-      summary: 列出只读参数集（仅管理员）
-      description: 参数集由 Git 中登记的黄金 YAML 导入，导入后冻结；本接口不提供修改或删除参数值。数值参数真值不下发给非管理员展示层。
+      summary: 列出参数集版本（仅管理员）
+      description: 参数集版本由启动时的黄金 YAML 或运行期登记接口写入 `param_set_artifacts`，写入后冻结；本接口不提供修改或删除参数值。`source` 区分 `bootstrap` 与 `runtime`，数值参数真值不下发给非管理员展示层。
       x-required-roles: [admin]
       responses:
         '200':
@@ -232,6 +236,55 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: registerParamSet
+      tags: [参数与方案]
+      summary: 登记新的参数集版本（仅管理员）
+      description: |
+        运行期登记新参数集版本，无须重启应用。名称须匹配 `^[A-Za-z0-9_-]{1,64}$`，版本为三段语义化版本号 `x.y.z`；
+        YAML 必须严格满足新安江 16 参数结构（禁止未知参数与附带溯源字段）；同一个 `name@version` 已存在时返回 409
+        `VERSION_CONFLICT`，不覆盖既有内容；同一幂等键重放首次结果（首次 201 + Location，重放 201 + `Idempotency-Replayed: true`）。
+        成功写 `PARAM_SET_REGISTERED` 审计，源字段为 `runtime`，并冻结登记时的内容 SHA-256。
+      x-required-roles: [admin]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParamSetRegisterRequest'
+            examples:
+              register:
+                value:
+                  yaml_text: "name: calib-2024B\nversion: 1.0.0\nparameters:\n  K: 0.9\n  ...\n"
+                  reason: 登记 2024 年率定参数集版本用于下一次灰度
+      responses:
+        '201':
+          description: 登记成功或同键重放首次结果；`Location` 指向新版本查询地址。
+          headers:
+            Location:
+              description: 新参数集版本资源地址。
+              schema:
+                type: string
+                example: /api/v1/param-sets/calib-2024B/1.0.0
+            Idempotency-Replayed:
+              description: 同键重放时为 true。
+              schema:
+                type: string
+                enum: ['true']
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParamSetRegistration'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/ConflictState'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
   /api/v1/param-sets/{name}/{version}:
     get:
       operationId: getParamSet
@@ -530,6 +583,249 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/v1/schemes/{scheme_id}/rollouts:
+    get:
+      operationId: listSchemeRollouts
+      tags: [参数与方案]
+      summary: 列出方案的参数集灰度记录
+      description: 所有已认证角色可读；按开始时间倒序返回该方案的基线/目标冻结版本、灰度比例、状态与结束原因。方案不存在或无记录时 `items` 为空、`total` 为 0。
+      x-required-roles: [forecaster, chief, admin, inspector]
+      parameters:
+        - $ref: '#/components/parameters/SchemeId'
+      responses:
+        '200':
+          description: 方案的灰度记录集合。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RolloutList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: startRollout
+      tags: [参数与方案]
+      summary: 启动方案的参数集版本灰度（仅管理员）
+      description: |
+        仅 `active` 方案可启动，且同一方案不能同时存在未结束的灰度（409 `ROLLOUT_CONFLICT`）。目标为同模型 `xaj` 下已登记的另一个参数集版本
+        （与当前冻结绑定不同；未登记返回 422 `PARAM_SET_NOT_REGISTERED`）。启动时把目标版本的完整 YAML 与 SHA-256 冻结进灰度记录，
+        百分比仅允许 1–99；方案当前生效绑定保持基线不变，新预报按任务稳定分桶，百分比内的新任务走目标版本并记录任务版本分配。
+        同一幂等键重放首次结果（201 + `Idempotency-Replayed: true`）。成功写 `ROLLOUT_STARTED` 审计。
+      x-required-roles: [admin]
+      parameters:
+        - $ref: '#/components/parameters/SchemeId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RolloutStartRequest'
+            examples:
+              canary:
+                value:
+                  target_model_name: xaj
+                  target_model_version: 1.0.0
+                  target_param_set_name: calib-2024B
+                  target_param_set_version: 1.0.0
+                  canary_percent: 10
+                  reason: 先用 10% 新预报验证新参数集版本
+      responses:
+        '201':
+          description: 灰度已启动；响应含 `audit_id` 与冻结的基线/目标版本。
+          headers:
+            Location:
+              description: 灰度记录地址。
+              schema:
+                type: string
+                example: /api/v1/rollouts/roll_01JXAJ
+            Idempotency-Replayed:
+              description: 同键重放时为 true。
+              schema:
+                type: string
+                enum: ['true']
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rollout'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ConflictState'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/rollouts:
+    get:
+      operationId: listRollouts
+      tags: [参数与方案]
+      summary: 列出参数集灰度记录（可按方案筛选）
+      description: 所有已认证角色可读；按开始时间倒序。可选 `scheme_id` 只返回指定方案的灰度记录。只读视图不含方案版本修订细节。
+      x-required-roles: [forecaster, chief, admin, inspector]
+      parameters:
+        - name: scheme_id
+          in: query
+          required: false
+          description: 只看某个方案的灰度记录。
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: 灰度记录集合；无记录时 `items` 为空、`total` 为 0。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RolloutList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/rollouts/{rollout_id}:
+    get:
+      operationId: getRollout
+      tags: [参数与方案]
+      summary: 查看单条参数集灰度记录
+      description: 所有已认证角色可读。返回基线/目标版本绑定、当前灰度比例、状态及结束信息；只读视图不返回写操作的 `audit_id`、`scheme`、`binding_changed` 等附加字段。
+      x-required-roles: [forecaster, chief, admin, inspector]
+      parameters:
+        - $ref: '#/components/parameters/RolloutId'
+      responses:
+        '200':
+          description: 灰度记录。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rollout'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/rollouts/{rollout_id}/canary:
+    post:
+      operationId: changeRolloutCanary
+      tags: [参数与方案]
+      summary: 调整参数集灰度比例（仅管理员）
+      description: 仅 `canary` 状态可调整，比例必须为 1–99；新比例与当前相同返回 422。调整只影响后续新预报分桶，不回溯既有任务冻结版本。同键重放首次结果。成功写 `ROLLOUT_PERCENT_CHANGED` 审计。
+      x-required-roles: [admin]
+      parameters:
+        - $ref: '#/components/parameters/RolloutId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RolloutCanaryRequest'
+            examples:
+              widen:
+                value:
+                  canary_percent: 30
+                  reason: 扩大流量到 30% 继续观察
+      responses:
+        '200':
+          description: 调整后的灰度记录，含 `audit_id`。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rollout'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ConflictState'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/rollouts/{rollout_id}/promote:
+    post:
+      operationId: promoteRollout
+      tags: [参数与方案]
+      summary: 晋升目标参数集版本为方案基线（仅管理员）
+      description: |
+        仅 `canary` 状态可晋升；晋升前校验方案当前生效绑定仍等于灰度基线，否则 409 `ROLLOUT_CONFLICT`。晋升把方案生效绑定的参数集版本
+        切换到灰度目标版本并递增方案修订，灰度状态变为 `promoted`；已冻结在排队/运行任务中的原版本不受影响，仅后续新任务使用新基线。
+        响应在灰度记录上附加最新 `scheme` 与 `audit_id`；同键重放首次结果。成功写 `ROLLOUT_PROMOTED` 审计。
+      x-required-roles: [admin]
+      parameters:
+        - $ref: '#/components/parameters/RolloutId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RolloutReasonRequest'
+            examples:
+              promote:
+                value:
+                  reason: 灰度指标稳定，晋升为新基线
+      responses:
+        '200':
+          description: 已晋升；含更新后的 `scheme` 与 `audit_id`。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rollout'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ConflictState'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/rollouts/{rollout_id}/rollback:
+    post:
+      operationId: rollbackRollout
+      tags: [参数与方案]
+      summary: 回滚参数集版本灰度（仅管理员）
+      description: |
+        允许 `canary` 与 `promoted` 两种状态。`canary` 回滚：灰度直接结束为 `rolled_back`，方案生效绑定未变更（`binding_changed=false`），后续新任务全部回到基线。
+        `promoted` 回滚：仅当方案当前生效绑定仍等于该灰度目标版本时，把方案生效绑定的参数集版本恢复为灰度基线、递增方案修订并结束为 `rolled_back`
+        （`binding_changed=true`）；已被他人改绑则 409 `ROLLOUT_CONFLICT`。两者均不回算既有任务，同键重放首次结果；成功写
+        `ROLLOUT_ROLLED_BACK` 审计。响应附加最新 `scheme`、`audit_id` 与 `binding_changed`。
+      x-required-roles: [admin]
+      parameters:
+        - $ref: '#/components/parameters/RolloutId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RolloutReasonRequest'
+            examples:
+              rollback:
+                value:
+                  reason: 灰度指标回退，立即恢复到基线版本
+      responses:
+        '200':
+          description: 已回滚；含最新 `scheme`、`audit_id` 与 `binding_changed`。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rollout'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ConflictState'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
   /api/v1/forecasts:
     get:
       operationId: listForecasts
@@ -1555,6 +1851,14 @@ components:
         type: string
         minLength: 1
       example: fc_01JXAJ0001
+    RolloutId:
+      name: rollout_id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+      example: roll_01JXAJ
   responses:
     Unauthorized:
       description: 未认证、令牌已过期或被撤销。
@@ -1861,7 +2165,7 @@ components:
     ParamSet:
       type: object
       additionalProperties: false
-      required: [name, version, yaml_sha256, parameters, provenance]
+      required: [name, version, yaml_sha256, parameters, provenance, source, registered_by, registered_at]
       properties:
         name:
           type: string
@@ -1877,6 +2181,17 @@ components:
           type: object
           additionalProperties: true
           description: 黄金 YAML 的溯源元数据（一期率定依据、脚本版本等）。
+        source:
+          type: string
+          enum: [bootstrap, runtime]
+          description: bootstrap 为启动时从 Git 黄金 YAML 登记；runtime 为管理员运行期登记。
+        registered_by:
+          type: [string, 'null']
+          description: runtime 登记的管理员 user_id；bootstrap 为 null。
+        registered_at:
+          type: string
+          format: date-time
+          description: 该版本登记入只读参数表的时刻。
     ParamSetList:
       type: object
       additionalProperties: false
@@ -1889,6 +2204,183 @@ components:
         total:
           type: integer
           minimum: 0
+    ParamSetRegisterRequest:
+      type: object
+      additionalProperties: false
+      required: [yaml_text, reason]
+      properties:
+        yaml_text:
+          type: string
+          minLength: 1
+          maxLength: 200000
+          description: 完整参数集 YAML 文本（name/version/parameters/provenance），必须严格包含新安江 16 参数且不得覆盖已有版本。
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 500
+    ParamSetRegistration:
+      type: object
+      additionalProperties: false
+      required: [name, version, yaml_sha256, parameters, provenance, source, registered_by, registered_at, audit_id, request_id]
+      properties:
+        name: {type: string}
+        version: {type: string}
+        yaml_sha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        parameters:
+          $ref: '#/components/schemas/Parameters16'
+        provenance:
+          type: object
+          additionalProperties: true
+        source:
+          type: string
+          enum: [bootstrap, runtime]
+        registered_by:
+          type: [string, 'null']
+        registered_at:
+          type: string
+          format: date-time
+        audit_id:
+          type: string
+          description: 对应 PARAM_SET_REGISTERED 审计记录。
+        request_id:
+          type: string
+    RolloutStartRequest:
+      type: object
+      additionalProperties: false
+      required: [target_model_name, target_model_version, target_param_set_name, target_param_set_version, canary_percent, reason]
+      properties:
+        target_model_name:
+          type: string
+          const: xaj
+        target_model_version:
+          type: string
+          minLength: 1
+          maxLength: 64
+        target_param_set_name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        target_param_set_version:
+          type: string
+          minLength: 1
+          maxLength: 64
+        canary_percent:
+          type: integer
+          minimum: 1
+          maximum: 99
+          description: 新预报进入目标参数集版本的百分比（按任务请求号稳定分桶）。
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 500
+    RolloutCanaryRequest:
+      type: object
+      additionalProperties: false
+      required: [canary_percent, reason]
+      properties:
+        canary_percent:
+          type: integer
+          minimum: 1
+          maximum: 99
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 500
+    RolloutReasonRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 500
+    RolloutBinding:
+      type: object
+      additionalProperties: false
+      required: [model_name, model_version, param_set_name, param_set_version, yaml_sha256]
+      properties:
+        model_name: {type: string}
+        model_version: {type: string}
+        param_set_name: {type: string}
+        param_set_version: {type: string}
+        yaml_sha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+    Rollout:
+      type: object
+      additionalProperties: false
+      description: 一条参数集版本灰度记录。只读查询只含基础字段；写操作响应按操作附加 audit_id、scheme、binding_changed 等可选字段（重放同一幂等键返回相同的首次响应体）。
+      required: [rollout_id, scheme_id, status, canary_percent, base, target, started_by, started_at, reason, request_id, ended_at, ended_by, end_reason]
+      properties:
+        rollout_id: {type: string}
+        scheme_id: {type: string}
+        status:
+          type: string
+          enum: [canary, promoted, rolled_back]
+        canary_percent:
+          type: integer
+          minimum: 1
+          maximum: 99
+        base:
+          $ref: '#/components/schemas/RolloutBinding'
+        target:
+          $ref: '#/components/schemas/RolloutBinding'
+        started_by: {type: string}
+        started_at:
+          type: string
+          format: date-time
+        reason: {type: string}
+        request_id: {type: string}
+        ended_at:
+          type: [string, 'null']
+          format: date-time
+        ended_by:
+          type: [string, 'null']
+        end_reason:
+          type: [string, 'null']
+        audit_id:
+          type: string
+          description: 仅启动/调整/晋升/回滚写响应返回，对应各自审计记录；只读查询不返回。
+        scheme:
+          $ref: '#/components/schemas/Scheme'
+          description: 仅晋升与回滚写响应返回，为操作后最新方案视图。
+        binding_changed:
+          type: boolean
+          description: 仅回滚写响应返回；canary 状态回滚不改绑定为 false，promoted 回滚恢复基线为 true。
+    RolloutList:
+      type: object
+      additionalProperties: false
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rollout'
+        total:
+          type: integer
+          minimum: 0
+    RolloutAssignment:
+      type: object
+      additionalProperties: false
+      required: [forecast_id, rollout_id, cohort, bucket, assigned_at]
+      properties:
+        forecast_id: {type: string}
+        rollout_id: {type: string}
+        cohort:
+          type: string
+          enum: [canary, control]
+          description: 创建预报时稳定分桶的结果；canary 使用灰度目标冻结版本，control 使用方案基线版本。
+        bucket:
+          type: integer
+          minimum: 0
+          maximum: 99
+          description: 由预报请求号在对应方案灰度记录上稳定散列得到的 0–99 桶号。
+        assigned_at:
+          type: string
+          format: date-time
     ScheduleMode:
       type: string
       enum: [manual, daily, flood_season]
@@ -2580,6 +3072,11 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ForecastRunSchedule'
             - type: 'null'
+        rollout:
+          description: 该任务创建时命中的参数集版本灰度分配记录；未命中任何灰度（或早期任务）为 null。一旦分配即随任务冻结，不受后续灰度调整影响。
+          oneOf:
+            - $ref: '#/components/schemas/RolloutAssignment'
+            - type: 'null'
         points:
           type: array
           description: task_status=succeeded 时存在且按 period_index 升序；其他状态不存在。
@@ -2772,7 +3269,7 @@ components:
           description: 可选的确认备注。
     AuditAction:
       type: string
-      enum: [SCHEME_CREATED, SCHEME_ACTIVATED, SCHEME_DEACTIVATED, SCHEME_ROLLED_BACK, SCHEME_DELETED, FORECAST_REQUESTED, FORECAST_SUCCEEDED, FORECAST_FAILED, FORECAST_REPLAYED, FORECAST_RETURNED, PRODUCT_ISSUED, PRODUCT_CORRECTION_ISSUED, QC_ALERT_ACKNOWLEDGED, FORECAST_INITIAL_STATE_ADJUSTED]
+      enum: [SCHEME_CREATED, SCHEME_ACTIVATED, SCHEME_DEACTIVATED, SCHEME_ROLLED_BACK, SCHEME_DELETED, PARAM_SET_REGISTERED, ROLLOUT_STARTED, ROLLOUT_PERCENT_CHANGED, ROLLOUT_PROMOTED, ROLLOUT_ROLLED_BACK, FORECAST_REQUESTED, FORECAST_SUCCEEDED, FORECAST_FAILED, FORECAST_REPLAYED, FORECAST_RETURNED, PRODUCT_ISSUED, PRODUCT_CORRECTION_ISSUED, QC_ALERT_ACKNOWLEDGED, FORECAST_INITIAL_STATE_ADJUSTED]
     AuditLog:
       type: object
       additionalProperties: false
@@ -2851,7 +3348,7 @@ components:
     ModelParameterRef:
       type: object
       additionalProperties: false
-      description: 只传版本引用，不传参数真值；模型服务从只读登记表解析。
+      description: 版本引用；不直接内联参数键值。普通路径仅传四个版本字段，由模型服务从只读登记表解析；R4 灰度任务另由应用把已登记并冻结的参数集 YAML 文本与 SHA-256 传入模型服务，模型服务仍校验 YAML 的 16 参数结构、哈希与任务内冻结。param_set_sha256 与 param_set_yaml 必须成对出现。
       required: [model, model_version, param_set, param_set_version]
       properties:
         model:
@@ -2866,6 +3363,15 @@ components:
         param_set_version:
           type: string
           example: 1.0.0
+        param_set_sha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+          description: 可选。灰度/运行期登记版本的参数集内容 SHA-256；与 param_set_yaml 成对，校验 YAML 归一化后的内容哈希。
+        param_set_yaml:
+          type: string
+          minLength: 1
+          maxLength: 200000
+          description: 可选。运行期登记并随任务冻结的参数集 YAML 全文（非参数键值内联）；与 param_set_sha256 成对，模型服务校验其 name/version/16 参数、SHA-256 与内部参数版本一致。
     ModelState:
       type: object
       additionalProperties: false

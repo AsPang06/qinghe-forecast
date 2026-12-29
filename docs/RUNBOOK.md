@@ -46,7 +46,7 @@ python -X utf8 -m qinghe.api
 - 首次启动设置 `QINGHE_BOOTSTRAP_PASSWORD` 时创建 `forecaster`、`chief`、`admin`、`inspector` 四个演示账号，口令相同。账号已存在后修改该环境变量不会重置口令。公开部署前必须使用高强度随机凭据与正式账号管理。
 - 默认只绑定回环地址。对共享网络开放前必须配置 TLS / 反向代理、访问控制与凭据轮换。
 - 服务就绪后访问 `http://127.0.0.1:8000/ui/`，用 `curl.exe -fsS http://127.0.0.1:8000/health` 检查依赖健康状况。
-- `scripts/smoke_day28.py` 用于隔离的本地/HTTP 黄金路径验证；`scripts/ui_smoke_day28.mjs` 使用本机 Node.js 与无头 Edge 验证基础工作台；`scripts/ui_smoke_uc3_review.mjs`（课程 UC3 历史场次复盘）验证对比区、只读对比与两类 CSV 导出按钮；`scripts/ui_smoke_r6.mjs` 验证自动调度游标、queued 初态校正与受控删除三类新增控件及其权限/错误路径。复跑时为脚本指定新的工作目录、结果文件或 `QINGHE_EVIDENCE_DIR`，避免覆盖运行记录。
+- `scripts/smoke_day28.py` 用于隔离的本地/HTTP 黄金路径验证；`scripts/demo_r4_rollout.py` 演示 R4 管理员登记参数集新版本、灰度/晋升/回滚与模型服务校验；`scripts/ui_smoke_day28.mjs` 使用本机 Node.js 与无头 Edge 验证基础工作台；`scripts/ui_smoke_uc3_review.mjs`（课程 UC3 历史场次复盘）验证对比区、只读对比与两类 CSV 导出按钮；`scripts/ui_smoke_r6.mjs` 验证自动调度游标、queued 初态校正与受控删除三类新增控件及其权限/错误路径。复跑时为脚本指定新的工作目录、结果文件或 `QINGHE_EVIDENCE_DIR`，避免覆盖运行记录。
 
 ### 2.2 Docker Compose
 
@@ -154,7 +154,7 @@ docker compose -p qinghe-local-alt ps
 - 仅 `succeeded` 草稿可由 `chief` 首次签发；签发冻结签发人、时间、意见、预报及版本引用与 `content_sha256`，产品只读。首次签发幂等重放返回首次产品并追加 `PRODUCT_ISSUED`。
 - 退回须填写意见，记录 `PRODUCT_RETURNED` 并终止该草稿的签发资格，不产生产品；失败任务没有签发入口。
 - 更正须由 `chief` 基于另一份新的成功草稿显式提供 `supersedes_product_id`。目标须存在、已签发、同流域、来自不同预报且为链尾；更正创建线性链尾并写 `PRODUCT_CORRECTION_ISSUED`，不修改原预报、原产品或既有审计。系统没有产品撤回/作废接口。
-- 签发、更正、退回、质控告警等业务事件写入通知箱，再投递到本地通知 JSONL、配置的通用 webhook 或企业微信群机器人（`wecom`）。投递失败不回滚已提交业务，但体现在通知状态与健康检查中，由运维线程按间隔重试；企业微信渠道已做实网联调，短信或政务网关仍未实网联保。
+- 签发、更正、退回、质控告警等业务事件写入通知箱，再投递到本地通知 JSONL、配置的通用 webhook 或企业微信群机器人（`wecom`）。投递失败不回滚已提交业务，但体现在通知状态与健康检查中，由运维线程按间隔重试；企业微信渠道已做实网联调，短信或政务网关仍未实网联调。
 
 ### 4.5 历史场次回放、只读对比与误差分析导出（课程 UC3 历史场次复盘）
 
@@ -172,13 +172,36 @@ docker compose -p qinghe-local-alt ps
 - 成功时在同一事务写入 `scheme_deletions` 墓碑与 `SCHEME_DELETED` 审计，不物理删除方案、修订、预报或审计；普通查询不再返回该方案，重复删除为 `404`。
 - 同键同载荷重放首次结果，不产生第二份墓碑；同键异载荷返回 `409 IDEMPOTENCY_KEY_REUSED`。删除不可撤销，只能通过整库备份恢复；不要直接操作数据库删除记录。
 
+### 4.7 参数集版本登记与灰度/回滚（R4）
+
+R4 补齐“参数集新版本只追加登记 → 按活动方案灰度 → 晋升或回滚”的管理员运维链路；模型代码/结构仍只在应用启动时只读登记，**运行期不提供模型代码或结构注册**。该功能是单机任务级参数集版本分配，不在工作台新增点击控件，也不做实例级/分布式流量路由。
+
+1. **运行期登记参数集新版本（仅 `admin`）**：`POST /api/v1/param-sets`，须带 `Idempotency-Key`，JSON 请求体 `{"yaml_text":"<完整参数集 YAML 文本>","reason":"至少两个字符"}`。YAML 须包含 `name`（`[A-Za-z0-9_-]{1,64}`）、版本（仅三段数字 `x.y.z`）、`parameters` 与可选 `provenance`，且严格只含新安江 16 个参数；服务端校验有限数、物理下界与结构范围并计算 SHA-256。成功返回 `201`，响应头 `Location` 指向 `/api/v1/param-sets/{name}/{version}`，写 `PARAM_SET_REGISTERED` 审计；YAML 原文与哈希进入 `param_set_artifacts`（`source=runtime`），`param_sets` 只读且无状态字段。
+   - 同键同载荷重放返回首次结果（`201` + `Idempotency-Replayed: true`），不重复登记；同键异载荷返回 `409 IDEMPOTENCY_KEY_REUSED`。
+   - 只要 `(name, version)` 已存在即返回 `409 VERSION_CONFLICT`，同名新版本可追加，不覆盖或删除已登记版本；非法 YAML/名称/版本返回 `422`。
+   - 查询：`GET /api/v1/param-sets` 与 `GET /api/v1/param-sets/{name}/{version}` 仅 `admin` 可读；数值参数不向非管理员下发。新版本无需重启即可用于后续灰度或方案绑定。
+2. **发起灰度（仅 `admin`，仅活动方案）**：`POST /api/v1/schemes/{scheme_id}/rollouts`，须带 `Idempotency-Key`，请求体：
+
+   `{"target_model_name":"xaj","target_model_version":"<已登记模型版本>","target_param_set_name":"<参数集名>","target_param_set_version":"<x.y.z>","canary_percent":1..99,"reason":"..."}`
+
+   成功返回 `201` 与灰度记录（`rollout_id`、`status=canary`、`canary_percent`、基线/目标绑定与 YAML 指纹等）；同一方案同时只允许一个 `canary` 灰度，重复发起返回 `409 STATE_CONFLICT`（数据库部分唯一索引兜底）。
+3. **调整比例、晋升、回滚（仅 `admin`）**：
+   - `POST /api/v1/rollouts/{rollout_id}/canary`：请求体 `{"canary_percent":1..99,"reason":"..."}`，仅 `canary` 状态可用，新比例必须不同；写 `ROLLOUT_PERCENT_CHANGED` 审计。
+   - `POST /api/v1/rollouts/{rollout_id}/promote`：请求体 `{"reason":"..."}`，仅 `canary` 状态可用；把方案绑定切到目标模型/参数集版本、生成新方案修订与 `ROLLOUT_PROMOTED` 审计，状态置 `promoted`，不需要也不允许先调到 100%。
+   - `POST /api/v1/rollouts/{rollout_id}/rollback`：请求体 `{"reason":"..."}`。`canary` 阶段回滚只终止灰度、方案绑定不变（不写新方案修订）；`promoted` 阶段回滚把方案绑定恢复为该灰度启动时冻结的基线版本、生成新方案修订；两者都写 `ROLLOUT_ROLLED_BACK` 审计并置 `rolled_back`。
+   - 收紧/调整比例只影响之后新建的预报；`promoted`/`rolled_back` 均为一次性终态，换新幂等键再次 promote/rollback 返回 `409 STATE_CONFLICT`。操作失败或状态冲突时先查询灰度当前状态，不要反复重试或直接改库。
+4. **分桶与版本冻结**：灰度期间新建预报按 `SHA-256(rollout_id + ":" + forecast_id)` 前 4 字节大端整数 `mod 100` 得 `bucket`；`bucket < canary_percent` 为 `canary` 组，冻结目标参数集版本与 YAML SHA-256；否则为 `control` 组，沿用方案当前绑定版本。两组分配都写入不可改删的 `forecast_rollout_assignments`（`forecast_id` 主键、`rollout_id`、`cohort`、`bucket`、`assigned_at`）；预报行同时冻结命中的模型/参数集版本与 YAML 指纹。调整比例、晋升或回滚不追溯改变既有预报与已签发产品。运行期版本的 YAML 原文与 SHA-256 随受保护任务载荷下发，模型服务再次校验名称、版本、哈希与 16 参数后才计算；内置磁盘参数集按只读文件校验（携带 YAML/SHA 时同样核对）。
+5. **自动终止与受控删除**：方案停用，或同流域方案被新激活/新回滚取代时，原方案上仍为 `canary` 的灰度自动置 `rolled_back`，写 `ROLLOUT_ROLLED_BACK` 审计并在 `details.automatic` 标记 `true`、`end_reason` 记录 `SCHEME_DEACTIVATED`/`SCHEME_DISPLACED_BY_ACTIVATION`/`SCHEME_DISPLACED_BY_ROLLBACK`。已存在灰度历史的方案不可受控删除，返回冲突。
+6. **查询（四个已登录角色只读）**：`GET /api/v1/schemes/{scheme_id}/rollouts`、`GET /api/v1/rollouts`（可选 `scheme_id` 过滤）返回 `{"items": [...], "total": n}`，`GET /api/v1/rollouts/{rollout_id}` 返回单条灰度记录；每条记录含 `base`（基线绑定与 YAML 指纹）、`target`（目标绑定与 YAML 指纹）、比例、发起/结束人与原因及状态。逐条预报的分桶分配（`cohort`、`bucket`、`rollout_id`）记录在该预报详情的 `rollout` 字段，而非灰度记录的 `assignments` 字段。参数集列表/详情查询限 `admin`。
+7. **演示与复现**：在仓库根目录 `python -X utf8 scripts/demo_r4_rollout.py` 运行管理员 API 演示（独立临时应用库/测试客户端，演示登记新版本、起报基线、50% 灰度、调整比例、晋升/回滚与模型服务调用校验，不修改 `var/` 正式库）；日志见 [`report/build/r4-demo.log`](../report/build/r4-demo.log)。专项测试：`$env:PYTHONPATH='src;tests'; python -X utf8 -m pytest tests/test_r4_rollout.py -q`，日志 [`report/build/r4-rollout.log`](../report/build/r4-rollout.log)。使用真实服务时先按 §2 启动双进程，再用管理员会话调用上述 HTTP 接口；不要用管理员以外的角色或省略 `Idempotency-Key`。
+
 ## 5. 角色与权限
 
 | 角色 | 主要权限 |
 |---|---|
 | `forecaster` | 查询当前用户、事件与站点序列、方案、预报与已签发产品；提交预报、发起回放、导出逐时段 CSV、只读对比与导出误差分析 CSV；不能签发、退回、校正、确认告警或管理方案 |
 | `chief` | 退回草稿、首次签发、更正已签发产品、校正排队预报初态；可查看一般业务数据与调度游标，只读对比与导出两类 CSV；不能发起预报、管理方案、确认告警或查看审计列表 |
-| `admin` | 只读查看启动时登记的 16 个模型参数（`K/WUM/WLM/WDM/C/B/IM/SM/EX/KI/KG/CS/CI/CG/KE/X`）的参数集（`param_sets`，无状态字段）与审计，登记、激活、停用、回滚、受控删除方案；查看质控告警与运行监控，只读对比与导出两类 CSV；不能签发、退回、校正初态或确认告警；公开契约不提供用户管理、参数集修改/运行期注册或直接改业务记录接口 |
+| `admin` | 查看已登记的 16 个模型参数（`K/WUM/WLM/WDM/C/B/IM/SM/EX/KI/KG/CS/CI/CG/KE/X`）的参数集（`param_sets`，无状态字段）与审计；运行期登记新的只读参数集版本（原文与 SHA-256 冻结、不可改删），对活动方案发起/调整/晋升/回滚参数集灰度；登记、激活、停用、回滚、受控删除方案；查看质控告警与运行监控，只读对比与导出两类 CSV；不能签发、退回、校正初态或确认告警；公开契约不提供用户管理、修改/删除已登记参数集、运行期注册模型代码/结构或直接改业务记录接口 |
 | `inspector` | 查询资料、预报、调度游标、已签发产品；唯一可确认质控告警的角色；可查看日监控与告警，只读对比与导出两类 CSV；不能签发、校正、管理方案或查看审计列表 |
 
 `/health` 公开；监控日统计限 `inspector`/`admin`；审计列表限 `admin`。对比、逐时段 CSV 导出与误差分析 CSV 导出限四个已登录角色只读访问。所有写操作都经服务端 RBAC 与业务状态校验，越权返回 `403`，非法状态迁移返回 `409`。角色固定为 `admin`/`forecaster`/`chief`/`inspector`，不存在 `duty` 等别名。
@@ -223,6 +246,7 @@ if ($LASTEXITCODE -ne 0) { throw 'backup_restore_drill failed' }
 | 预报 `failed` | 读任务失败码和 `model-calls.jsonl`；不可重试错误修正输入/配置/模型恢复后重新起报或回放。不要改 `attempt_count` 或终态 |
 | 调度 `blocked` / `exhausted` | 查看游标 `terminal_reason`、前序任务与输入片段；`blocked` 修复前序故障后评估人工起报，`exhausted` 补数据或新建方案；无公共游标重置接口 |
 | 通知待重试或失败 | 检查本地通知目录权限与 `QINGHE_NOTIFICATION_WEBHOOK_URL` 可达性；确认 `QINGHE_OPERATIONS_WORKER_ENABLED`；已提交业务不会回滚 |
+| 参数集登记/灰度操作返回 `409` | 参数集登记重复版本先核对 `(name, version)`，如需变更改用新版本号；灰度启动冲突先查询方案是否已有 `canary` 或方案是否仍为 `active`；对终态灰度 promote/rollback 属预期拒绝，可重新查询记录并用新键发起下一次灰度，不要改库或删除历史分配 |
 | 端口被占用 | 用 `docker ps -a` 或系统端口工具确认占用者；Compose 并排实例使用独立 `-p` 与 `QINGHE_HTTP_PORT`。停旧项目前核对镜像、项目与卷，保留数据时不要删卷 |
 | 日志或磁盘异常 | 检查 `QINGHE_LOG_DIR` 权限与磁盘剩余；日志不轮转，长期运行须外部轮转；磁盘或数据库检查失败时先停新任务再恢复备份 |
 | 备份恢复失败 | 保留 `--result-json`、日志与现场目录，确认三个目录互不重叠且目标为空、SQLite 完整性正常；失败结果不得记作通过 |
@@ -231,4 +255,4 @@ if ($LASTEXITCODE -ne 0) { throw 'backup_restore_drill failed' }
 
 - 系统使用本地演示账号与回环地址，公开部署前必须配置强随机凭据、TLS / 反向代理、最小网络暴露与账号管理；不要提交 `.env`、真实凭据、本地数据库或用户数据。
 - 产品、快照、审计与墓碑由数据库约束和触发器保护，但 SQLite 文件属主可绕过触发器；系统不宣称外部公证级防篡改。应用级审计、哈希链和受控删除是追溯机制，不等同电子签名或第三方审计。
-- 当前实现面向单机演示；未提供生产自动定时备份、并发写入下的跨资产一致性、RPO/RTO、异地灾备、多节点高可用、跨浏览器矩阵、安全渗透、压力/容量/长稳验证或真实第三方通知联保。详细验证范围与残余风险见[测试报告](测试报告.md)。
+- 当前实现面向单机演示；未提供生产自动定时备份、并发写入下的跨资产一致性、RPO/RTO、异地灾备、多节点高可用、跨浏览器矩阵、安全渗透、压力/容量/长稳验证，或短信/政务网关等真实第三方通知联调（企业微信群机器人已做真实值班群告警与时延演练）。详细验证范围与残余风险见[测试报告](测试报告.md)。

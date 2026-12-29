@@ -19,7 +19,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from . import __version__ as APP_VERSION
 from .adjustments import adjust_initial_state
-from .config import load_named_param_set
 from .errors import ApiError, install_error_handlers
 from .forecast_worker import ForecastWorker
 from .operations_worker import OperationsWorker
@@ -35,6 +34,11 @@ from .observability import (
 )
 from .products import get_forecast_product, get_product, issue_product, return_forecast
 from .qc import acknowledge_alert, get_daily_monitoring
+from .registry import verify_registered_param_set
+from .rollout import (
+    change_canary_percent, list_rollouts, param_set_view, promote_rollout, register_param_set,
+    rollback_rollout, start_rollout,
+)
 from .scheduler import ScheduleWorker
 from .security import bootstrap_application, create_session, hash_password, hash_session_token, verify_password
 from .settings import Settings
@@ -45,6 +49,7 @@ ROLES = ("forecaster", "chief", "admin", "inspector")
 # 顶层别名：api.py 使用 postponed annotations，局部 Literal 无法被 FastAPI 解析。
 AuditAction = Literal[
     "SCHEME_CREATED", "SCHEME_ACTIVATED", "SCHEME_DEACTIVATED", "SCHEME_ROLLED_BACK", "SCHEME_DELETED",
+    "PARAM_SET_REGISTERED", "ROLLOUT_STARTED", "ROLLOUT_PERCENT_CHANGED", "ROLLOUT_PROMOTED", "ROLLOUT_ROLLED_BACK",
     "FORECAST_REQUESTED", "FORECAST_SUCCEEDED", "FORECAST_FAILED", "FORECAST_REPLAYED",
     "FORECAST_INITIAL_STATE_ADJUSTED",
     "FORECAST_RETURNED", "PRODUCT_ISSUED", "PRODUCT_CORRECTION_ISSUED", "QC_ALERT_ACKNOWLEDGED",
@@ -80,6 +85,29 @@ class SchemeCreateRequest(StrictModel):
 
 
 class SchemeTransitionRequest(StrictModel):
+    reason: str = Field(min_length=2, max_length=500)
+
+
+class ParamSetRegisterRequest(StrictModel):
+    yaml_text: str = Field(min_length=1, max_length=200_000)
+    reason: str = Field(min_length=2, max_length=500)
+
+
+class RolloutStartRequest(StrictModel):
+    target_model_name: Literal["xaj"]
+    target_model_version: str = Field(min_length=1, max_length=64)
+    target_param_set_name: str = Field(min_length=1, max_length=64)
+    target_param_set_version: str = Field(min_length=1, max_length=64)
+    canary_percent: int = Field(ge=1, le=99)
+    reason: str = Field(min_length=2, max_length=500)
+
+
+class RolloutCanaryRequest(StrictModel):
+    canary_percent: int = Field(ge=1, le=99)
+    reason: str = Field(min_length=2, max_length=500)
+
+
+class RolloutReasonRequest(StrictModel):
     reason: str = Field(min_length=2, max_length=500)
 
 
@@ -219,8 +247,12 @@ def _event_view(row: Any) -> dict[str, Any]:
     return {"event_id": row["event_id"], "purpose": purpose, "start_at": row["start_time"], "end_at": row["end_time"], "n_periods": int(row["n_periods"]), "is_holdout": bool(row["is_holdout"])}
 
 
-def _param_view(row: Any) -> dict[str, Any]:
-    return {"name": row["name"], "version": row["version"], "yaml_sha256": row["yaml_sha256"], "parameters": parse_json(row["parameters_json"]), "provenance": parse_json(row["provenance_json"])}
+def _param_view(row: Any, artifact_row: Any | None = None) -> dict[str, Any]:
+    if artifact_row is None and "source" in row.keys():
+        artifact_row = {
+            "source": row["source"], "registered_by": row["registered_by"], "registered_at": row["registered_at"],
+        }
+    return param_set_view(row, artifact_row)
 
 
 def _alert_view(row: Any) -> dict[str, Any]:
@@ -341,14 +373,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/v1/param-sets")
     async def param_sets(user: AuthContext = Depends(require_roles("admin"))):
         with closing(connect(settings.app_db_path)) as conn:
-            rows = conn.execute("SELECT * FROM param_sets ORDER BY name,version").fetchall()
-        items = [_param_view(row) for row in rows]
+            rows = conn.execute(
+                """SELECT p.*, a.source, a.registered_by
+                   FROM param_sets p LEFT JOIN param_set_artifacts a
+                     ON a.name=p.name AND a.version=p.version ORDER BY p.name,p.version"""
+            ).fetchall()
+        items = [_param_view(row, None) for row in rows]
         return {"items": items, "total": len(items)}
+
+    @app.post("/api/v1/param-sets", status_code=201)
+    async def param_set_register(
+        payload: ParamSetRegisterRequest, request: Request,
+        idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+        user: AuthContext = Depends(require_roles("admin")),
+    ):
+        status, body, headers = await asyncio.to_thread(
+            register_param_set, str(settings.app_db_path), Actor.from_user(user),
+            payload.model_dump(mode="json"), idempotency_key, request.state.request_id,
+        )
+        return JSONResponse(status_code=status, content=body, headers=headers)
 
     @app.get("/api/v1/param-sets/{name}/{version}")
     async def param_set(name: str, version: str, user: AuthContext = Depends(require_roles("admin"))):
         with closing(connect(settings.app_db_path)) as conn:
-            row = conn.execute("SELECT * FROM param_sets WHERE name=? AND version=?", (name, version)).fetchone()
+            row = conn.execute(
+                """SELECT p.*, a.source, a.registered_by
+                   FROM param_sets p LEFT JOIN param_set_artifacts a
+                     ON a.name=p.name AND a.version=p.version WHERE p.name=? AND p.version=?""",
+                (name, version),
+            ).fetchone()
         if row is None:
             raise ApiError(404, "RESOURCE_NOT_FOUND", "请求的参数集不存在")
         return _param_view(row)
@@ -455,6 +508,77 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/v1/schemes/{scheme_id}/schedule")
     async def scheme_schedule(scheme_id: str, user: AuthContext = Depends(require_roles(*ROLES))):
         return get_scheme_schedule(str(settings.app_db_path), scheme_id)
+
+    # ------------------------------------------------------------------
+    # R4：版本灰度发布与回滚。全员可读，仅 admin 可发起/调整/晋级/回滚。
+    # ------------------------------------------------------------------
+    @app.get("/api/v1/schemes/{scheme_id}/rollouts")
+    async def scheme_rollouts(scheme_id: str, user: AuthContext = Depends(require_roles(*ROLES))):
+        items = list_rollouts(str(settings.app_db_path), scheme_id=scheme_id)
+        return {"items": items, "total": len(items)}
+
+    @app.get("/api/v1/rollouts")
+    async def rollouts_list(
+        scheme_id: str | None = Query(None, min_length=1),
+        user: AuthContext = Depends(require_roles(*ROLES)),
+    ):
+        items = list_rollouts(str(settings.app_db_path), scheme_id=scheme_id)
+        return {"items": items, "total": len(items)}
+
+    @app.get("/api/v1/rollouts/{rollout_id}")
+    async def rollout_detail(rollout_id: str, user: AuthContext = Depends(require_roles(*ROLES))):
+        items = list_rollouts(str(settings.app_db_path), rollout_id=rollout_id)
+        if not items:
+            raise ApiError(404, "RESOURCE_NOT_FOUND", "请求的版本灰度记录不存在")
+        return items[0]
+
+    @app.post("/api/v1/schemes/{scheme_id}/rollouts", status_code=201)
+    async def rollout_start(
+        scheme_id: str, payload: RolloutStartRequest, request: Request,
+        idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+        user: AuthContext = Depends(require_roles("admin")),
+    ):
+        status, body, headers = await asyncio.to_thread(
+            start_rollout, str(settings.app_db_path), Actor.from_user(user), scheme_id,
+            payload.model_dump(mode="json"), idempotency_key, request.state.request_id,
+        )
+        return JSONResponse(status_code=status, content=body, headers=headers)
+
+    @app.post("/api/v1/rollouts/{rollout_id}/canary")
+    async def rollout_canary(
+        rollout_id: str, payload: RolloutCanaryRequest, request: Request,
+        idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+        user: AuthContext = Depends(require_roles("admin")),
+    ):
+        status, body, headers = await asyncio.to_thread(
+            change_canary_percent, str(settings.app_db_path), Actor.from_user(user), rollout_id,
+            payload.model_dump(mode="json"), idempotency_key, request.state.request_id,
+        )
+        return JSONResponse(status_code=status, content=body, headers=headers)
+
+    @app.post("/api/v1/rollouts/{rollout_id}/promote")
+    async def rollout_promote(
+        rollout_id: str, payload: RolloutReasonRequest, request: Request,
+        idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+        user: AuthContext = Depends(require_roles("admin")),
+    ):
+        status, body, headers = await asyncio.to_thread(
+            promote_rollout, str(settings.app_db_path), Actor.from_user(user), rollout_id,
+            payload.reason, idempotency_key, request.state.request_id,
+        )
+        return JSONResponse(status_code=status, content=body, headers=headers)
+
+    @app.post("/api/v1/rollouts/{rollout_id}/rollback")
+    async def rollout_rollback(
+        rollout_id: str, payload: RolloutReasonRequest, request: Request,
+        idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+        user: AuthContext = Depends(require_roles("admin")),
+    ):
+        status, body, headers = await asyncio.to_thread(
+            rollback_rollout, str(settings.app_db_path), Actor.from_user(user), rollout_id,
+            payload.reason, idempotency_key, request.state.request_id,
+        )
+        return JSONResponse(status_code=status, content=body, headers=headers)
 
     # ------------------------------------------------------------------
     # 预报与结果（核心业务贯通阶段 C2/C3）。POST 只入队，后台执行器异步调用独立模型服务。
@@ -623,13 +747,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         started = time.perf_counter()
         try:
             with closing(connect(settings.app_db_path)) as conn:
-                rows = conn.execute("SELECT name,version,file_name,yaml_sha256 FROM param_sets ORDER BY name,version").fetchall()
-            if not rows:
-                raise ValueError("empty registry")
-            for row in rows:
-                disk = load_named_param_set(row["name"])
-                if disk.sha256 != row["yaml_sha256"] or disk.version != row["version"] or disk.path.name != row["file_name"]:
-                    raise ValueError("checksum mismatch")
+                rows = conn.execute("SELECT name,version FROM param_sets ORDER BY name,version").fetchall()
+                if not rows:
+                    raise ValueError("empty registry")
+                for row in rows:
+                    verify_registered_param_set(conn, row["name"], row["version"])
             checks["param_registry"] = {"status": "ok", "latency_ms": round((time.perf_counter() - started) * 1000.0, 3)}
         except Exception:
             checks["param_registry"] = {"status": "degraded", "message": "参数登记不可用或校验和不一致"}

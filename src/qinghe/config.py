@@ -106,6 +106,29 @@ def load_param_set(path: Path | str) -> ParamSet:
     return validate_param_document(doc, source=str(path), sha256=hashlib.sha256(raw).hexdigest())
 
 
+def load_param_set_text(
+    text: str, source: str = "<registered>", expected_sha256: str | None = None
+) -> ParamSet:
+    """校验登记/传输中的 YAML 文本；摘要按 UTF-8 原始字节计算。
+
+    运行期登记的参数集不依赖共享文件系统：应用把只读副本随内部请求传给
+    模型服务，接收方必须同时校验 SHA-256、结构与名称/版本，避免信任调用方
+    传入的裸数值参数。
+    """
+
+    if not isinstance(text, str) or not text.strip():
+        raise ConfigError(f"{source}: YAML 文本不能为空")
+    raw = text.encode("utf-8")
+    sha256 = hashlib.sha256(raw).hexdigest()
+    if expected_sha256 is not None and sha256 != expected_sha256:
+        raise ConfigError(f"{source}: YAML 摘要与期望值不一致")
+    try:
+        doc = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        raise ConfigError(f"{source}: 无法解析 UTF-8 YAML：{exc}") from exc
+    return validate_param_document(doc, source=source, sha256=sha256)
+
+
 def load_named_param_set(name: str) -> ParamSet:
     """按名称加载 ``configs/params/qinghe/<name>.yaml``。"""
 

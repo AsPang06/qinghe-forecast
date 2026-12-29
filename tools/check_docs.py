@@ -34,7 +34,7 @@ PENDING_ARTIFACTS = {
     "report/青河流域洪水预报系统（二期）总结报告_v3.0.docx",
 }
 
-# 关键事实基准（2026-12-29 当前工作树）。
+# 关键事实基准（2026-12-29 R4 完成后当前工作树）。
 CANONICAL_PARAMS = "K/WUM/WLM/WDM/C/B/IM/SM/EX/KI/KG/CS/CI/CG/KE/X"
 EXPECTED_FR = [f"FR-{i:02d}" for i in range(1, 29)]
 EXPECTED_E = ["E-01", "E-02", "E-03", "E-04"]
@@ -55,50 +55,54 @@ E_HEADINGS = [
 ]
 REQUIRED_FACTS: dict[str, list[str]] = {
     "README.md": [
-        "99 passed", "60 subtests", "34 operations", "12 app_writes", "75 schemas", "287 refs",
-        "85%", "0.2.0", "checks=23", "checks=42", "screenshots=9",
+        "103 passed", "60 subtests", "42 operations", "17 app_writes", "84 schemas", "348 refs",
+        "86%", "0.2.0", "checks=23", "checks=42", "screenshots=9",
         "课程 UC3 历史场次复盘", "v3.0.pdf", "v3.0.docx",
-        "tests/test_day30_increments.py",
+        "tests/test_day30_increments.py", "tests/test_r4_rollout.py",
+        "registerParamSet", "changeRolloutCanary",
         "admin", "forecaster", "chief", "inspector",
     ],
     "docs/SRS.md": [
-        "99 passed", "60 subtests", "0 failed", "0 skipped",
-        "34 operations", "12 app_writes", "75 schemas", "287 refs", "85%", "0.2.0",
+        "103 passed", "60 subtests", "0 failed", "0 skipped",
+        "42 operations", "17 app_writes", "84 schemas", "348 refs", "86%", "0.2.0",
         "checks=23", "checks=42", "screenshots=9", "v3.0",
         "课程 UC3 历史场次复盘", CANONICAL_PARAMS, "param_sets", "无状态",
-        "tests/test_uc3_review.py", "tests/test_day30_increments.py",
+        "tests/test_uc3_review.py", "tests/test_day30_increments.py", "tests/test_r4_rollout.py",
+        "registerParamSet", "changeRolloutCanary", "ROLLOUT_ROLLED_BACK",
         "QINGHE_MONITORING_ROLLING_DAYS", "QINGHE_ACCURACY_GRADE_THRESHOLDS", "configs/qc/rules.yaml",
         "admin", "forecaster", "chief", "inspector",
     ],
     "docs/测试报告.md": [
-        "99 passed", "60 subtests", "0 failed", "0 skipped",
-        "34 operations", "12 app_writes", "75 schemas", "287 refs", "85%", "0.2.0",
+        "103 passed", "60 subtests", "0 failed", "0 skipped",
+        "42 operations", "17 app_writes", "84 schemas", "348 refs", "86%", "0.2.0",
         "checks=23", "checks=42", "screenshots=1", "screenshots=9",
         "v3.0.pdf", "tests/test_uc3_review.py", "课程 UC3 历史场次复盘",
-        "tests/test_day30_increments.py",
+        "tests/test_day30_increments.py", "tests/test_r4_rollout.py", "r4-rollout.log", "r4-demo.log",
         "R4", "R6", "R7", "R8", "R9",
         "admin", "forecaster", "chief", "inspector", "归档", "本次实测",
     ],
     "docs/domain-model.md": [
-        "34 operations", "75 schemas", "287 refs", "0.2.0", "param_sets", "无状态",
-        CANONICAL_PARAMS, "tests/test_uc3_review.py",
+        "42 operations", "17 app_writes", "84 schemas", "348 refs", "0.2.0", "param_sets", "无状态",
+        CANONICAL_PARAMS, "tests/test_uc3_review.py", "tests/test_r4_rollout.py", "ROLLOUT_ROLLED_BACK",
         "admin", "forecaster", "chief", "inspector",
     ],
     "docs/architecture.md": [
-        "34 operations", "12 app_writes", "75 schemas", "287 refs", "v3.0.pdf",
+        "42 operations", "17 app_writes", "84 schemas", "348 refs", "v3.0.pdf",
         "compareForecasts", "getForecastErrorAnalysis", "getForecastExport",
+        "ROLLOUT_STARTED", "ROLLOUT_PROMOTED", "ROLLOUT_ROLLED_BACK",
     ],
     "docs/RUNBOOK.md": [
         "checks=23", "screenshots=1", "v3.0.pdf",
         "QINGHE_MONITORING_ROLLING_DAYS", "QINGHE_ACCURACY_GRADE_THRESHOLDS",
-        "param_sets", "chief", "inspector", "forecaster", "admin",
+        "param_sets", "tests/test_r4_rollout.py", "ROLLOUT_ROLLED_BACK",
+        "chief", "inspector", "forecaster", "admin",
     ],
     "docs/adr/0003-contract-first-openapi-and-trust-boundary.md": [
-        "34 operations", "12 app_writes", "75 schemas", "287 refs", "0.2.0",
+        "42 operations", "17 app_writes", "84 schemas", "348 refs", "0.2.0",
     ],
     "docs/adr/0005-observability-retry-and-quality-gates.md": [
-        "99", "85%", "--fail-under=80", "34 operations", "12 app_writes", "75 schemas", "287 refs",
-        "R4",
+        "103", "86%", "--fail-under=80", "42 operations", "17 app_writes", "84 schemas", "348 refs",
+        "tests/test_r4_rollout.py", "R4",
     ],
 }
 

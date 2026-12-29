@@ -76,11 +76,17 @@ def _register_param_sets(conn) -> None:
 
     for path in sorted(PARAM_SETS_DIR.glob("*.yaml")):
         param_set = load_named_param_set(path.stem)
+        yaml_text = path.read_text(encoding="utf-8")
         conn.execute(
             "INSERT OR IGNORE INTO param_sets(name,version,file_name,yaml_sha256,parameters_json,provenance_json,registered_at) VALUES(?,?,?,?,?,?,?)",
             (param_set.name, param_set.version, path.name, param_set.sha256,
              json.dumps(dict(param_set.parameters), ensure_ascii=False, sort_keys=True),
              json.dumps(dict(param_set.provenance), ensure_ascii=False, sort_keys=True), now_utc()),
+        )
+        # R4：内容副本用于摘要链复核与随内部请求交给模型服务；已登记项保持只读。
+        conn.execute(
+            "INSERT OR IGNORE INTO param_set_artifacts(name,version,yaml_text,yaml_sha256,source,registered_by,request_id) VALUES(?,?,?,?, 'bootstrap',NULL,NULL)",
+            (param_set.name, param_set.version, yaml_text, param_set.sha256),
         )
 
 

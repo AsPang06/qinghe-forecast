@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import math
@@ -179,8 +180,16 @@ class ForecastWorker:
             raise ForecastFailure("MODEL_SERVICE_NOT_CONFIGURED", "模型服务尚未配置内部凭据，无法执行预报", False)
         with closing(connect(str(self.settings.app_db_path))) as conn:
             snapshot = conn.execute("SELECT * FROM input_snapshots WHERE snapshot_id=?", (row["snapshot_id"],)).fetchone()
+            artifact = conn.execute(
+                "SELECT yaml_text,yaml_sha256 FROM param_set_artifacts WHERE name=? AND version=?",
+                (row["frozen_param_set_name"], row["frozen_param_set_version"]),
+            ).fetchone()
         if snapshot is None:
             raise ForecastFailure("INPUT_SNAPSHOT_UNAVAILABLE", "预报的冻结输入快照不可用", False)
+        if artifact is None or artifact["yaml_sha256"] != row["frozen_yaml_sha256"] or (
+            hashlib.sha256(artifact["yaml_text"].encode("utf-8")).hexdigest() != artifact["yaml_sha256"]
+        ):
+            raise ForecastFailure("PARAMETER_SET_UNAVAILABLE", "预报的冻结参数集不可用", False)
         try:
             payload = json.loads(snapshot["payload_json"])
             model_request = {
@@ -191,6 +200,8 @@ class ForecastWorker:
                     "model_version": row["frozen_model_version"],
                     "param_set": row["frozen_param_set_name"],
                     "param_set_version": row["frozen_param_set_version"],
+                    "param_set_sha256": artifact["yaml_sha256"],
+                    "param_set_yaml": artifact["yaml_text"],
                 },
                 "input": {
                     "rain_mm": payload["rain_mm"],

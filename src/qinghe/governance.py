@@ -18,8 +18,8 @@ from dataclasses import dataclass
 from typing import Any, Literal
 from uuid import uuid4
 
-from .config import ConfigError, load_named_param_set
 from .errors import ApiError
+from .registry import verify_registered_param_set
 from .storage import connect
 from .timeutil import canonical_json, now_utc, parse_json
 
@@ -27,6 +27,7 @@ ROLES = ("forecaster", "chief", "admin", "inspector")
 SCHEDULE_MODES = ("manual", "daily", "flood_season", "custom")
 AUDIT_ACTIONS = (
     "SCHEME_CREATED", "SCHEME_ACTIVATED", "SCHEME_DEACTIVATED", "SCHEME_ROLLED_BACK", "SCHEME_DELETED",
+    "PARAM_SET_REGISTERED", "ROLLOUT_STARTED", "ROLLOUT_PERCENT_CHANGED", "ROLLOUT_PROMOTED", "ROLLOUT_ROLLED_BACK",
     "FORECAST_REQUESTED", "FORECAST_SUCCEEDED", "FORECAST_FAILED", "FORECAST_REPLAYED",
     "FORECAST_INITIAL_STATE_ADJUSTED",
     "FORECAST_RETURNED", "PRODUCT_ISSUED", "PRODUCT_CORRECTION_ISSUED", "QC_ALERT_ACKNOWLEDGED",
@@ -356,19 +357,19 @@ def create_scheme(
             ).fetchone()
             if model_row is None:
                 raise validation_error("model_version", "unknown_model_version", "引用的模型版本未登记")
-            param_row = conn.execute(
-                "SELECT * FROM param_sets WHERE name=? AND version=?",
-                (payload["param_set_name"], payload["param_set_version"]),
-            ).fetchone()
-            if param_row is None:
-                raise validation_error("param_set_version", "unknown_param_set_version", "引用的参数集版本未登记")
             try:
-                disk = load_named_param_set(payload["param_set_name"])
-                if disk.version != payload["param_set_version"] or disk.sha256 != param_row["yaml_sha256"]:
-                    raise ValueError("parameter registry checksum/version mismatch")
-            except (ConfigError, OSError, ValueError):
+                verify_registered_param_set(
+                    conn, payload["param_set_name"], payload["param_set_version"]
+                )
+            except ValueError:
+                # 区分“未登记”与“登记后内容校验失败”的既有错误边界。
+                exists = conn.execute(
+                    "SELECT 1 FROM param_sets WHERE name=? AND version=?",
+                    (payload["param_set_name"], payload["param_set_version"]),
+                ).fetchone()
+                if exists is None:
+                    raise validation_error("param_set_version", "unknown_param_set_version", "引用的参数集版本未登记") from None
                 raise validation_error("param_set_name", "parameter_registry_unverified", "参数登记与冻结文件校验不一致") from None
-
             now = now_utc()
             scheme_id = new_id("sch_", 12)
             conn.execute(
@@ -443,6 +444,25 @@ def transition_scheme(
     request_sha = payload_hash({"action": action, "scheme_id": scheme_id, "reason": reason})
     scope = f"scheme.{action}:{scheme_id}"
     audit_action = {"activate": "SCHEME_ACTIVATED", "deactivate": "SCHEME_DEACTIVATED", "rollback": "SCHEME_ROLLED_BACK"}[action]
+
+    def _abort_open_rollouts(conn: Any, target_scheme_id: str, moment: str, trigger: str) -> None:
+        open_rows = conn.execute(
+            "SELECT * FROM version_rollouts WHERE scheme_id=? AND status='canary'", (target_scheme_id,)
+        ).fetchall()
+        for open_row in open_rows:
+            end_reason = f"方案状态变化自动结束灰度（{trigger}）"
+            conn.execute(
+                "UPDATE version_rollouts SET status='rolled_back', ended_at=?, ended_by=?, end_reason=? WHERE rollout_id=? AND status='canary'",
+                (moment, actor.user_id, end_reason, open_row["rollout_id"]),
+            )
+            append_audit(
+                conn, actor=actor, action="ROLLOUT_ROLLED_BACK", entity_type="rollout",
+                entity_id=open_row["rollout_id"], from_state="canary", to_state="rolled_back",
+                reason=end_reason,
+                details={"scheme_id": target_scheme_id, "automatic": True, "trigger": trigger},
+                request_id=request_id, occurred_at=moment,
+            )
+
     with closing(connect(db_path)) as conn:
         conn.execute("BEGIN IMMEDIATE")
         try:
@@ -478,6 +498,7 @@ def transition_scheme(
                     (now, current_active["scheme_id"]),
                 )
                 _record_scheme_revision(conn, current_active["scheme_id"], "SCHEME_DISPLACED_BY_ACTIVATION", now)
+                _abort_open_rollouts(conn, current_active["scheme_id"], now, "SCHEME_DISPLACED_BY_ACTIVATION")
                 displaced = {"scheme_id": current_active["scheme_id"], "revision_before": int(current_active["revision"])}
             elif action == "rollback" and current_active is not None:
                 conn.execute(
@@ -485,6 +506,7 @@ def transition_scheme(
                     (now, current_active["scheme_id"]),
                 )
                 _record_scheme_revision(conn, current_active["scheme_id"], "SCHEME_DISPLACED_BY_ROLLBACK", now)
+                _abort_open_rollouts(conn, current_active["scheme_id"], now, "SCHEME_DISPLACED_BY_ROLLBACK")
                 displaced = {"scheme_id": current_active["scheme_id"], "revision_before": int(current_active["revision"])}
 
             if action == "deactivate":
@@ -493,6 +515,7 @@ def transition_scheme(
                     (now, scheme_id),
                 )
                 previous_active_id = scheme_id
+                _abort_open_rollouts(conn, scheme_id, now, "SCHEME_DEACTIVATED")
             elif action == "activate":
                 conn.execute(
                     """UPDATE schemes SET status='active', revision=revision+1,
@@ -592,6 +615,14 @@ def delete_scheme(
                 raise ApiError(
                     409, "STATE_CONFLICT", "已产生预报或调度结果的方案须保留历史，请停用而不要删除",
                     {"forecasts": forecast_count, "schedule_runs": run_count},
+                )
+            rollout_count = int(
+                conn.execute("SELECT COUNT(*) AS n FROM version_rollouts WHERE scheme_id=?", (scheme_id,)).fetchone()["n"]
+            )
+            if rollout_count:
+                raise ApiError(
+                    409, "STATE_CONFLICT", "已登记版本灰度记录的方案须保留历史，请停用而不要删除",
+                    {"rollout_records": rollout_count},
                 )
             now = now_utc()
             conn.execute(

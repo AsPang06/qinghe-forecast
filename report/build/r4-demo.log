@@ -1,0 +1,10 @@
+[1] 真实模型服务已就绪: http://127.0.0.1:54849
+[2] 活动方案 sch_82f6c93d5d88 已启用；灰度前预报 fc_744c28724df5430c 冻结参数集 calib-2023A@1.0.0，rollout=None
+[3] 登记参数集 calib-2024-rollout@2.0.0 source=runtime sha256=bc952aa6fc3abe57… audit=aud_1f8094b54aa642b6；幂等重放=201 同结果，重复版本=409 VERSION_CONFLICT
+[4] 灰度 ro_f81f305072b94842 已启动 status=canary 50%→70%；base=calib-2023A@1.0.0 target=calib-2024-rollout@2.0.0
+[5] 灰度期真实模型调用成功：canary 预报 fc_ee11941afe544c29 bucket=46 冻结 calib-2024-rollout@2.0.0（模型服务已校验 YAML/SHA）；control 预报 fc_9e72b3def6284e86 bucket=70 沿用 calib-2023A@1.0.0
+[6] 晋升成功 status=promoted 绑定=calib-2024-rollout@2.0.0 修订=3；晋升后预报 fc_2322c1ed93a647b7 使用目标版本、rollout=null；历史 canary 预报冻结不变
+[7] 晋升后回滚成功 status=rolled_back binding_changed=true 绑定恢复=calib-2023A@1.0.0 修订=4；回滚后预报 fc_d40453d178d343db 使用基线，旧预报均不变
+[8] canary 阶段直接回滚成功 status=rolled_back binding_changed=false 方案仍绑定基线、修订不变（4）
+[9] 四角色只读灰度列表 total=2；审计链 ok=true；灰度审计动作序列=['ROLLOUT_STARTED', 'ROLLOUT_PERCENT_CHANGED', 'ROLLOUT_PROMOTED', 'ROLLOUT_ROLLED_BACK', 'ROLLOUT_STARTED', 'ROLLOUT_ROLLED_BACK']
+R4_DEMO_OK 登记/幂等/灰度/分桶/真实模型校验/晋升/回滚/历史冻结/审计全部通过

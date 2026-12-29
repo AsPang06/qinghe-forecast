@@ -283,6 +283,7 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   actor_role TEXT,
   action TEXT NOT NULL CHECK(action IN (
     'SCHEME_CREATED','SCHEME_ACTIVATED','SCHEME_DEACTIVATED','SCHEME_ROLLED_BACK','SCHEME_DELETED',
+    'PARAM_SET_REGISTERED','ROLLOUT_STARTED','ROLLOUT_PERCENT_CHANGED','ROLLOUT_PROMOTED','ROLLOUT_ROLLED_BACK',
     'FORECAST_REQUESTED','FORECAST_SUCCEEDED','FORECAST_FAILED','FORECAST_REPLAYED','FORECAST_INITIAL_STATE_ADJUSTED',
     'FORECAST_RETURNED','PRODUCT_ISSUED','PRODUCT_CORRECTION_ISSUED','QC_ALERT_ACKNOWLEDGED'
   )),
@@ -353,6 +354,62 @@ CREATE TABLE IF NOT EXISTS model_versions (
   registered_at TEXT NOT NULL,
   PRIMARY KEY(name, version)
 );
+-- R4：运行期登记的只读参数内容副本。应用以内部请求把内容与摘要交给模型服务，
+-- 不依赖两个容器共享文件系统；内容登记后不可修改/删除，历史预报冻结其版本引用。
+CREATE TABLE IF NOT EXISTS param_set_artifacts (
+  name TEXT NOT NULL,
+  version TEXT NOT NULL,
+  yaml_text TEXT NOT NULL,
+  yaml_sha256 TEXT NOT NULL CHECK(length(yaml_sha256)=64),
+  source TEXT NOT NULL CHECK(source IN ('bootstrap','runtime')),
+  registered_by TEXT REFERENCES users(user_id),
+  request_id TEXT,
+  PRIMARY KEY(name, version),
+  FOREIGN KEY(name, version) REFERENCES param_sets(name, version)
+);
+-- R4：每方案至多一个开放灰度；切换先写灰度记录与摘要，全量后更新方案绑定并留新修订，
+-- 回滚只影响后续新预报，既有预报/产品/快照继续引用各自冻结版本。
+CREATE TABLE IF NOT EXISTS version_rollouts (
+  rollout_id TEXT PRIMARY KEY,
+  scheme_id TEXT NOT NULL REFERENCES schemes(scheme_id),
+  status TEXT NOT NULL CHECK(status IN ('canary','promoted','rolled_back')),
+  canary_percent INTEGER NOT NULL CHECK(canary_percent BETWEEN 1 AND 99),
+  base_model_name TEXT NOT NULL,
+  base_model_version TEXT NOT NULL,
+  base_param_set_name TEXT NOT NULL,
+  base_param_set_version TEXT NOT NULL,
+  base_yaml_sha256 TEXT NOT NULL,
+  target_model_name TEXT NOT NULL,
+  target_model_version TEXT NOT NULL,
+  target_param_set_name TEXT NOT NULL,
+  target_param_set_version TEXT NOT NULL,
+  target_yaml_sha256 TEXT NOT NULL,
+  started_by TEXT NOT NULL REFERENCES users(user_id),
+  started_at TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  request_id TEXT NOT NULL,
+  ended_at TEXT,
+  ended_by TEXT REFERENCES users(user_id),
+  end_reason TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_version_rollouts_one_canary
+  ON version_rollouts(scheme_id) WHERE status='canary';
+CREATE INDEX IF NOT EXISTS ix_version_rollouts_scheme ON version_rollouts(scheme_id, started_at DESC);
+CREATE TABLE IF NOT EXISTS forecast_rollout_assignments (
+  forecast_id TEXT PRIMARY KEY REFERENCES forecasts(forecast_id),
+  rollout_id TEXT NOT NULL REFERENCES version_rollouts(rollout_id),
+  cohort TEXT NOT NULL CHECK(cohort IN ('canary','control')),
+  bucket INTEGER NOT NULL CHECK(bucket BETWEEN 0 AND 99),
+  assigned_at TEXT NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS param_set_artifacts_no_update BEFORE UPDATE ON param_set_artifacts
+BEGIN SELECT RAISE(ABORT, 'parameter artifacts are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS param_set_artifacts_no_delete BEFORE DELETE ON param_set_artifacts
+BEGIN SELECT RAISE(ABORT, 'parameter artifacts are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS forecast_rollout_assignments_no_update BEFORE UPDATE ON forecast_rollout_assignments
+BEGIN SELECT RAISE(ABORT, 'rollout assignments are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS forecast_rollout_assignments_no_delete BEFORE DELETE ON forecast_rollout_assignments
+BEGIN SELECT RAISE(ABORT, 'rollout assignments are immutable'); END;
 CREATE TRIGGER IF NOT EXISTS param_sets_no_update BEFORE UPDATE ON param_sets
 BEGIN SELECT RAISE(ABORT, 'parameter sets are immutable'); END;
 CREATE TRIGGER IF NOT EXISTS param_sets_no_delete BEFORE DELETE ON param_sets
@@ -421,7 +478,7 @@ def initialize_app_database(db_path: Path | str) -> None:
         audit_sql = conn.execute(
             "SELECT sql FROM sqlite_master WHERE type='table' AND name='audit_logs'"
         ).fetchone()["sql"]
-        if "SCHEME_DELETED" not in audit_sql:
+        if "SCHEME_DELETED" not in audit_sql or "PARAM_SET_REGISTERED" not in audit_sql or "ROLLOUT_STARTED" not in audit_sql:
             conn.executescript(
                 """
                 CREATE TABLE audit_logs__migrating (
@@ -433,6 +490,7 @@ def initialize_app_database(db_path: Path | str) -> None:
                   actor_role TEXT,
                   action TEXT NOT NULL CHECK(action IN (
                     'SCHEME_CREATED','SCHEME_ACTIVATED','SCHEME_DEACTIVATED','SCHEME_ROLLED_BACK','SCHEME_DELETED',
+                    'PARAM_SET_REGISTERED','ROLLOUT_STARTED','ROLLOUT_PERCENT_CHANGED','ROLLOUT_PROMOTED','ROLLOUT_ROLLED_BACK',
                     'FORECAST_REQUESTED','FORECAST_SUCCEEDED','FORECAST_FAILED','FORECAST_REPLAYED',
                     'FORECAST_INITIAL_STATE_ADJUSTED',
                     'FORECAST_RETURNED','PRODUCT_ISSUED','PRODUCT_CORRECTION_ISSUED','QC_ALERT_ACKNOWLEDGED'

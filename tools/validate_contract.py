@@ -30,6 +30,14 @@ EXPECTED_ROLES = {
     "getScheme": ALL,
     "deleteScheme": ["admin"],
     "getSchemeSchedule": ALL,
+    "registerParamSet": ["admin"],
+    "listSchemeRollouts": ALL,
+    "startRollout": ["admin"],
+    "listRollouts": ALL,
+    "getRollout": ALL,
+    "changeRolloutCanary": ["admin"],
+    "promoteRollout": ["admin"],
+    "rollbackRollout": ["admin"],
     "activateScheme": ["admin"],
     "deactivateScheme": ["admin"],
     "rollbackScheme": ["admin"],
@@ -180,21 +188,30 @@ def check(doc: dict[str, Any]) -> list[str]:
         if oid in actual_roles:
             ok(actual_roles[oid] == expected, f"{oid} 允许角色应为 {expected}，实际 {actual_roles[oid]}")
 
-    # 关键边界：非 chief 绝不能出现在签发/退回上；模型请求不能携带原始参数。
+    # 关键边界：非 chief 绝不能出现在签发/退回上；模型请求不能携带原始参数键值。
     for oid in ("issueProduct", "returnForecast"):
         ok(actual_roles.get(oid) == ["chief"], f"{oid} 仅 chief")
         ok("admin" not in (actual_roles.get(oid) or []), f"admin 不得出现在 {oid}")
     ok(all(actual_roles.get(x) == ["forecaster"] for x in ("createForecast", "replayForecast")), "预报/回放仅 forecaster")
     ok(actual_roles.get("acknowledgeQcAlert") == ["inspector"], "告警确认仅 inspector")
     ok(actual_roles.get("listAuditLogs") == ["admin"], "审计仅 admin")
+    # R4：运行期参数集登记与灰度发布只能由管理员操作，读接口四角色均可，且模型参数边界只允许登记版本 YAML。
+    for oid in ("registerParamSet", "startRollout", "changeRolloutCanary", "promoteRollout", "rollbackRollout"):
+        ok(actual_roles.get(oid) == ["admin"], f"{oid} 仅 admin")
+    for oid in ("listSchemeRollouts", "listRollouts", "getRollout"):
+        ok(actual_roles.get(oid) == ALL, f"{oid} 所有已认证角色可读")
     schemas = doc["components"]["schemas"]
     run_req = schemas["ModelRunRequest"]
     ok(run_req.get("additionalProperties") is False, "ModelRunRequest 必须禁止额外字段")
     ok(set(run_req.get("properties", {})) == {"request_id", "basin", "params", "input"}, "模型请求形状改变")
     ref = schemas["ModelParameterRef"]
-    ok(set(ref.get("properties", {})) == {"model", "model_version", "param_set", "param_set_version"}, "模型参数引用只能包含版本引用")
+    ok(
+        set(ref.get("properties", {})) == {"model", "model_version", "param_set", "param_set_version", "param_set_sha256", "param_set_yaml"},
+        "模型参数引用只能包含版本引用，以及灰度可选的已登记 YAML 全文与哈希",
+    )
     ok(ref.get("additionalProperties") is False, "ModelParameterRef 必须禁止额外字段，防止参数真值透传")
     ok(not set(ref.get("properties", {})) & set(schemas["Parameters16"]["properties"]), "模型请求泄漏了原始参数")
+    ok("param_set_sha256" in ref.get("properties", {}) and "param_set_yaml" in ref.get("properties", {}), "灰度 YAML 引用必须同时声明哈希与 YAML 全文")
     ok(set(schemas["Parameters16"]["properties"]) == {"K", "WUM", "WLM", "WDM", "C", "B", "IM", "SM", "EX", "KI", "KG", "CS", "CI", "CG", "KE", "X"}, "应为 16 个一期参数")
     ok(schemas["ForecastDetail"].get("additionalProperties") is False and "allOf" not in schemas["ForecastDetail"], "ForecastDetail 应显式枚举字段，不能 allOf 叠 additionalProperties:false")
     for name in ("Product", "ForecastMetrics", "InputSnapshotRef", "FrozenVersions", "AuditLog"):
@@ -204,6 +221,23 @@ def check(doc: dict[str, Any]) -> list[str]:
     ok(set(schemas["PublishStatus"]["enum"]) == {"draft", "returned", "issued"}, "发布状态枚举")
     ok(set(schemas["Role"]["enum"]) == set(ALL), "角色枚举")
     ok(set(schemas["AuditAction"]["enum"]) >= {"PRODUCT_ISSUED", "PRODUCT_CORRECTION_ISSUED", "FORECAST_RETURNED", "SCHEME_ROLLED_BACK", "SCHEME_DELETED", "QC_ALERT_ACKNOWLEDGED"}, "审计动作覆盖不足（含更正签发与方案删除）")
+    ok(
+        set(schemas["AuditAction"]["enum"]) >= {"PARAM_SET_REGISTERED", "ROLLOUT_STARTED", "ROLLOUT_PERCENT_CHANGED", "ROLLOUT_PROMOTED", "ROLLOUT_ROLLED_BACK"},
+        "R4 参数集登记与灰度动作必须进入审计枚举",
+    )
+    for name in ("ParamSetRegisterRequest", "RolloutStartRequest", "RolloutCanaryRequest", "RolloutReasonRequest", "Rollout", "RolloutList", "RolloutBinding", "RolloutAssignment"):
+        ok(name in schemas, f"缺少 R4 schema {name}")
+    ok("source" in schemas["ParamSet"].get("properties", {}) and "registered_by" in schemas["ParamSet"].get("properties", {}), "ParamSet 必须回注登记来源与登记人")
+    ok(schemas["Rollout"].get("additionalProperties") is False, "Rollout 必须封闭")
+    ok("rollout" in schemas["ForecastDetail"].get("properties", {}), "ForecastDetail 必须回注任务灰度分配")
+    registration = schemas["ParamSetRegistration"]
+    ok(registration.get("additionalProperties") is False and {"parameters", "audit_id", "request_id"} <= set(registration.get("required", [])), "参数集登记响应必须封闭并含参数、审计与请求号")
+    assignment = schemas["RolloutAssignment"]
+    ok(set(assignment.get("required", [])) == {"forecast_id", "rollout_id", "cohort", "bucket", "assigned_at"}, "灰度任务分配字段不符")
+    ok(set(assignment["properties"]["cohort"]["enum"]) == {"canary", "control"}, "灰度队列只能是 canary/control")
+    for oid in ("startRollout", "changeRolloutCanary", "promoteRollout", "rollbackRollout"):
+        op = next(op for _p, _m, op in operations(doc) if op.get("operationId") == oid)
+        ok("Idempotency-Key" in [resolve(doc, p["$ref"]).get("name") if "$ref" in p else p.get("name") for p in op.get("parameters", [])], f"{oid} 缺少 Idempotency-Key")
     # v0.2.0：定时调度回注 + queued 预报初态校正。新写接口只允许 chief；管理员/预报员不能越权。
     ok(set(schemas["ScheduleMode"]["enum"]) == {"manual", "daily", "flood_season"}, "调度模式仅 manual/daily/flood_season")
     create_scheme = schemas["SchemeCreateRequest"]

@@ -1,7 +1,9 @@
 """青河流域新安江模型服务（内部 API，使用 X-Internal-Token）。
 
 作业先落 SQLite 再入 asyncio 队列；同一 ``request_id`` 只允许同一载荷。
-模型版本/参数集由只读 YAML 与代码版本解析，不接受调用方透传的数值参数。
+模型版本/参数集由只读 YAML 与代码版本解析，不接受调用方透传的裸数值参数。
+运行期登记的参数集由应用随请求携带不可变 YAML 文本与 SHA-256，本服务按同一
+白名单与范围规则复核后使用，不依赖共享文件系统。
 """
 from __future__ import annotations
 
@@ -24,7 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 import xaj
 from xaj.model import simulate
 
-from .config import ConfigError, load_named_param_set
+from .config import ConfigError, load_named_param_set, load_param_set_text
 from .errors import ApiError, install_error_handlers
 from .settings import Settings
 from .storage import connect
@@ -66,6 +68,15 @@ class ModelParameterRef(StrictModel):
     model_version: str = Field(min_length=1, max_length=64, pattern=r"^[0-9]+\.[0-9]+\.[0-9]+$")
     param_set: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
     param_set_version: str = Field(min_length=1, max_length=64, pattern=r"^[0-9]+\.[0-9]+\.[0-9]+$")
+    # R4：运行期登记的参数集没有本地 YAML 文件；必须同时携带摘要与文本。
+    param_set_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    param_set_yaml: str | None = Field(default=None, min_length=1, max_length=200_000)
+
+    @model_validator(mode="after")
+    def yaml_pair(self) -> "ModelParameterRef":
+        if (self.param_set_sha256 is None) != (self.param_set_yaml is None):
+            raise ValueError("param_set_sha256 与 param_set_yaml 必须同时提供")
+        return self
 
 
 class ModelRunRequest(StrictModel):
@@ -111,21 +122,35 @@ class ModelExecutionError(Exception):
         self.retryable = retryable
 
 
-def validate_model_references(payload: ModelRunRequest) -> None:
+def validate_model_references(payload: ModelRunRequest):
     """存在性校验在受理前完成；不把未知版本变成运行期错误。"""
 
     issues: list[dict[str, str]] = []
     if payload.params.model_version != xaj.__version__:
         issues.append({"field": "params.model_version", "reason": "unknown_model_version"})
-    try:
-        parameter_set = load_named_param_set(payload.params.param_set)
-    except (ConfigError, OSError):
-        parameter_set = None
-        issues.append({"field": "params.param_set", "reason": "unknown_parameter_set"})
+    parameter_set = None
+    if payload.params.param_set_yaml is not None:
+        try:
+            parameter_set = load_param_set_text(
+                payload.params.param_set_yaml, source="<registered>",
+                expected_sha256=payload.params.param_set_sha256,
+            )
+        except ConfigError:
+            issues.append({"field": "params.param_set_yaml", "reason": "invalid_parameter_set"})
+        else:
+            if parameter_set.name != payload.params.param_set:
+                issues.append({"field": "params.param_set", "reason": "unknown_parameter_set"})
+    else:
+        try:
+            parameter_set = load_named_param_set(payload.params.param_set)
+        except (ConfigError, OSError):
+            parameter_set = None
+            issues.append({"field": "params.param_set", "reason": "unknown_parameter_set"})
     if parameter_set is not None and parameter_set.version != payload.params.param_set_version:
         issues.append({"field": "params.param_set_version", "reason": "unknown_parameter_set_version"})
     if issues:
         raise ApiError(422, "VALIDATION_ERROR", "模型引用不在已登记的版本中", {"issues": issues})
+    return parameter_set
 
 
 def request_digest(payload: ModelRunRequest) -> str:
@@ -163,10 +188,19 @@ def _simulate_job(db_path: Path, job_id: str) -> None:
         if reference["model"] != "xaj" or reference["model_version"] != xaj.__version__:
             raise ModelExecutionError("MODEL_VERSION_UNAVAILABLE", "模型版本不可用", False)
         try:
-            parameter_set = load_named_param_set(reference["param_set"])
+            if reference.get("param_set_yaml") is not None:
+                parameter_set = load_param_set_text(
+                    reference["param_set_yaml"], source="<registered>",
+                    expected_sha256=reference.get("param_set_sha256"),
+                )
+            else:
+                parameter_set = load_named_param_set(reference["param_set"])
         except (ConfigError, OSError):
             raise ModelExecutionError("PARAMETER_SET_UNAVAILABLE", "参数集版本不可用", False) from None
-        if parameter_set.version != reference["param_set_version"]:
+        if (
+            parameter_set.version != reference["param_set_version"]
+            or parameter_set.name != reference["param_set"]
+        ):
             raise ModelExecutionError("PARAMETER_SET_UNAVAILABLE", "参数集版本不可用", False)
         inputs = payload["input"]
         state0 = inputs["state0"]
