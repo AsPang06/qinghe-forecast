@@ -3,6 +3,8 @@ name: qinghe-golden-qc
 description: >-
   青河二期入库质控规则。这里的阈值与严重级别是数据配置，不在服务代码中
   写死；当前所有异常均登记为 P1，表示相关批次不得进入正式模型计算。
+  expected_interval_hours 必须与冻结模型步长 xaj.model.DT_H 一致，由启动校验拦截
+  不一致配置，避免质控接受模型无法消费的时段间隔。
 expected_interval_hours: 6.0
 missing_sentinels:
   - -999.0
@@ -30,3 +32,28 @@ rules:
     severity: P1
   range_violation:
     severity: P1
+    # 合法区间为闭区间 [min, max]；越界 token 不改写、不参与模型计算。
+    limits:
+      P_青岭(mm): {min: 0.0, max: 300.0}
+      P_石林(mm): {min: 0.0, max: 300.0}
+      P_溪口(mm): {min: 0.0, max: 300.0}
+      P_龙潭(mm): {min: 0.0, max: 300.0}
+      P_白沙(mm): {min: 0.0, max: 300.0}
+      P_梅溪(mm): {min: 0.0, max: 300.0}
+      面雨量P(mm): {min: 0.0, max: 300.0}
+      蒸发皿EM(mm): {min: 0.0, max: 50.0}
+      实测流量Q(m3/s): {min: 0.0, max: 5000.0}
+  jump_violation:
+    severity: P1
+    # 与同列“上一有效值”（有限、非缺测、非负且在范围内）的绝对差严格大于阈值时告警；
+    # 缺失或非法值会重置该列基线，避免跨缺测时段比较。
+    thresholds:
+      P_青岭(mm): 100.0
+      P_石林(mm): 100.0
+      P_溪口(mm): 100.0
+      P_龙潭(mm): 100.0
+      P_白沙(mm): 100.0
+      P_梅溪(mm): 100.0
+      面雨量P(mm): 100.0
+      蒸发皿EM(mm): 20.0
+      实测流量Q(m3/s): 400.0

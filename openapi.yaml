@@ -841,6 +841,96 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+  /api/v1/forecasts/{forecast_id}/compare:
+    get:
+      operationId: compareForecasts
+      tags: [预报]
+      summary: 对比两条成功预报的过程线与指标
+      description: 全部已认证角色可读的只读复盘接口。base 为路径中的 forecast_id，other 为 other_forecast_id；逐时段差值 delta_q_m3s 与各指标差值统一为 other - base，保留 6 位小数。两侧必须均为 succeeded、不是同一条预报，且共享完全相同的时段序列与实测基线；任一侧未成功、同一预报或时段/观测不一致均返回 409 STATE_CONFLICT 并在 details.reason 说明（forecast_not_succeeded / same_forecast / timeline_mismatch / observed_baseline_mismatch）。不修改冻结结果、不写入审计。
+      x-required-roles: [forecaster, chief, admin, inspector]
+      parameters:
+        - $ref: '#/components/parameters/ForecastId'
+        - name: other_forecast_id
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+          description: 对比的另一条成功预报；与路径预报必须可同时段对比。
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [json]
+            default: json
+      responses:
+        '200':
+          description: 对比结果；points 按 period_index 升序，deltas 为 other - base。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForecastComparison'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: 任一侧不为 succeeded、对比自身、时段序列或观测基线不一致。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/forecasts/{forecast_id}/error-analysis:
+    get:
+      operationId: getForecastErrorAnalysis
+      tags: [预报]
+      summary: 导出成功预报的误差分析 CSV
+      description: 全部已认证角色可读。仅 task_status=succeeded 可导出；UTF-8（带 BOM）、RFC 4180、CRLF。第一段为逐时段误差表（7 列），error = 模拟 - 实测，abs_error = |error|，relative_error_pct = error / 实测 × 100；实测缺测时三列均为空字符串，不以模拟值填充。空行后的第二段为 metric,value 汇总，依次给出 ForecastMetrics 的 10 个指标与 na_reason，缺测指标留空；数值与 GET /forecasts/{forecast_id} 的 metrics 完全一致。queued/running/failed 返回 409 STATE_CONFLICT（details.reason=forecast_not_succeeded）。
+      x-required-roles: [forecaster, chief, admin, inspector]
+      parameters:
+        - $ref: '#/components/parameters/ForecastId'
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [csv]
+            default: csv
+      responses:
+        '200':
+          description: 误差分析 CSV；附件文件名 forecast-{forecast_id}-error-analysis.csv。
+          headers:
+            Content-Disposition:
+              description: 附件文件名 forecast-{forecast_id}-error-analysis.csv。
+              schema:
+                type: string
+            X-Content-Type-Options:
+              schema:
+                type: string
+                const: nosniff
+          content:
+            text/csv:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: 任务尚未成功（queued/running/failed）没有可分析的完整结果。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
   /api/v1/forecasts/{forecast_id}/replay:
     post:
       operationId: replayForecast
@@ -2186,6 +2276,91 @@ components:
         na_reason:
           type: [string, 'null']
           description: 无实测指标时说明原因；历史回放成功且实测齐全时须为 null。
+    ForecastComparisonSide:
+      type: object
+      additionalProperties: false
+      description: 对比一侧的只读摘要；base 取路径中的 forecast_id，other 取 other_forecast_id。冻结版本、快照引用、指标与末状态均来自该预报自身，不做任何重算或改写。
+      required: [forecast_id, scheme_id, scheme_name, scheme_revision, forecast_kind, publish_status, created_at, finished_at, versions, snapshot, metrics, state_end]
+      properties:
+        forecast_id: {type: string}
+        scheme_id: {type: string}
+        scheme_name:
+          type: [string, 'null']
+          description: 方案名称；历史方案记录缺失时为 null，不影响对比。
+        scheme_revision:
+          type: integer
+          minimum: 1
+        forecast_kind:
+          $ref: '#/components/schemas/ForecastKind'
+        publish_status:
+          $ref: '#/components/schemas/PublishStatus'
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+        versions:
+          $ref: '#/components/schemas/FrozenVersions'
+        snapshot:
+          $ref: '#/components/schemas/InputSnapshotRef'
+        metrics:
+          $ref: '#/components/schemas/ForecastMetrics'
+        state_end:
+          $ref: '#/components/schemas/ForecastState'
+    ForecastComparisonPoint:
+      type: object
+      additionalProperties: false
+      description: 对比后的一个时段；没有实测的时段 observed_q_m3s 为 null。
+      required: [period_index, timestamp, observed_q_m3s, base_sim_q_m3s, other_sim_q_m3s, delta_q_m3s]
+      properties:
+        period_index:
+          type: integer
+          minimum: 0
+        timestamp:
+          type: string
+          format: date-time
+        observed_q_m3s:
+          type: [number, 'null']
+          description: 两侧共享的实测基线（取 base 侧）；缺测为 null。
+        base_sim_q_m3s: {type: number}
+        other_sim_q_m3s: {type: number}
+        delta_q_m3s:
+          type: number
+          description: other_sim_q_m3s - base_sim_q_m3s，保留 6 位小数。
+    MetricDeltas:
+      type: object
+      additionalProperties: false
+      description: 各预报指标差值 other - base，保留 6 位小数；任一侧指标为空（缺测）时该差值为 null。
+      required: [dc, rmse, kge, peak_obs_m3s, peak_sim_m3s, peak_err_pct, peak_time_err_h, runoff_depth_obs_mm, runoff_depth_sim_mm, runoff_depth_err_pct]
+      properties:
+        dc: {type: [number, 'null']}
+        rmse: {type: [number, 'null']}
+        kge: {type: [number, 'null']}
+        peak_obs_m3s: {type: [number, 'null']}
+        peak_sim_m3s: {type: [number, 'null']}
+        peak_err_pct: {type: [number, 'null']}
+        peak_time_err_h: {type: [number, 'null']}
+        runoff_depth_obs_mm: {type: [number, 'null']}
+        runoff_depth_sim_mm: {type: [number, 'null']}
+        runoff_depth_err_pct: {type: [number, 'null']}
+    ForecastComparison:
+      type: object
+      additionalProperties: false
+      description: 两条成功预报的只读对比结果；base 为路径预报，other 为 other_forecast_id；差值与逐时段 delta_q_m3s 统一为 other - base。
+      required: [base, other, points, deltas]
+      properties:
+        base:
+          $ref: '#/components/schemas/ForecastComparisonSide'
+        other:
+          $ref: '#/components/schemas/ForecastComparisonSide'
+        points:
+          type: array
+          description: 按 period_index 升序，与两侧预报的 points 一一对应。
+          items:
+            $ref: '#/components/schemas/ForecastComparisonPoint'
+        deltas:
+          $ref: '#/components/schemas/MetricDeltas'
     ForecastState:
       type: object
       additionalProperties: false
@@ -2338,7 +2513,7 @@ components:
     ForecastDetail:
       type: object
       additionalProperties: false
-      required: [forecast_id, scheme_id, scheme_revision, forecast_kind, priority, task_status, publish_status, requested_by, created_at, attempt_count, audit_id, request_id, versions, snapshot, initial_state, initial_state_adjustments, schedule]
+      required: [forecast_id, scheme_id, scheme_revision, forecast_kind, priority, task_status, publish_status, requested_by, created_at, attempt_count, audit_id, request_id, versions, snapshot, initial_state, initial_state_adjustments, schedule, accuracy_grade]
       properties:
         forecast_id:
           type: string
@@ -2414,6 +2589,17 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ForecastMetrics'
             - type: 'null'
+        accuracy_grade:
+          type:
+            - string
+            - 'null'
+          enum:
+            - 甲级
+            - 乙级
+            - 丙级
+            - 不及格
+            - null
+          description: 由 dc 与 QINGHE_ACCURACY_GRADE_THRESHOLDS 计算的展示标签（甲级/乙级/丙级/不及格）；无 dc 或未成功时为 null。不写入 forecast_metrics，不改变指标数值。
         state_end:
           oneOf:
             - $ref: '#/components/schemas/ForecastState'

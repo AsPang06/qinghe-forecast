@@ -1,0 +1,415 @@
+{
+  "date": "预报复盘阶段",
+  "kind": "edge-headless-cdp-ui-e2e",
+  "started_at": "2026-12-28T17:04:59.714Z",
+  "checks": [
+    {
+      "name": "应用健康检查三项 ok",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "预报员只看到当前活动方案：青河初值对照方案",
+      "ok": true,
+      "detail": [
+        "青河初值对照方案 · rev 2 · initial-v0/0.1.0"
+      ]
+    },
+    {
+      "name": "起报得到 202 受理反馈",
+      "ok": true,
+      "detail": "已受理起报：fc_1b3a0e32c117437b（queued）。后台执行器正在异步调用模型服务，记录会自动刷新到任务终态。"
+    },
+    {
+      "name": "方案 B 预报编号已冻结",
+      "ok": true,
+      "detail": "fc_1b3a0e32c117437b"
+    },
+    {
+      "name": "预报员只看到当前活动方案：青河一期率定方案",
+      "ok": true,
+      "detail": [
+        "青河一期率定方案 · rev 4 · calib-2023A/1.0.0"
+      ]
+    },
+    {
+      "name": "起报得到 202 受理反馈",
+      "ok": true,
+      "detail": "已受理起报：fc_fec613d7fe2642b7（queued）。后台执行器正在异步调用模型服务，记录会自动刷新到任务终态。"
+    },
+    {
+      "name": "方案 A 预报编号已冻结且不同于方案 B",
+      "ok": true,
+      "detail": {
+        "firstId": "fc_1b3a0e32c117437b",
+        "secondId": "fc_fec613d7fe2642b7"
+      }
+    },
+    {
+      "name": "对比/误差分析/导出动作按钮均在详情动作区",
+      "ok": true,
+      "detail": [
+        "导出 CSV",
+        "导出误差分析 CSV",
+        "快照回放",
+        "收起"
+      ]
+    },
+    {
+      "name": "对比下拉仅列出另一条已成功预报",
+      "ok": true,
+      "detail": [
+        {
+          "value": "fc_1b3a0e32c117437b",
+          "text": "fc_1b3a0…17437b · 青河初值对照方案 · rev 2 · event1 · 2026/12/29 01:05:06"
+        }
+      ]
+    },
+    {
+      "name": "对比两侧摘要包含两条已成功预报与快照场次",
+      "ok": true,
+      "detail": [
+        "本预报（基准） · fc_fec61…2642b7 | 青河一期率定方案 · sch_1a504e12fd6e · rev 4 | 历史复盘 · 发布状态 draft · 完成 2026/12/29 01:05:10 | 快照 snap_868…3e4226 · 输入场次 event1",
+        "对比预报 · fc_1b3a0…17437b | 青河初值对照方案 · sch_feb5dc19acd3 · rev 2 | 历史复盘 · 发布状态 draft · 完成 2026/12/29 01:05:06 | 快照 snap_868…3e4226 · 输入场次 event1"
+      ]
+    },
+    {
+      "name": "指标差值表 10 项，表头为 本预报/对比预报/差值 Δ 且含非零差值",
+      "ok": true,
+      "detail": [
+        [
+          "DC · 确定性系数",
+          "0.9997",
+          "0.8049",
+          "-0.1949"
+        ],
+        [
+          "RMSE · 均方根误差 (m³/s)",
+          "1.227",
+          "33.168",
+          "+31.942"
+        ],
+        [
+          "KGE · 综合效率",
+          "0.9945",
+          "0.5366",
+          "-0.4579"
+        ],
+        [
+          "实测洪峰 (m³/s)",
+          "274.1",
+          "274.1",
+          "+0.0"
+        ],
+        [
+          "模拟洪峰 (m³/s)",
+          "269.9",
+          "236.1",
+          "-33.9"
+        ],
+        [
+          "洪峰流量误差 (%)",
+          "-1.52",
+          "-13.87",
+          "-12.36"
+        ],
+        [
+          "峰现时间误差 (h)",
+          "0.0",
+          "0.0",
+          "+0.0"
+        ],
+        [
+          "实测径流深 (mm)",
+          "20.44",
+          "20.44",
+          "+0.00"
+        ],
+        [
+          "模拟径流深 (mm)",
+          "20.33",
+          "12.32",
+          "-8.01"
+        ],
+        [
+          "径流深误差 (%)",
+          "-0.54",
+          "-39.71",
+          "-39.17"
+        ]
+      ]
+    },
+    {
+      "name": "逐时段对比表 40 行，含实测/本预报/对比预报/差值，存在非零逐点差值",
+      "ok": true,
+      "detail": {
+        "head": [
+          "时段",
+          "时间",
+          "实测流量 m³/s",
+          "本预报 m³/s",
+          "对比预报 m³/s",
+          "差值 Δ m³/s"
+        ],
+        "first": [
+          "0",
+          "2023/6/22 00:00:00",
+          "8.600",
+          "7.698",
+          "7.475",
+          "-0.223"
+        ],
+        "last": [
+          "39",
+          "2023/7/1 18:00:00",
+          "4.600",
+          "3.860",
+          "1.862",
+          "-1.998"
+        ],
+        "deltaPos": 2,
+        "deltaNeg": 39
+      }
+    },
+    {
+      "name": "对比 SVG 同图绘制本预报、对比预报、实测三条线且含坐标轴",
+      "ok": true,
+      "detail": {
+        "viewBox": "0 0 980 360",
+        "label": "本预报、对比预报与实测流量对比过程线",
+        "sim": 554,
+        "other": 556,
+        "obs": 554,
+        "axis": 15
+      }
+    },
+    {
+      "name": "对比完成提示为只读，状态记录 base/other 且预报记录仍为 2 条",
+      "ok": true,
+      "detail": {
+        "baseId": "fc_fec613d7fe2642b7",
+        "otherId": "fc_1b3a0e32c117437b",
+        "loading": false,
+        "hasData": true
+      }
+    },
+    {
+      "name": "误差分析 CSV 已按 forecast-{id}-error-analysis.csv 下载",
+      "ok": true,
+      "detail": [
+        "forecast-fc_fec613d7fe2642b7-error-analysis.csv"
+      ]
+    },
+    {
+      "name": "误差分析 CSV 带 UTF-8 BOM",
+      "ok": true,
+      "detail": 65279
+    },
+    {
+      "name": "误差分析 CSV 表头与 40 个时段逐点行完整",
+      "ok": true,
+      "detail": {
+        "header": "period_index,timestamp,observed_q_m3s,sim_q_m3s,error_q_m3s,abs_error_q_m3s,relative_error_pct",
+        "points": 40,
+        "blank": 41
+      }
+    },
+    {
+      "name": "误差分析 CSV 指标汇总含 10 项指标与 na_reason",
+      "ok": true,
+      "detail": [
+        "metric",
+        "dc",
+        "rmse",
+        "kge",
+        "peak_obs_m3s",
+        "peak_sim_m3s",
+        "peak_err_pct",
+        "peak_time_err_h",
+        "runoff_depth_obs_mm",
+        "runoff_depth_sim_mm",
+        "runoff_depth_err_pct",
+        "na_reason"
+      ]
+    },
+    {
+      "name": "导出反馈提示为只读导出，不产生新预报",
+      "ok": true,
+      "detail": "已下载误差分析 CSV：逐时段残差与指标汇总（只读导出，不产生新预报）。"
+    },
+    {
+      "name": "浏览器运行期无 JS 异常",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "浏览器控制台无 error",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "无失败的页面资源请求",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "无预期外 HTTP 4xx/5xx 资源响应",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "consoleErrors": [],
+  "runtimeExceptions": [],
+  "badResponses": [],
+  "failedRequests": [],
+  "dialogs": [
+    {
+      "type": "prompt",
+      "message": "请输入「激活 / 切换」原因（至少 2 个字符）："
+    },
+    {
+      "type": "prompt",
+      "message": "请输入「激活 / 切换」原因（至少 2 个字符）："
+    },
+    {
+      "type": "prompt",
+      "message": "请输入「回滚」原因（至少 2 个字符）："
+    }
+  ],
+  "screenshots": [
+    {
+      "path": "D:\\新安江模型\\qinghe-forecast\\_evidence\\forecast-review\\ui-forecast-compare.png",
+      "bytes": 122280
+    }
+  ],
+  "pass": true,
+  "appUrl": "http://127.0.0.1:62159",
+  "modelUrl": "http://127.0.0.1:62160",
+  "compare": {
+    "summary": [
+      "本预报（基准） · fc_fec61…2642b7 | 青河一期率定方案 · sch_1a504e12fd6e · rev 4 | 历史复盘 · 发布状态 draft · 完成 2026/12/29 01:05:10 | 快照 snap_868…3e4226 · 输入场次 event1",
+      "对比预报 · fc_1b3a0…17437b | 青河初值对照方案 · sch_feb5dc19acd3 · rev 2 | 历史复盘 · 发布状态 draft · 完成 2026/12/29 01:05:06 | 快照 snap_868…3e4226 · 输入场次 event1"
+    ],
+    "metricRows": [
+      [
+        "DC · 确定性系数",
+        "0.9997",
+        "0.8049",
+        "-0.1949"
+      ],
+      [
+        "RMSE · 均方根误差 (m³/s)",
+        "1.227",
+        "33.168",
+        "+31.942"
+      ],
+      [
+        "KGE · 综合效率",
+        "0.9945",
+        "0.5366",
+        "-0.4579"
+      ],
+      [
+        "实测洪峰 (m³/s)",
+        "274.1",
+        "274.1",
+        "+0.0"
+      ],
+      [
+        "模拟洪峰 (m³/s)",
+        "269.9",
+        "236.1",
+        "-33.9"
+      ],
+      [
+        "洪峰流量误差 (%)",
+        "-1.52",
+        "-13.87",
+        "-12.36"
+      ],
+      [
+        "峰现时间误差 (h)",
+        "0.0",
+        "0.0",
+        "+0.0"
+      ],
+      [
+        "实测径流深 (mm)",
+        "20.44",
+        "20.44",
+        "+0.00"
+      ],
+      [
+        "模拟径流深 (mm)",
+        "20.33",
+        "12.32",
+        "-8.01"
+      ],
+      [
+        "径流深误差 (%)",
+        "-0.54",
+        "-39.71",
+        "-39.17"
+      ]
+    ],
+    "metricHead": [
+      "指标",
+      "本预报",
+      "对比预报",
+      "差值 Δ"
+    ],
+    "pointRows": 40,
+    "firstPoint": [
+      "0",
+      "2023/6/22 00:00:00",
+      "8.600",
+      "7.698",
+      "7.475",
+      "-0.223"
+    ],
+    "lastPoint": [
+      "39",
+      "2023/7/1 18:00:00",
+      "4.600",
+      "3.860",
+      "1.862",
+      "-1.998"
+    ],
+    "pointHead": [
+      "时段",
+      "时间",
+      "实测流量 m³/s",
+      "本预报 m³/s",
+      "对比预报 m³/s",
+      "差值 Δ m³/s"
+    ],
+    "svg": {
+      "viewBox": "0 0 980 360",
+      "label": "本预报、对比预报与实测流量对比过程线",
+      "sim": 554,
+      "other": 556,
+      "obs": 554,
+      "axis": 15
+    },
+    "deltaPos": 2,
+    "deltaNeg": 39,
+    "legend": "本预报 Qsim（基准） 对比预报 Qother 实测 Qobs",
+    "flash": "对比完成：fc_fec61…2642b7 与 fc_1b3a0…17437b，逐时段与指标差值已显示（只读，不产生新预报）。",
+    "stateCompare": {
+      "baseId": "fc_fec613d7fe2642b7",
+      "otherId": "fc_1b3a0e32c117437b",
+      "loading": false,
+      "hasData": true
+    },
+    "forecastRows": 2,
+    "total": "共 2 条记录 · 当前列出的成功 2 · 排队/执行中 0 · 失败 0"
+  },
+  "csv": {
+    "file": "forecast-fc_fec613d7fe2642b7-error-analysis.csv",
+    "header": "period_index,timestamp,observed_q_m3s,sim_q_m3s,error_q_m3s,abs_error_q_m3s,relative_error_pct",
+    "pointLines": 40,
+    "metricLines": 12
+  },
+  "badResponsesNotFavicon": [],
+  "finished_at": "2026-12-28T17:05:13.117Z"
+}

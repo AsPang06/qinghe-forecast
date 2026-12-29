@@ -91,7 +91,7 @@ def _iso_utc(value: datetime) -> str:
     return value.astimezone(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
-def get_daily_monitoring(db_path: str, day: date_type) -> dict[str, Any]:
+def get_daily_monitoring(db_path: str, day: date_type, *, rolling_days: int = 7) -> dict[str, Any]:
     """全部指标从不可变业务事实计算；无样本时用 null，不伪造零观测 DC。
 
     - 预报归属：按创建时间的 Asia/Shanghai 业务日；成功率 = 成功数 / 全部任务，
@@ -99,12 +99,14 @@ def get_daily_monitoring(db_path: str, day: date_type) -> dict[str, Any]:
     - 到达率：该日已入库观测单元中 ``value_status='observed'`` 且
       ``qc_status in ('passed','warning')`` 的占比；缺测数 = ``value_status='missing'``
       的入库单元数。包含隔离来报以反映真实接收质量，正式计算仍只读已验收批次。
-    - 滚动 DC：截至该日（含）最近 7 个自然日内创建且已成功的历史回放/业务预报中，
-      非空 DC 的算术平均；没有带实测指标的成功预报时为 null。
+    - 滚动 DC：截至该日（含）最近 ``rolling_days``（默认 7）个自然日内创建且已成功的
+      历史回放/业务预报中，非空 DC 的算术平均；没有带实测指标的成功预报时为 null。
     """
     day_start, day_end = _business_bounds(day)
     start_utc, end_utc = _iso_utc(day_start), _iso_utc(day_end)
-    rolling_start = _iso_utc(day_start - timedelta(days=6))
+    if isinstance(rolling_days, bool) or not isinstance(rolling_days, int) or rolling_days < 1:
+        raise ValueError("rolling_days 必须为正整数")
+    rolling_start = _iso_utc(day_start - timedelta(days=rolling_days - 1))
     generated_at = now_utc()
     with closing(connect(db_path)) as conn:
         forecasts = conn.execute(

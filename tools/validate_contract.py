@@ -38,6 +38,8 @@ EXPECTED_ROLES = {
     "getForecast": ALL,
     "adjustForecastInitialState": ["chief"],
     "getForecastExport": ALL,
+    "compareForecasts": ALL,
+    "getForecastErrorAnalysis": ALL,
     "replayForecast": ["forecaster"],
     "returnForecast": ["chief"],
     "issueProduct": ["chief"],

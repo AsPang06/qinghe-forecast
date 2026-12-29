@@ -37,7 +37,7 @@
     .tag.queued{background:#eef3f8;color:#47627d}.tag.running{background:#e9f3fd;color:#1e5f9e}.tag.succeeded{background:#e6f4ee;color:#176d4d}.tag.failed{background:#fdecea;color:#9e3732}.tag.draft{background:#eef3f4;color:#4f656c}.tag.issued{background:#e6f1ea;color:#135f3f}.tag.returned{background:#fdf1df;color:#8a551b}
     tr.sel td{background:#eef8f7}.dense td,.dense th{padding:8px 9px}.scrollx{overflow-x:auto}
     .chartwrap{padding:4px 18px 0}.chartwrap svg{display:block;width:100%;height:auto}.legend .legendline{display:inline-block;width:18px;vertical-align:middle;margin-right:5px;border-top:3px solid #0b6270}.legend .legendline.obs{border-top:2px dashed #b8892f;height:1px}.legend .legendline.rain{border-top:0;width:8px;height:10px;background:#72aeb6;border-radius:1px}
-    svg .fcgrid{stroke:#e1ebeb;stroke-width:1}svg .fcaxis{font-size:10px;fill:#6d858d}svg .fcrain{fill:#72aeb6}svg .fcobs{fill:none;stroke:#b8892f;stroke-width:2;stroke-dasharray:6 4;stroke-linejoin:round;stroke-linecap:round}svg .fcsim{fill:none;stroke:#0b6270;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}svg .fcbase{stroke:#9bb9bd;stroke-width:1}
+    svg .fcgrid{stroke:#e1ebeb;stroke-width:1}svg .fcaxis{font-size:10px;fill:#6d858d}svg .fcrain{fill:#72aeb6}svg .fcobs{fill:none;stroke:#b8892f;stroke-width:2;stroke-dasharray:6 4;stroke-linejoin:round;stroke-linecap:round}svg .fcsim{fill:none;stroke:#0b6270;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}svg .fcother{fill:none;stroke:#b14f8a;stroke-width:2;stroke-dasharray:5 3;stroke-linejoin:round;stroke-linecap:round}svg .fcbase{stroke:#9bb9bd;stroke-width:1}.comparebox{margin-top:14px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#f7fbfb}.compare-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.compare-controls select{min-width:320px;flex:1}.compare-note{font-size:11px;color:var(--muted);margin:8px 0 0}.delta-pos{color:#1f6f8b}.delta-neg{color:#a0442f}.compare-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.compare-side{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff;font-size:12px;line-height:1.75}.compare-side b{display:block;color:#135f5a}
     .notice.blue{background:#eef6fa;border-left-color:#3e89a8;color:#264f64}.notice.ok{background:#eaf5ef;border-left-color:#2b8a62;color:#1e5b42}
     .product{border:1px solid #a8d2ca;background:#f4faf7;border-radius:10px;padding:16px 18px;margin:22px 0 8px}.product-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.product-head h4{margin:0;color:#135f3f;font-size:15px}.product .kv{margin-top:5px}.product-opinion{margin:13px 0 0;padding:11px 13px;border-radius:6px;background:#fff;border-left:3px solid #2b8a62;line-height:1.8;white-space:pre-wrap}.jsonbox{margin:10px 0 0;padding:12px;border:1px solid var(--line);border-radius:7px;background:#f4f8f8;max-height:360px;overflow:auto;white-space:pre-wrap;word-break:break-all;font:11px/1.65 Consolas,"Microsoft YaHei",monospace}.audit-detail{max-width:260px;white-space:normal;word-break:break-all;color:var(--muted)}.numline{display:flex;gap:8px;align-items:center}.alert-open{background:#fff1ef;color:#9e3732;font-weight:700;border-radius:4px;padding:2px 6px;font-size:10px}.tag.missing{background:#fdecea;color:#9e3732}.tag.warning,.tag.open{background:#fdf1df;color:#8a551b}.tag.acknowledged{background:#e6f4ee;color:#176d4d}.tag.issued{background:#e6f1ea;color:#135f3f}.tag.returned{background:#fdf1df;color:#8a551b}.tag.closed{background:#eef3f4;color:#4f656c}
     @media(max-width:900px){.shell{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;gap:4px;padding:13px}.logo-sub,.nav-label,.side-foot{margin:0;padding:0;border:0}.side-foot{display:flex;align-items:center;gap:8px;margin-left:auto}.userbox{padding:4px 8px;margin:0}.nav{width:auto;margin:0}.nav .ico{display:none}main{padding:24px 18px}.cards{grid-template-columns:repeat(2,1fr)}.login-card{grid-template-columns:1fr}.brand{padding:28px}.login-form{padding:28px}.top{flex-wrap:wrap}}
@@ -209,7 +209,7 @@
   <script>
     'use strict';
     const $ = id => document.getElementById(id);
-    const state = { token: sessionStorage.getItem('qh_token') || '', user: null, events: [], page: 'forecast', schemes: [], paramSets: [], selectedForecast: null, forecastItems: [], forecastTotal: 0, forecastTimer: null, forecastLoading: false, forecastDirty: false, productSeq: 0, auditOffset: 0, auditTotal: 0 };
+    const state = { token: sessionStorage.getItem('qh_token') || '', user: null, events: [], page: 'forecast', schemes: [], paramSets: [], selectedForecast: null, forecastItems: [], forecastTotal: 0, forecastTimer: null, forecastLoading: false, forecastDirty: false, productSeq: 0, auditOffset: 0, auditTotal: 0, compare: null };
     const roleNames = {forecaster:'预报员', chief:'值班长', admin:'管理员', inspector:'巡检员'};
     const qcNames = {passed:'通过', warning:'告警', rejected:'拒绝', pending:'待检查'};
     const eventNames = {event1:'率定场 1',event2:'率定场 2',event3:'率定场 3',event4:'独立检验场'};
@@ -248,7 +248,7 @@
         state.token=data.access_token; state.user=data.user; sessionStorage.setItem('qh_token',state.token); $('password').value=''; await enterApp();
       }catch(error){ $('login-error').textContent=error.message; $('login-error').hidden=false; }finally{ $('login-button').disabled=false; }
     });
-    $('logout').addEventListener('click', async()=>{ clearForecastTimer(); try{ await api('/api/v1/auth/logout',{method:'POST'}); }catch(_){} state.token=''; state.user=null; state.selectedForecast=null; state.forecastItems=[]; sessionStorage.removeItem('qh_token'); showLogin(''); });
+    $('logout').addEventListener('click', async()=>{ clearForecastTimer(); try{ await api('/api/v1/auth/logout',{method:'POST'}); }catch(_){} state.token=''; state.user=null; state.selectedForecast=null; state.forecastItems=[]; state.compare=null; sessionStorage.removeItem('qh_token'); showLogin(''); });
     document.querySelectorAll('.nav').forEach(btn=>btn.addEventListener('click',()=>go(btn.dataset.page)));
     async function enterApp(){
       state.user=await api('/api/v1/auth/me'); $('login-view').hidden=true; $('app-view').hidden=false;
@@ -522,7 +522,7 @@
       }
       table.append(tbody); scroll.append(table); box.append(scroll);
     }
-    function selectForecast(id){ state.selectedForecast=id; renderForecastsTable(); const chosen=state.forecastItems.find(x=>x.forecast_id===id); if(chosen){ renderForecastDetail(chosen); if($('detail-panel').scrollIntoView) $('detail-panel').scrollIntoView({behavior:'smooth',block:'start'}); } }
+    function selectForecast(id){ state.selectedForecast=id; if(state.compare && state.compare.baseId!==id) state.compare=null; renderForecastsTable(); const chosen=state.forecastItems.find(x=>x.forecast_id===id); if(chosen){ renderForecastDetail(chosen); if($('detail-panel').scrollIntoView) $('detail-panel').scrollIntoView({behavior:'smooth',block:'start'}); } }
     $('forecast-refresh').addEventListener('click',()=>{ flash(''); loadForecasts().catch(handleApiError); });
     ['record-status','record-scheme'].forEach(id=>$(id).addEventListener('change',()=>{ flash(''); loadForecasts().catch(handleApiError); }));
     $('forecast-form').addEventListener('submit', async event=>{
@@ -541,6 +541,104 @@
         if(!res.ok){ let data=null; try{ data=await res.json(); }catch(_){} const error=new Error((data&&data.error&&data.error.message)||('导出失败（HTTP '+res.status+'）')); error.status=res.status; throw error; }
         const blob=await res.blob(); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='forecast-'+id+'.csv'; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),2000);
       }catch(error){ handleApiError(error); }
+    }
+    async function downloadForecastErrorAnalysisCsv(id){
+      try{ const res=await fetch('/api/v1/forecasts/'+encodeURIComponent(id)+'/error-analysis',{headers:{'Authorization':'Bearer '+state.token,'Accept':'text/csv'}});
+        if(!res.ok){ let data=null; try{ data=await res.json(); }catch(_){} const error=new Error((data&&data.error&&data.error.message)||('导出失败（HTTP '+res.status+'）')); error.status=res.status; throw error; }
+        const blob=await res.blob(); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='forecast-'+id+'-error-analysis.csv'; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),2000);
+        if(state.page==='forecast') flash('已下载误差分析 CSV：逐时段残差与指标汇总（只读导出，不产生新预报）。','ok');
+      }catch(error){ handleApiError(error); }
+    }
+    // ---------- 预报复盘：两条已成功预报的只读对比 ----------
+    const comparisonMetrics=[
+      ['dc','DC · 确定性系数',4],['rmse','RMSE · 均方根误差 (m³/s)',3],['kge','KGE · 综合效率',4],
+      ['peak_obs_m3s','实测洪峰 (m³/s)',1],['peak_sim_m3s','模拟洪峰 (m³/s)',1],['peak_err_pct','洪峰流量误差 (%)',2],
+      ['peak_time_err_h','峰现时间误差 (h)',1],['runoff_depth_obs_mm','实测径流深 (mm)',2],['runoff_depth_sim_mm','模拟径流深 (mm)',2],
+      ['runoff_depth_err_pct','径流深误差 (%)',2]
+    ];
+    function renderCompareSection(detail){
+      const host=$('compare-result'), select=$('compare-other'); if(!host||!select) return;
+      const choices=(state.forecastItems||[]).filter(x=>x.task_status==='succeeded' && x.forecast_id!==detail.forecast_id);
+      select.replaceChildren();
+      if(!choices.length){ const option=el('option','','暂无其他已成功的预报'); option.value=''; select.append(option); select.disabled=true; }
+      else{ select.disabled=false; for(const item of choices){ const option=el('option','',shortId(item.forecast_id)+' · '+schemeName(item.scheme_id)+' · rev '+item.scheme_revision+' · '+(item.snapshot&&item.snapshot.event_id?item.snapshot.event_id:'业务窗口')+' · '+formatTime(item.created_at)); option.value=item.forecast_id; select.append(option); } }
+      const button=$('compare-run'); const current=state.compare && state.compare.baseId===detail.forecast_id?state.compare:null;
+      if(button) button.disabled=!choices.length || !!(current&&current.loading);
+      if(current && current.otherId && choices.some(x=>x.forecast_id===current.otherId)) select.value=current.otherId;
+      if(!current){ host.replaceChildren(el('div','small muted',choices.length?'选择另一条已成功的预报后点击“生成对比”，查看逐时段与逐指标差值。':'对比需要至少两条已执行成功的预报；可先发起另一条起报或使用“快照回放”生成新的成功预报。')); return; }
+      if(current.loading){ host.replaceChildren(el('div','loading','正在读取对比结果…（只读查询）')); return; }
+      if(current.error){ host.replaceChildren(el('div','notice','对比失败：'+current.error)); return; }
+      if(current.data) renderComparison(host,current.data);
+    }
+    function renderComparison(host,data){
+      host.replaceChildren();
+      const summary=el('div','compare-summary');
+      for(const [label,side] of [['本预报（基准）',data.base],['对比预报',data.other]]){
+        const card=el('div','compare-side'); card.append(el('b','',label+' · '+shortId(side.forecast_id)));
+        card.append(el('div','',(side.scheme_name||side.scheme_id)+' · '+shortId(side.scheme_id)+' · rev '+side.scheme_revision));
+        card.append(el('div','',(side.forecast_kind==='historical_replay'?'历史复盘':'业务预报')+' · 发布状态 '+(side.publish_status||'—')+' · 完成 '+formatTime(side.finished_at)));
+        card.append(el('div','small muted','快照 '+(side.snapshot&&side.snapshot.snapshot_id?shortId(side.snapshot.snapshot_id):'—')+' · 输入场次 '+((side.snapshot&&side.snapshot.event_id)||'—')));
+        summary.append(card);
+      }
+      host.append(summary);
+      host.append(el('div','subhead','指标差值（对比预报 − 本预报）'));
+      const mScroll=el('div','scrollx'), mTable=el('table','dense'), mHead=el('thead'), mhr=el('tr');
+      ['指标','本预报','对比预报','差值 Δ'].forEach(t=>mhr.append(el('th','',t))); mHead.append(mhr); mTable.append(mHead); const mBody=el('tbody');
+      for(const [key,label,digits] of comparisonMetrics){
+        const baseValue=data.base.metrics?data.base.metrics[key]:null, otherValue=data.other.metrics?data.other.metrics[key]:null, delta=data.deltas?data.deltas[key]:null;
+        const tr=el('tr'); tr.append(el('td','',label),el('td','',fmtNum(baseValue,digits)),el('td','',fmtNum(otherValue,digits)));
+        const deltaTd=el('td','',delta===null||delta===undefined?'—':signed(delta,digits)); if(typeof delta==='number'&&delta!==0) deltaTd.className=delta>0?'delta-pos delta-neg'.split(' ')[delta>0?0:1]:''; tr.append(deltaTd); mBody.append(tr);
+      }
+      mTable.append(mBody); mScroll.append(mTable); host.append(mScroll);
+      if(data.base.metrics&&data.base.metrics.na_reason) host.append(el('p','small muted','指标不可计算原因：'+(data.base.metrics.na_reason||'—')+' / '+(data.other.metrics&&data.other.metrics.na_reason||'—')));
+      host.append(el('div','subhead','对比过程线 · 本预报 / 对比预报 / 实测'));
+      const chartWrap=el('div','chartwrap'); chartWrap.append(drawComparisonChart(data.points||[])); host.append(chartWrap);
+      const legend=el('div','legend');
+      [['','本预报 Qsim（基准）'],['other','对比预报 Qother'],['obs','实测 Qobs']].forEach(([cls,text])=>{ const span=el('span'); const i=el('i','legendline '+cls); span.append(i,document.createTextNode(text)); legend.append(span); });
+      host.append(legend);
+      host.append(el('div','subhead','逐时段对比（'+data.points.length+' 个时段，差值 = 对比预报 − 本预报）'));
+      const pScroll=el('div','scrollx'), pTable=el('table','dense'), pHead=el('thead'), phr=el('tr');
+      ['时段','时间','实测流量 m³/s','本预报 m³/s','对比预报 m³/s','差值 Δ m³/s'].forEach(t=>phr.append(el('th','',t))); pHead.append(phr); pTable.append(pHead); const pBody=el('tbody');
+      for(const p of data.points){
+        const tr=el('tr'); tr.append(el('td','',String(p.period_index)),el('td','',formatTime(p.timestamp)),el('td','',fmtNum(p.observed_q_m3s,3)),el('td','',fmtNum(p.base_sim_q_m3s,3)),el('td','',fmtNum(p.other_sim_q_m3s,3)));
+        const deltaTd=el('td','',signed(p.delta_q_m3s,3)); if(p.delta_q_m3s>0) deltaTd.className='delta-pos'; else if(p.delta_q_m3s<0) deltaTd.className='delta-neg'; tr.append(deltaTd);
+        pBody.append(tr);
+      }
+      pTable.append(pBody); pScroll.append(pTable); host.append(pScroll);
+    }
+    async function runForecastComparison(detail){
+      const select=$('compare-other'); const otherId=select?select.value:'';
+      if(!otherId){ flash('当前没有其他已成功的预报可供对比，请先完成另一条起报或快照回放。'); return; }
+      flash(''); const seq=Date.now()+'-'+Math.random();
+      state.compare={baseId:detail.forecast_id,otherId,loading:true,seq}; renderCompareSection(detail);
+      try{
+        const data=await api('/api/v1/forecasts/'+encodeURIComponent(detail.forecast_id)+'/compare?other_forecast_id='+encodeURIComponent(otherId));
+        if(state.page!=='forecast' || state.selectedForecast!==detail.forecast_id || !state.compare || state.compare.seq!==seq) return;
+        state.compare={baseId:detail.forecast_id,otherId,loading:false,seq,data};
+        const current=state.forecastItems.find(x=>x.forecast_id===detail.forecast_id)||detail; const live=$('compare-result'); if(live) renderCompareSection(current);
+        flash('对比完成：'+shortId(detail.forecast_id)+' 与 '+shortId(otherId)+'，逐时段与指标差值已显示（只读，不产生新预报）。','ok');
+      }catch(error){
+        if(!state.compare || state.compare.seq!==seq) return;
+        state.compare={baseId:detail.forecast_id,otherId,loading:false,seq,error:error.message};
+        if(state.page==='forecast' && state.selectedForecast===detail.forecast_id){ const live=$('compare-result'); if(live) renderCompareSection(detail); handleApiError(error); }
+      }
+    }
+    function drawComparisonChart(points){
+      const NS='http://www.w3.org/2000/svg'; const svg=document.createElementNS(NS,'svg'); svg.setAttribute('viewBox','0 0 980 360'); svg.setAttribute('role','img'); svg.setAttribute('aria-label','本预报、对比预报与实测流量对比过程线');
+      const add=(tag,attrs,text)=>{ const n=document.createElementNS(NS,tag); for(const [k,v] of Object.entries(attrs||{})) n.setAttribute(k,String(v)); if(text!==undefined) n.textContent=text; svg.append(n); return n; };
+      const W=980,H=360,L=64,R=24,T=30,B=38,n=points.length;
+      if(!n){ add('text',{x:W/2,y:H/2,'text-anchor':'middle',class:'fcaxis'},'暂无可对比的时段数据'); return svg; }
+      const plotW=W-L-R, qTop=T, qBottom=H-B, qH=qBottom-qTop; const x=i=>L+(n===1?plotW/2:plotW*i/(n-1));
+      const values=[]; points.forEach(p=>{ [p.base_sim_q_m3s,p.other_sim_q_m3s,p.observed_q_m3s].forEach(v=>{ if(typeof v==='number'&&Number.isFinite(v)) values.push(v); }); });
+      const maxQ=Math.max(1,...values)*1.12;
+      add('text',{x:L,y:18,class:'fcaxis'},'流量 Q (m³/s)');
+      for(let i=0;i<=4;i++){ const y=qTop+qH*i/4; add('line',{x1:L,x2:W-R,y1:y,y2:y,class:'fcgrid'}); const value=maxQ*(1-i/4); add('text',{x:L-8,y:y+3,'text-anchor':'end',class:'fcaxis'},value>=100?value.toFixed(0):value.toFixed(1)); }
+      add('line',{x1:L,x2:W-R,y1:qBottom,y2:qBottom,class:'fcbase'});
+      const line=(key,cls)=>{ let d=''; let pen=false; points.forEach((p,i)=>{ const v=p[key]; if(typeof v==='number'&&Number.isFinite(v)){ const yy=qBottom-qH*v/maxQ; d+=(pen?' L ':' M ')+x(i).toFixed(1)+' '+yy.toFixed(1); pen=true; } else pen=false; }); if(d) add('path',{d:d.trim(),class:cls}); };
+      line('base_sim_q_m3s','fcsim'); line('other_sim_q_m3s','fcother'); line('observed_q_m3s','fcobs');
+      const stride=Math.max(1,Math.ceil(n/8)); for(let i=0;i<n;i+=stride){ add('text',{x:x(i),y:H-14,'text-anchor':'middle',class:'fcaxis'},String(points[i].timestamp||'').replace('T',' ').slice(5,16)); }
+      if((n-1)%stride!==0 && n>1){ add('text',{x:x(n-1),y:H-14,'text-anchor':'end',class:'fcaxis'},String(points[n-1].timestamp||'').replace('T',' ').slice(5,16)); }
+      return svg;
     }
     async function replayForecast(id){
       flash('');
@@ -593,7 +691,8 @@
       $('detail-sub').textContent=(detail.forecast_kind==='historical_replay'?'历史复盘':'业务预报')+' · '+formatTime(detail.created_at)+' · 请求人 '+detail.requested_by+' · 发布状态 '+(publishLabels[detail.publish_status]||detail.publish_status);
       const actions=$('detail-actions'); actions.replaceChildren();
       if(detail.task_status==='succeeded'){
-        const exportBtn=el('button','btn sm','导出 CSV'); exportBtn.type='button'; exportBtn.addEventListener('click',()=>downloadForecastCsv(detail.forecast_id)); actions.append(exportBtn);
+        const exportBtn=el('button','btn sm','导出 CSV'); exportBtn.type='button'; exportBtn.dataset.action='export-forecast'; exportBtn.addEventListener('click',()=>downloadForecastCsv(detail.forecast_id)); actions.append(exportBtn);
+        const errorBtn=el('button','btn ghost sm','导出误差分析 CSV'); errorBtn.type='button'; errorBtn.dataset.action='export-error-analysis'; errorBtn.addEventListener('click',()=>downloadForecastErrorAnalysisCsv(detail.forecast_id)); actions.append(errorBtn);
         if(state.user.role==='chief'){
           if(detail.publish_status==='draft'){ const back=el('button','btn ghost sm','退回'); back.type='button'; back.addEventListener('click',()=>returnForecast(detail)); actions.append(back); }
           if(detail.publish_status==='draft'){
@@ -604,7 +703,7 @@
         }
         if(state.user.role==='forecaster' && !detail.replay_of_forecast_id){ const replayBtn=el('button','btn ghost sm','快照回放'); replayBtn.type='button'; replayBtn.addEventListener('click',()=>replayForecast(detail.forecast_id)); actions.append(replayBtn); }
       }
-      const closeBtn=el('button','btn ghost sm','收起'); closeBtn.type='button'; closeBtn.addEventListener('click',()=>{ state.selectedForecast=null; panel.hidden=true; renderForecastsTable(); }); actions.append(closeBtn);
+      const closeBtn=el('button','btn ghost sm','收起'); closeBtn.type='button'; closeBtn.addEventListener('click',()=>{ state.selectedForecast=null; state.compare=null; panel.hidden=true; renderForecastsTable(); }); actions.append(closeBtn);
       const body=$('detail-body'); body.replaceChildren();
       if(detail._detailError){ const warn=el('div','notice'); warn.textContent='详情读取失败：'+detail._detailError+'（列表摘要仍可参考）'; body.append(warn); }
       if(detail.task_status==='failed'){ const failed=el('div','notice'); const err=detail.error||{}; failed.append(el('b','',(err.code||'FORECAST_FAILED')+' · ')); failed.append(document.createTextNode((err.message||'模型执行失败')+'；可重试：'+(err.retryable?'是':'否')+'。失败任务不产生过程线或指标，也不能导出。')); body.append(failed); }
@@ -625,6 +724,18 @@
         body.append(el('div','subhead','模拟 vs 实测过程线 · 逐时段雨量'));
         const wrap=el('div','chartwrap'); wrap.append(drawForecastChart(detail.points||[])); body.append(wrap);
         const legend=el('div','legend'); [['','模拟流量 Qsim (m³/s)'],['obs','实测流量 Qobs (m³/s)'],['rain','逐时段雨量 P (mm，顶部倒挂)']].forEach(([cls,text])=>{ const span=el('span'); const i=el('i','legendline '+cls); span.append(i,document.createTextNode(text)); legend.append(span); }); body.append(legend);
+        body.append(el('div','subhead','预报复盘 · 对比另一条已成功预报'));
+        const compareBox=el('div','comparebox');
+        const compareControls=el('div','compare-controls');
+        compareControls.append(el('span','small muted','对比基准：本预报 '+shortId(detail.forecast_id)));
+        const compareSelect=el('select'); compareSelect.id='compare-other'; compareSelect.setAttribute('aria-label','选择对比预报');
+        compareControls.append(compareSelect);
+        const compareRun=el('button','btn sm','生成对比'); compareRun.type='button'; compareRun.id='compare-run'; compareRun.dataset.action='compare-run'; compareRun.addEventListener('click',()=>runForecastComparison(detail));
+        compareControls.append(compareRun); compareBox.append(compareControls);
+        const compareResult=el('div'); compareResult.id='compare-result'; compareBox.append(compareResult);
+        compareBox.append(el('p','compare-note','对比为只读查询：逐点差值 = 对比预报 − 本预报（m³/s），指标差值 = 对比预报 − 本预报。要求两条预报均执行成功，且时段序列与观测基线一致；对比和误差分析导出不产生新预报、不写审计记录。'));
+        body.append(compareBox);
+        renderCompareSection(detail);
         if(detail.state_end){ body.append(el('div','subhead','预报末状态 state_end')); const stateDl=el('dl','kv'); ['WU','WL','WD','S','QS','QI','QG'].forEach(key=>{ const item=el('div'); item.append(el('dt','',key),el('dd','',fmtNum(detail.state_end[key],4))); stateDl.append(item); }); body.append(stateDl); }
         const points=detail.points||[]; body.append(el('div','subhead','逐时段结果（'+points.length+' 个时段，按 period_index 升序）'));
         const pointScroll=el('div','scrollx'); const pointTable=el('table','dense'); const pthead=el('thead'); const phr=el('tr');

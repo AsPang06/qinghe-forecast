@@ -1,8 +1,8 @@
 # 青河流域洪水预报系统（二期）运行手册
 
-> 文档编号 QH-OPS-029　|　版本 **v1.0**　|　适用：单机、单实例 SQLite 的教学与值班演示环境。
+> 文档编号 QH-OPS-029　|　版本 **v1.1**　|　适用：单机、单实例 SQLite 的教学与值班演示环境。
 >
-> 相关文档：[总结报告 v2.3](../report/青河流域洪水预报系统（二期）总结报告_v2.3.pdf)、[测试报告](测试报告.md)、[SRS](SRS.md)、[总体架构](architecture.md)。本手册描述系统已实现并经过验证的运行行为；生产化扩展须另行设计、验证和验收。
+> 相关文档：[总结报告 v3.0](../report/青河流域洪水预报系统（二期）总结报告_v3.0.pdf)（现行）、[测试报告](测试报告.md)、[SRS](SRS.md)（统一编号 UC1–UC5、FR、E、NFR）、[总体架构](architecture.md)。本手册描述系统已实现并经过验证的运行行为；生产化扩展须另行设计、验证和验收。
 
 ## 1. 组成与运行边界
 
@@ -46,7 +46,7 @@ python -X utf8 -m qinghe.api
 - 首次启动设置 `QINGHE_BOOTSTRAP_PASSWORD` 时创建 `forecaster`、`chief`、`admin`、`inspector` 四个演示账号，口令相同。账号已存在后修改该环境变量不会重置口令。公开部署前必须使用高强度随机凭据与正式账号管理。
 - 默认只绑定回环地址。对共享网络开放前必须配置 TLS / 反向代理、访问控制与凭据轮换。
 - 服务就绪后访问 `http://127.0.0.1:8000/ui/`，用 `curl.exe -fsS http://127.0.0.1:8000/health` 检查依赖健康状况。
-- `scripts/smoke_day28.py` 用于隔离的本地/HTTP 黄金路径验证；`scripts/ui_smoke_day28.mjs` 使用本机 Node.js 与无头 Edge 验证基础工作台。复跑时为脚本指定新的工作目录、结果文件或 `QINGHE_EVIDENCE_DIR`，避免覆盖运行记录。基础 UI 脚本未点击自动调度、初态校正或受控删除控件。
+- `scripts/smoke_day28.py` 用于隔离的本地/HTTP 黄金路径验证；`scripts/ui_smoke_day28.mjs` 使用本机 Node.js 与无头 Edge 验证基础工作台；`scripts/ui_smoke_uc3_review.mjs`（课程 UC3 历史场次复盘）验证对比区、只读对比与两类 CSV 导出按钮。复跑时为脚本指定新的工作目录、结果文件或 `QINGHE_EVIDENCE_DIR`，避免覆盖运行记录。基础 UI 脚本未点击自动调度、初态校正或受控删除控件。
 
 ### 2.2 Docker Compose
 
@@ -89,9 +89,13 @@ docker compose -p qinghe-local-alt ps
 | `QINGHE_SCHEDULE_WORKER_ENABLED` | 启用 | 控制自动调度线程；停用不影响人工起报与处理 |
 | `QINGHE_SCHEDULE_POLL_INTERVAL_SECONDS` | `5.0` | 调度轮询间隔，必须为正有限数 |
 | `QINGHE_QC_INBOX_DIR` / `QINGHE_NOTIFICATION_LOG_PATH` / `QINGHE_NOTIFICATION_WEBHOOK_URL` | 未配置 / 未配置 / 空 | 质控收件、通知记录与外部 webhook；未配置 webhook 时仅做本地投递 |
+| `QINGHE_MONITORING_ROLLING_DAYS` | `7` | 日监控中滚动统计的历史天数，正整数；非法值在设置构造时失败 |
+| `QINGHE_ACCURACY_GRADE_THRESHOLDS` | `0.90,0.70,0.50` | 甲/乙/丙三级精度等级的 DC 阈值（逗号分隔）；必须为三个有限数、严格递减且位于 `[0,1)`，否则启动失败；只影响展示字段 `accuracy_grade`，不改指标或冻结内核 |
 | `QINGHE_HTTP_PORT` | `8000` | Compose 宿主机回环端口，仅影响容器映射 |
 
 配置由 [settings.py](../src/qinghe/settings.py) 解析；非法整数或非正退避在配置构造时失败，不静默夹取。修改环境变量后须重启对应进程。
+
+质控规则阈值不在环境变量中，而在 [configs/qc/rules.yaml](../configs/qc/rules.yaml)：`rules.range_violation.limits` 为各列闭区间 `[min,max]`，`rules.jump_violation.thresholds` 为与同列上一有效值的最大允许绝对差；越界或突变的 token 保留原始值、隔离且不参与模型计算，产生 P1 质控告警。启动时会校验区间 `min ≤ max`、阈值非负、列名存在、严重级别合法与时段一致，非法规则阻止启动。旧库缺少 `jump_violation` 的 `qc_alerts` CHECK 约束会在初始化时原地迁移并保留历史告警。
 
 ## 3. 健康检查、监控与日志
 
@@ -151,7 +155,15 @@ docker compose -p qinghe-local-alt ps
 - 更正须由 `chief` 基于另一份新的成功草稿显式提供 `supersedes_product_id`。目标须存在、已签发、同流域、来自不同预报且为链尾；更正创建线性链尾并写 `PRODUCT_CORRECTION_ISSUED`，不修改原预报、原产品或既有审计。系统没有产品撤回/作废接口。
 - 签发、更正、退回、质控告警等业务事件写入通知箱，再投递到本地通知 JSONL 或配置的 webhook。投递失败不回滚已提交业务，但体现在通知状态与健康检查中，由运维线程按间隔重试；系统未与真实短信或政务网关做实网联保。
 
-### 4.5 受控删除未使用方案
+### 4.5 历史场次回放、只读对比与误差分析导出（课程 UC3 历史场次复盘）
+
+1. **历史场次回放**：`forecaster` 在工作台预报区选择历史事件、方案与起报参数，发起回放（`POST /api/v1/forecasts/{forecast_id}/replay`），系统创建新草稿任务并保留 `replay_of_forecast_id`，不改原预报。只有 `succeeded` 的预报才会生成过程线、指标与可复盘数据。
+2. **只读对比**：在工作台“历史场次复盘（课程 UC3）”对比区选择两条成功预报作为基线（`base`）与对比（`other`），点击“对比”。调用 `GET /api/v1/forecasts/compare`（`compareForecasts`），返回逐时段模拟差、指标差（`other − base`，保留 6 位小数）与各侧元数据。两条预报时间轴不一致返回 `409 timeline_mismatch`，观测基线不一致返回 `409 observed_baseline_mismatch`，同一条预报返回 `409 same_forecast`，未成功预报返回 `409 forecast_not_succeeded`。对比只读，不写库、不产生产品。
+3. **导出逐时段 CSV**：在预报详情点击“导出 CSV”，调用 `GET /api/v1/forecasts/{forecast_id}/export`（`getForecastExport`），内容为成功预报的逐时段过程线。
+4. **导出误差分析 CSV**：在对比区/预报详情点击“导出误差分析 CSV”，调用 `GET /api/v1/forecasts/{forecast_id}/error-analysis`（`getForecastErrorAnalysis`）。文件前半为 `period_index,timestamp,observed_q_m3s,sim_q_m3s,error_q_m3s,abs_error_q_m3s,relative_error_pct` 逐时段残差（缺测留空），空行后为 `metric,value` 指标汇总与 `na_reason` 行。导出只读，不写库。
+5. 对比与两类导出对 `forecaster`/`chief`/`admin`/`inspector` 四个已登录角色只读开放；浏览器 E2E 复跑见 `node scripts/ui_smoke_uc3_review.mjs`，本机验证结果与截图见 [`_evidence/forecast-review/`](../_evidence/forecast-review/README.md)（`checks=23 screenshots=1`）。逐时段 CSV 导出与误差分析导出不写审计、不触发通知。当前不提供 Excel/XLSX 导出、跨事件对比或持久化对比结果。
+
+### 4.6 受控删除未使用方案
 
 仅 `admin` 可通过工作台「删除未使用方案」或 `DELETE /api/v1/schemes/{scheme_id}` 删除方案，须带 `Idempotency-Key` 和 JSON 请求体 `{"reason":"至少两个字符"}`。规则：
 
@@ -163,12 +175,12 @@ docker compose -p qinghe-local-alt ps
 
 | 角色 | 主要权限 |
 |---|---|
-| `forecaster` | 查询当前用户、事件与站点序列、方案、预报与已签发产品；提交预报、发起回放、导出预报；不能签发、退回、校正、确认告警或管理方案 |
-| `chief` | 退回草稿、首次签发、更正已签发产品、校正排队预报初态；可查看一般业务数据与调度游标；不能发起预报、管理方案、确认告警或查看审计列表 |
-| `admin` | 查看参数集与审计，登记、激活、停用、回滚、受控删除方案；查看质控告警与运行监控；不能签发、退回、校正初态或确认告警；公开契约不提供用户管理、参数集修改或直接改业务记录接口 |
-| `inspector` | 查询资料、预报、调度游标、已签发产品；唯一可确认质控告警的角色；可查看日监控与告警；不能签发、校正、管理方案或查看审计列表 |
+| `forecaster` | 查询当前用户、事件与站点序列、方案、预报与已签发产品；提交预报、发起回放、导出逐时段 CSV、只读对比与导出误差分析 CSV；不能签发、退回、校正、确认告警或管理方案 |
+| `chief` | 退回草稿、首次签发、更正已签发产品、校正排队预报初态；可查看一般业务数据与调度游标，只读对比与导出两类 CSV；不能发起预报、管理方案、确认告警或查看审计列表 |
+| `admin` | 只读查看启动时登记的 16 个模型参数（`K/WUM/WLM/WDM/C/B/IM/SM/EX/KI/KG/CS/CI/CG/KE/X`）的参数集（`param_sets`，无状态字段）与审计，登记、激活、停用、回滚、受控删除方案；查看质控告警与运行监控，只读对比与导出两类 CSV；不能签发、退回、校正初态或确认告警；公开契约不提供用户管理、参数集修改/运行期注册或直接改业务记录接口 |
+| `inspector` | 查询资料、预报、调度游标、已签发产品；唯一可确认质控告警的角色；可查看日监控与告警，只读对比与导出两类 CSV；不能签发、校正、管理方案或查看审计列表 |
 
-`/health` 公开；监控日统计限 `inspector`/`admin`；审计列表限 `admin`。所有写操作都经服务端 RBAC 与业务状态校验，越权返回 `403`，非法状态迁移返回 `409`。
+`/health` 公开；监控日统计限 `inspector`/`admin`；审计列表限 `admin`。对比、逐时段 CSV 导出与误差分析 CSV 导出限四个已登录角色只读访问。所有写操作都经服务端 RBAC 与业务状态校验，越权返回 `403`，非法状态迁移返回 `409`。角色固定为 `admin`/`forecaster`/`chief`/`inspector`，不存在 `duty` 等别名。
 
 ## 6. 备份、恢复与重启
 
@@ -192,7 +204,7 @@ python -X utf8 scripts/backup_restore_drill.py `
 if ($LASTEXITCODE -ne 0) { throw 'backup_restore_drill failed' }
 ```
 
-看到 `BACKUP_RESTORE_DRILL_OK` 后检查结果 JSON：`pass=true`，`source_fingerprint == snapshot_fingerprint`，并核对 `after_restore`、`after_restart` 与完整性字段。脚本只在失败路径写入 `failure` 字符串，成功结果可以不包含该键。演练使用公开的演示凭据，只适用于一次性隔离环境；恢复目录含数据与可用会话，不应公开分发。当前验证结果与限制见[测试报告 §7](测试报告.md)。
+看到 `BACKUP_RESTORE_DRILL_OK` 后检查结果 JSON：`pass=true`，`source_fingerprint == snapshot_fingerprint`，并核对 `after_restore`、`after_restart` 与完整性字段。脚本只在失败路径写入 `failure` 字符串，成功结果可以不包含该键。演练使用公开的演示凭据，只适用于一次性隔离环境；恢复目录含数据与可用会话，不应公开分发。当前验证结果与限制见[测试报告 §8](测试报告.md)。
 
 ### 6.2 正式备份要求
 

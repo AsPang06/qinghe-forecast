@@ -24,7 +24,8 @@ from .errors import ApiError, install_error_handlers
 from .forecast_worker import ForecastWorker
 from .operations_worker import OperationsWorker
 from .forecasting import (
-    create_forecast, export_forecast_csv, get_forecast_detail, list_forecasts, replay_forecast,
+    compare_forecasts, create_forecast, export_forecast_csv, export_forecast_error_analysis_csv,
+    get_forecast_detail, list_forecasts, replay_forecast,
 )
 from .governance import (
     Actor, create_scheme, delete_scheme, get_scheme_schedule, list_audit_logs, list_schemes, transition_scheme,
@@ -234,6 +235,7 @@ def _alert_view(row: Any) -> dict[str, Any]:
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
+    settings.validate()
     bootstrap_application(settings)
     log_paths = configure_logging(settings)
     worker = ForecastWorker(settings)
@@ -390,7 +392,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         date: date = Query(...),
         user: AuthContext = Depends(require_roles("inspector", "admin")),
     ):
-        return get_daily_monitoring(str(settings.app_db_path), date)
+        return get_daily_monitoring(str(settings.app_db_path), date, rolling_days=settings.monitoring_rolling_days)
 
     # ------------------------------------------------------------------
     # 方案治理（核心业务贯通阶段 C1）：所有角色可读，仅 admin 可写。
@@ -486,7 +488,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/v1/forecasts/{forecast_id}")
     async def forecast_detail(forecast_id: str, user: AuthContext = Depends(require_roles(*ROLES))):
-        return get_forecast_detail(str(settings.app_db_path), forecast_id)
+        return get_forecast_detail(
+            str(settings.app_db_path), forecast_id,
+            accuracy_grade_thresholds=settings.accuracy_grade_thresholds,
+        )
 
     @app.post("/api/v1/forecasts/{forecast_id}/replay", status_code=202)
     async def forecast_replay(
@@ -554,6 +559,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         user: AuthContext = Depends(require_roles(*ROLES)),
     ):
         text, filename = export_forecast_csv(str(settings.app_db_path), forecast_id)
+        return FastApiResponse(
+            content=("\ufeff" + text).encode("utf-8"), media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"', "X-Content-Type-Options": "nosniff"},
+        )
+
+    @app.get("/api/v1/forecasts/{forecast_id}/compare")
+    async def forecast_compare(
+        forecast_id: str, other_forecast_id: str = Query(..., min_length=1), format: Literal["json"] = "json",
+        user: AuthContext = Depends(require_roles(*ROLES)),
+    ):
+        return compare_forecasts(str(settings.app_db_path), forecast_id, other_forecast_id)
+
+    @app.get("/api/v1/forecasts/{forecast_id}/error-analysis")
+    async def forecast_error_analysis(
+        forecast_id: str, format: Literal["csv"] = "csv",
+        user: AuthContext = Depends(require_roles(*ROLES)),
+    ):
+        text, filename = export_forecast_error_analysis_csv(str(settings.app_db_path), forecast_id)
         return FastApiResponse(
             content=("\ufeff" + text).encode("utf-8"), media_type="text/csv; charset=utf-8",
             headers={"Content-Disposition": f'attachment; filename="{filename}"', "X-Content-Type-Options": "nosniff"},

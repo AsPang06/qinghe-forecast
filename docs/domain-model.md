@@ -1,6 +1,6 @@
 # 青河流域洪水预报系统（二期）领域模型
 
-> 文档编号 QH-DM-001　|　版本 **v1.0**　|　状态：已实施；以当前应用库模式与服务规则为准，验证结果见[测试报告](测试报告.md)。
+> 文档编号 QH-DM-001　|　版本 **v1.1**　|　状态：已实施；以当前应用库模式与服务规则为准，验证结果见[测试报告](测试报告.md)。
 > 相关文档：[SRS](SRS.md)、[总体架构](architecture.md)、[业务流程](diagrams/business-flow.png)、[实体关系图](diagrams/er.png)、[测试报告](测试报告.md)。持久化事实来源为 [`src/qinghe/storage.py`](../src/qinghe/storage.py)；图由 `tools/generate_diagrams.py` 生成。
 
 ## 1. 统一语言、标识与时间
@@ -8,10 +8,11 @@
 - **事件/场次（event）**：有起止时间、时段数、是否留出检验及用途的一组历史资料。当前模式没有独立的 `basins` 表或流域实体；`schemes.basin_id` 是方案归属的流域标识文本，演示数据只有一个流域编码。
 - **站点（station）** 与 **观测（observation）**：站点有雨量/面雨量/蒸发/出口断面类型；观测按批次行号与站点保存原值、观测值状态及质控状态，原始令牌 `raw_token` 保留用于追溯。批次（data_batch）是一次导入的不可变结果，同来源同摘要幂等。
 - **告警（qc_alert）**：一次质控规则命中，P1 为阻断级、P2 为提示级；状态与处置人、时间、备注和通知渠道独立于原始观测保存。
-- **参数集/模型版本**：`param_sets(name, version)` 与 `model_versions(name, version)` 是复合主键的命名版本。参数集的权威文件是 Git 内 YAML；数据库保存用于指纹与治理的只读登记。模型版本登记代码摘要与基线路径。
+- **参数集/模型版本**：`param_sets(name, version)` 与 `model_versions(name, version)` 是复合主键的命名版本；两者均只在应用启动时由参数注册表只读登记，运行期无注册或改参数接口。参数集权威文件是 Git 内 YAML，数据库保存用于指纹与治理的只读登记，**`param_sets` 没有状态字段，不存在运行期状态机**；`parameters_json` 必须恰好包含 16 个模型参数 `K/WUM/WLM/WDM/C/B/IM/SM/EX/KI/KG/CS/CI/CG/KE/X`。模型版本登记代码摘要与基线路径。
 - **方案（scheme）**：选定模型版本、参数集版本、输入场景与调度方式的可治理配置；`scheme_id` 为代理键，`revision` 表示配置修订，`basin_id` 用于“一流域至多一个活动方案”的唯一性范围。
 - **输入快照（input_snapshot）**：规范化后不可变的输入载荷及其 SHA-256，可为单场 `event` 或滚动窗口 `window`；预报只引用快照，不随当前方案变化重算。
 - **预报（forecast）**：一次异步计算任务及其治理属性。`forecast_kind` 为历史回放或业务运行，`replay_of_forecast_id` 表示人工回放来源。任务执行状态 `task_status` 与产品发布状态 `publish_status` 正交。
+- **预报对比与误差分析（只读派生视图）**：两条成功预报（`base` / `other`）的逐时段模拟差与指标差（`other − base`，保留 6 位小数）是查询时计算的结果，**不落表、不产生新实体**；误差分析 CSV 由 `forecast_points` 与 `forecast_metrics` 读取生成。二者与逐时段 CSV 导出对四个已登录角色只读开放，不写业务表、不改任务或产品状态。
 - **产品（product）**：由草稿预报签发形成的不可变正式结果；更正是新产品通过 `supersedes_product_id` 指向旧产品，旧行从不改写。
 - **时间与标识**：代理标识为带前缀的随机文本（如 `fc_`、`pr_`）；业务时间以 UTC ISO-8601 持久化，展示和调度按 `Asia/Shanghai`。金额不适用；流量为 `m³/s`，雨量、蒸发与水深为 mm。
 
@@ -33,7 +34,7 @@
 
 | 表 | 关键字段 | 关键约束 |
 |---|---|---|
-| `param_sets` | 复合 PK `(name, version)`、`file_name`、`yaml_sha256`、`parameters_json`、`provenance_json`、`registered_at` | 由参数注册表加载校验后登记；禁止更新或删除；方案的参数集外键指向该复合键。 |
+| `param_sets` | 复合 PK `(name, version)`、`file_name`、`yaml_sha256`、`parameters_json`、`provenance_json`、`registered_at` | **无状态字段**；启动时由参数注册表加载校验后只读登记，运行期不增改；禁止更新或删除；方案的参数集外键指向该复合键。 |
 | `model_versions` | 复合 PK `(name, version)`、`code_sha256`、`baseline_path`、`registered_at` | 冻结模型代码摘要和黄金基线入口；方案外键指向该复合键。 |
 | `schemes` | `scheme_id` PK、`basin_id`、`name`、模型/参数集名称与版本、`schedule_mode`、`status`、`revision`、`created_by` FK、`first_activated_at`、`deactivated_at` | 状态 `draft/active/inactive`，版本 ≥1；同流域活动方案由部分唯一索引 `ux_schemes_one_active` 强制；模式列兼容检查包含 `custom`，公开校验仅允许 `manual/daily/flood_season`。 |
 | `scheme_revisions` | 复合 PK `(scheme_id, revision)`、`status`、`snapshot_json`、`recorded_at`、`source_action` | 每次登记/变更的不可变快照；方案当前行与修订记录分开保存，禁止更新或删除。 |
@@ -68,6 +69,7 @@
 - 模型版本、参数集各自 1—N 方案；方案 1—N 修订、1—0/1 调度定义、1—N 预报；方案 0/1 删除墓碑。预报多—1 一个当前生效方案版本；方案删除不级联删除历史。
 - 一个预报引用一个输入快照；同一预报可经多次校正引用多份历史快照，校正表以 `previous→new` 成对记录。一个预报可人工回放为多个新预报（`replay_of_forecast_id`）。
 - 预报 1—0/1 过程线集合（`forecast_points` 每时段一行）、0/1 指标行、0/1 产品；回放或更正不覆盖原预报。
+- 两条成功预报可随时经只读对比服务派生逐时段差与指标差；对比结果与误差分析 CSV 不落表，不参与上述基数关系。
 - 产品 1—0/1 后继（唯一 `supersedes_product_id`），形成不分叉的更正链；原产品一直是链上有效历史事实，不存在删除或状态改写。
 - 方案 1—N 调度槽位 `schedule_runs`，一个 `created` 槽位 0/1 预报，`skipped` 槽位无预报；调度定义 1—1 当前游标状态。
 - 通知按 `(event_type, entity_id)` 唯一，审计通过 `(entity_type, entity_id)` 多态引用业务对象，不设外键，也不随业务对象删除。
@@ -88,6 +90,7 @@
 质控告警 status：   open ──inspector 确认──▶ acknowledged；closed 为模型保留状态
 ```
 
+- `param_sets` 无状态字段：参数集/模型版本只在进程启动时登记一次，运行期没有状态迁移；具有状态机的是方案（`draft/active/inactive` + 删除墓碑）、预报（`task_status`/`publish_status`）、调度（`waiting/exhausted/blocked`）与告警（`open/acknowledged/closed`）。
 - `queued` 初态校正不改变任务状态，只改当前 `snapshot_id` 并追加校正版本；被认领为 `running` 后不可再校正。
 - `publish_status=draft` 包含尚未执行/失败的任务，但只有 `succeeded` 草稿可签发或作为更正源。退回、失败、重试耗尽均不产生正式产品。
 - 调度 `next_due_at` 仅在到点且前序条件满足时推进/创建槽位；`exhausted`、`blocked` 为终态，不自动跳过失败段；当前公开 API 不提供修改/重置游标。
@@ -109,9 +112,10 @@
 | I10 | 方案删除仅管理员、仅无预报/调度引用的非活动方案，保留墓碑与历史 | `delete_scheme` 权限、活动/引用冲突检查、`scheme_deletions` + `SCHEME_DELETED` 审计同事务；`tests/test_scheme_delete.py`。 |
 | I11 | 审计只追加且可校验哈希链；关键动作与业务状态变更同事务 | `audit_logs` 触发器 + 服务追加；`tests/test_day27.py`、`test_day28.py`、备份恢复脚本。 |
 | I12 | 通知先入箱，再本地日志/webhook 投递；失败可重试，不反写已提交业务 | `notifications.py`、`operations_worker.py`、`notifications` 状态字段；`tests/test_day28.py`、`test_day29.py`。 |
+| I13 | 对比与两类 CSV 导出只针对成功预报；对比要求逐时段 `timestamp` 与观测基线一致，否则 `409` 拒绝；全程只读，不写业务表、审计、任务或产品 | `forecasting.py` `compare_forecasts`/`export_forecast_error_analysis_csv` 写事务前拒绝；`tests/test_uc3_review.py`；`_evidence/forecast-review/`。 |
 
 ## 6. 约束的权威来源与复核
 
-- DDL、迁移与触发器：`src/qinghe/storage.py`；业务迁移与拒绝路径：`forecasting.py`、`account`（认证在 `security.py`/`api.py`）、`governance.py`、`products.py`、`adjustments.py`、`scheduler.py`、`notifications.py`、`operations_worker.py`；错误映射见 `errors.py`。
-- HTTP 读写面与角色矩阵：`openapi.yaml`（`info.version 0.2.0`）与 `tools/validate_contract.py`；轻量静态检查得到 32 operations、12 app writes、71 schemas、264 refs，不等于运行时全量校验或安全认证。
+- DDL、迁移与触发器：`src/qinghe/storage.py`；业务迁移与拒绝路径：`forecasting.py`（含 `compare_forecasts`、`export_forecast_error_analysis_csv`）、`account`（认证在 `security.py`/`api.py`）、`governance.py`、`products.py`、`adjustments.py`、`scheduler.py`、`notifications.py`、`operations_worker.py`；错误映射见 `errors.py`。
+- HTTP 读写面与角色矩阵：`openapi.yaml`（`info.version 0.2.0`）与 `tools/validate_contract.py`；当前轻量静态检查得到 **34 operations、12 app writes、75 schemas、287 refs**（较 v2.2 归档的 32/12/71/264 新增 `compareForecasts`、`getForecastErrorAnalysis` 及 4 个对比 schema），不等于运行时全量校验或安全认证。课程 UC3 历史场次复盘与旧编号口径见 [SRS](SRS.md)；报告口径见[测试报告](测试报告.md)。
 - 验证结果与边界见 [`docs/测试报告.md`](测试报告.md)，原始证据索引见 [`_evidence/README.md`](../_evidence/README.md)。数据库约束只能保证应用路径内的不变量；SQLite 文件属主仍可绕过，所以文档不将触发器/哈希链描述为外部不可篡改或生产级高可用。

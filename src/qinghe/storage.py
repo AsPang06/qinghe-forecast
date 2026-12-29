@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import math
 import sqlite3
 from contextlib import closing
 from dataclasses import dataclass
@@ -87,7 +88,7 @@ CREATE TABLE IF NOT EXISTS qc_alerts (
   obs_time TEXT,
   station_code TEXT,
   column_name TEXT,
-  rule_code TEXT NOT NULL CHECK(rule_code IN ('missing_value','negative_value','time_regression','interval_violation','schema_violation','range_violation')),
+  rule_code TEXT NOT NULL CHECK(rule_code IN ('missing_value','negative_value','time_regression','interval_violation','schema_violation','range_violation','jump_violation')),
   severity TEXT NOT NULL CHECK(severity IN ('P1','P2')),
   message TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','acknowledged','closed')),
@@ -496,6 +497,47 @@ def initialize_app_database(db_path: Path | str) -> None:
                 CREATE INDEX ix_notifications_entity ON notifications(entity_type, entity_id);
                 """
             )
+        qc_sql = conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='qc_alerts'"
+        ).fetchone()["sql"]
+        if "jump_violation" not in qc_sql:
+            # 旧库可能带有历史隔离告警；重建期间关闭外键以原样复制旧行，
+            # 完成后立即恢复外键校验。
+            conn.execute("PRAGMA foreign_keys=OFF")
+            conn.executescript(
+                """
+                CREATE TABLE qc_alerts__migrating (
+                  alert_id TEXT PRIMARY KEY,
+                  batch_id TEXT NOT NULL REFERENCES data_batches(batch_id),
+                  event_id TEXT,
+                  obs_time TEXT,
+                  station_code TEXT,
+                  column_name TEXT,
+                  rule_code TEXT NOT NULL CHECK(rule_code IN ('missing_value','negative_value','time_regression','interval_violation','schema_violation','range_violation','jump_violation')),
+                  severity TEXT NOT NULL CHECK(severity IN ('P1','P2')),
+                  message TEXT NOT NULL,
+                  status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','acknowledged','closed')),
+                  detected_at TEXT NOT NULL,
+                  notified_at TEXT,
+                  acknowledged_by TEXT,
+                  acknowledged_at TEXT,
+                  note TEXT,
+                  notification_channels TEXT NOT NULL DEFAULT '[]'
+                );
+                INSERT INTO qc_alerts__migrating(
+                  alert_id,batch_id,event_id,obs_time,station_code,column_name,rule_code,severity,message,
+                  status,detected_at,notified_at,acknowledged_by,acknowledged_at,note,notification_channels
+                ) SELECT alert_id,batch_id,event_id,obs_time,station_code,column_name,rule_code,severity,message,
+                  status,detected_at,notified_at,acknowledged_by,acknowledged_at,note,notification_channels FROM qc_alerts;
+                DROP TABLE qc_alerts;
+                ALTER TABLE qc_alerts__migrating RENAME TO qc_alerts;
+                CREATE INDEX ix_qc_alerts_batch ON qc_alerts(batch_id);
+                CREATE INDEX ix_qc_alerts_event ON qc_alerts(event_id, detected_at);
+                CREATE TRIGGER qc_alerts_no_delete BEFORE DELETE ON qc_alerts
+                BEGIN SELECT RAISE(ABORT, 'quality alerts are retained'); END;
+                """
+            )
+            conn.execute("PRAGMA foreign_keys=ON")
         conn.commit()
 
 
@@ -517,7 +559,71 @@ def _load_qc_rules() -> dict[str, Any]:
     import yaml
 
     with (ROOT / "configs" / "qc" / "rules.yaml").open("r", encoding="utf-8") as handle:
-        return yaml.safe_load(handle)
+        rules = yaml.safe_load(handle)
+    return _validate_qc_rules(rules)
+
+
+def _validate_qc_rules(rules: Any) -> dict[str, Any]:
+    """启动与调用时校验质控规则；非法阈值阻止带病运行。"""
+    from xaj.model import DT_H
+
+    if not isinstance(rules, dict):
+        raise ValueError("质控规则必须为映射")
+    try:
+        expected_hours = float(rules["expected_interval_hours"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError("质控规则缺少合法的 expected_interval_hours") from exc
+    if not math.isfinite(expected_hours) or expected_hours <= 0:
+        raise ValueError("expected_interval_hours 必须为正的有限数")
+    if abs(expected_hours - DT_H) > 1e-9:
+        raise ValueError(
+            f"expected_interval_hours={expected_hours:g} 与冻结模型固定步长 DT_H={DT_H:g} 不一致；"
+            "模型步长是领域常量，不能仅靠质控配置改变"
+        )
+    sentinels = rules.get("missing_sentinels")
+    if not isinstance(sentinels, list) or not sentinels:
+        raise ValueError("missing_sentinels 必须为非空数值列表")
+    for value in sentinels:
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+            raise ValueError("missing_sentinels 只允许有限数值")
+    required_columns = rules.get("required_columns")
+    if not isinstance(required_columns, list) or not required_columns:
+        raise ValueError("required_columns 必须为非空列表")
+    physical_columns = set(required_columns[1:])
+    rule_defs = rules.get("rules")
+    if not isinstance(rule_defs, dict):
+        raise ValueError("rules 必须为映射")
+    for code in ("missing_value", "negative_value", "time_regression", "interval_violation", "schema_violation", "range_violation", "jump_violation"):
+        definition = rule_defs.get(code)
+        if not isinstance(definition, dict) or definition.get("severity") not in ("P1", "P2"):
+            raise ValueError(f"rules.{code}.severity 必须为 P1 或 P2")
+    limits = rule_defs["range_violation"].get("limits")
+    thresholds = rule_defs["jump_violation"].get("thresholds")
+    if not isinstance(limits, dict) or not isinstance(thresholds, dict):
+        raise ValueError("range_violation.limits 与 jump_violation.thresholds 必须为映射")
+    for column, bound in limits.items():
+        if column not in physical_columns:
+            raise ValueError(f"范围阈值引用了未登记列：{column}")
+        if not isinstance(bound, dict):
+            raise ValueError(f"列 {column} 的范围必须为 {{min, max}}")
+        low, high = bound.get("min"), bound.get("max")
+        if (
+            isinstance(low, bool) or isinstance(high, bool)
+            or not isinstance(low, (int, float)) or not isinstance(high, (int, float))
+            or not math.isfinite(float(low)) or not math.isfinite(float(high)) or float(low) > float(high)
+        ):
+            raise ValueError(f"列 {column} 的范围必须为有限数且 min <= max")
+    for column, threshold in thresholds.items():
+        if column not in physical_columns:
+            raise ValueError(f"跳变阈值引用了未登记列：{column}")
+        if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) or not math.isfinite(float(threshold)) or float(threshold) <= 0:
+            raise ValueError(f"列 {column} 的跳变阈值必须为正的有限数")
+    return rules
+
+
+def validate_qc_rules() -> dict[str, Any]:
+    """公开入口：供启动引导显式触发规则校验。"""
+    return _load_qc_rules()
 
 
 def _event_notes() -> dict[str, dict[str, Any]]:
@@ -557,7 +663,10 @@ def evaluate_golden_csv(
     中的 ``_cell`` 是内部（行索引，列索引），不进入 API；列索引 -1 表示
     该行时间异常，整行观测拒绝。
     """
-    rules = rules or _load_qc_rules()
+    rules = _validate_qc_rules(rules) if rules is not None else _load_qc_rules()
+    sentinels = {float(value) for value in rules["missing_sentinels"]}
+    range_limits = rules["rules"]["range_violation"].get("limits", {})
+    jump_thresholds = rules["rules"]["jump_violation"].get("thresholds", {})
     with Path(csv_path).open("r", encoding="utf-8-sig", newline="") as handle:
         rows = [[cell.strip() for cell in row] for row in csv.reader(handle) if any(cell.strip() for cell in row)]
     schema_sev = rules["rules"]["schema_violation"]["severity"]
@@ -589,6 +698,7 @@ def evaluate_golden_csv(
             alerts.append({"rule_code": "schema_violation", "severity": schema_sev,
                            "message": f"时间无法解析 | 第{line}行 | 列：{header[0]}", "_cell": [r_index, -1]})
     previous: datetime | None = None
+    previous_valid: dict[str, float] = {}
     for r_index, (row, stamp) in enumerate(zip(physical, parsed_times)):
         line = r_index + 2
         if stamp is not None and previous is not None:
@@ -618,12 +728,34 @@ def evaluate_golden_csv(
             if value != value or value in (float("inf"), float("-inf")):
                 alerts.append({"rule_code": "schema_violation", "severity": schema_sev,
                                "message": f"数值非有限 | 第{line}行 | 列：{column}", "_cell": [r_index, c_index], "column_name": column})
-            elif value == float(rules["missing_sentinels"][0]):
+                previous_valid.pop(column, None)
+            elif value in sentinels:
                 alerts.append({"rule_code": "missing_value", "severity": rules["rules"]["missing_value"]["severity"],
-                               "message": f"缺测 | 第{line}行（{row[0]}） | 列：{column}：缺测标记 -999", "_cell": [r_index, c_index], "column_name": column})
+                               "message": f"缺测 | 第{line}行（{row[0]}） | 列：{column}：缺测标记 {value:g}", "_cell": [r_index, c_index], "column_name": column})
+                previous_valid.pop(column, None)
             elif value < 0:
                 alerts.append({"rule_code": "negative_value", "severity": rules["rules"]["negative_value"]["severity"],
                                "message": f"负值 | 第{line}行（{row[0]}） | 列：{column}：{value:g}", "_cell": [r_index, c_index], "column_name": column})
+                previous_valid.pop(column, None)
+            else:
+                limit = range_limits.get(column)
+                if limit is not None and not (float(limit["min"]) <= value <= float(limit["max"])):
+                    alerts.append({
+                        "rule_code": "range_violation", "severity": rules["rules"]["range_violation"]["severity"],
+                        "message": f"超范围 | 第{line}行（{row[0]}） | 列：{column}：{value:g} 不在闭区间 [{float(limit['min']):g}, {float(limit['max']):g}]",
+                        "_cell": [r_index, c_index], "column_name": column,
+                    })
+                    previous_valid.pop(column, None)
+                    continue
+                threshold = jump_thresholds.get(column)
+                previous_value = previous_valid.get(column)
+                if threshold is not None and previous_value is not None and abs(value - previous_value) > float(threshold):
+                    alerts.append({
+                        "rule_code": "jump_violation", "severity": rules["rules"]["jump_violation"]["severity"],
+                        "message": f"跳变 | 第{line}行（{row[0]}） | 列：{column}：{value:g} 较上一有效值 {previous_value:g} 变化 {abs(value - previous_value):g}，超过阈值 {float(threshold):g}",
+                        "_cell": [r_index, c_index], "column_name": column,
+                    })
+                previous_valid[column] = value
     raw_tokens = [row + [""] * (len(header) - len(row)) for row in physical]
     return header, physical, alerts, raw_tokens
 
@@ -655,7 +787,8 @@ def import_golden_event(
     csv_path: Path | str | None = None,
     source_name: str | None = None,
 ) -> GoldenImport:
-    rules = rules or _load_qc_rules()
+    rules = _validate_qc_rules(rules) if rules is not None else _load_qc_rules()
+    sentinels = {float(value) for value in rules["missing_sentinels"]}
     catalog = station_catalog()
     notes = _event_notes()
     if event_id not in notes:
@@ -682,7 +815,7 @@ def import_golden_event(
                     numeric = float(token)
                 except ValueError:
                     numeric = None
-            if numeric is None or numeric != numeric or numeric == float(rules["missing_sentinels"][0]) or numeric in (float("inf"), float("-inf")):
+            if numeric is None or numeric != numeric or numeric in sentinels or numeric in (float("inf"), float("-inf")):
                 value, value_status = None, "missing"
             elif numeric < 0:
                 value, value_status = numeric, "suspect"

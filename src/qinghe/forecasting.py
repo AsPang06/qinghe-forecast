@@ -138,13 +138,28 @@ def list_forecasts(
     return {"items": [forecast_summary(row) for row in rows], "total": int(total), "limit": limit, "offset": offset}
 
 
-def get_forecast_detail(db_path: str, forecast_id: str) -> dict[str, Any]:
+def accuracy_grade(dc_value: float, thresholds: tuple[float, float, float] = (0.90, 0.70, 0.50)) -> str:
+    """应用层精度等级标签；只改变展示文字，不修改冻结的 xaj 数值内核。"""
+    first, second, third = thresholds
+    if dc_value >= first:
+        return "甲级"
+    if dc_value >= second:
+        return "乙级"
+    if dc_value >= third:
+        return "丙级"
+    return "不及格"
+
+
+def get_forecast_detail(
+    db_path: str, forecast_id: str, *, accuracy_grade_thresholds: tuple[float, float, float] | None = None,
+) -> dict[str, Any]:
     with closing(connect(db_path)) as conn:
         row = conn.execute("SELECT * FROM forecasts WHERE forecast_id=?", (forecast_id,)).fetchone()
         if row is None:
             raise ApiError(404, "RESOURCE_NOT_FOUND", "请求的预报不存在")
         snapshot = conn.execute("SELECT * FROM input_snapshots WHERE snapshot_id=?", (row["snapshot_id"],)).fetchone()
         detail = forecast_summary(row)
+        detail["accuracy_grade"] = None
         detail["versions"] = _versions_view(row)
         detail["snapshot"] = _snapshot_ref(snapshot)
         snapshot_payload = parse_json(snapshot["payload_json"])
@@ -179,6 +194,10 @@ def get_forecast_detail(db_path: str, forecast_id: str) -> dict[str, Any]:
                 raise ApiError(500, "INTERNAL_ERROR", "预报结果不完整")
             detail["points"] = [_point_view(point) for point in point_rows]
             detail["metrics"] = _metrics_view(metric_row)
+            dc_value = metric_row["dc"]
+            if dc_value is not None and math.isfinite(float(dc_value)):
+                thresholds = accuracy_grade_thresholds or (0.90, 0.70, 0.50)
+                detail["accuracy_grade"] = accuracy_grade(float(dc_value), thresholds)
             detail["state_end"] = parse_json(row["state_end_json"])
     return detail
 
@@ -204,6 +223,144 @@ def export_forecast_csv(db_path: str, forecast_id: str) -> tuple[str, str]:
     for point in point_rows:
         writer.writerow([point[column] if point[column] is not None else "" for column in columns])
     return output.getvalue(), f"forecast-{forecast_id}.csv"
+
+
+# ---------------------------------------------------------------------------
+# 复盘对比与误差分析（全部只读，不产生审计写入、不修改冻结结果）
+# ---------------------------------------------------------------------------
+
+def _forecast_row(conn: Any, forecast_id: str) -> Any:
+    row = conn.execute("SELECT * FROM forecasts WHERE forecast_id=?", (forecast_id,)).fetchone()
+    if row is None:
+        raise ApiError(404, "RESOURCE_NOT_FOUND", "请求的预报不存在")
+    return row
+
+
+def _require_succeeded_result(conn: Any, row: Any, action: str) -> tuple[list[Any], Any]:
+    if row["task_status"] != "succeeded":
+        raise ApiError(
+            409, "STATE_CONFLICT", f"只有执行成功的预报才能{action}",
+            {"reason": "forecast_not_succeeded", "forecast_id": row["forecast_id"], "current_status": row["task_status"]},
+        )
+    point_rows = conn.execute(
+        "SELECT * FROM forecast_points WHERE forecast_id=? ORDER BY period_index", (row["forecast_id"],)
+    ).fetchall()
+    metric_row = conn.execute("SELECT * FROM forecast_metrics WHERE forecast_id=?", (row["forecast_id"],)).fetchone()
+    if metric_row is None or len(point_rows) == 0:
+        # 防御：事务保证成功状态必与完整结果一并提交。
+        raise ApiError(500, "INTERNAL_ERROR", "预报结果不完整")
+    return point_rows, metric_row
+
+
+def _delta(other: float | None, base: float | None) -> float | None:
+    """other - base，保留 6 位小数；任一侧缺测时差值无定义（null）。"""
+    if other is None or base is None:
+        return None
+    value = round(other - base, 6)
+    return 0.0 if value == 0 else value
+
+
+def _comparison_side(conn: Any, row: Any, points: list[Any], metrics_row: Any) -> dict[str, Any]:
+    scheme_row = conn.execute("SELECT name FROM schemes WHERE scheme_id=?", (row["scheme_id"],)).fetchone()
+    snapshot = conn.execute("SELECT * FROM input_snapshots WHERE snapshot_id=?", (row["snapshot_id"],)).fetchone()
+    return {
+        "forecast_id": row["forecast_id"],
+        "scheme_id": row["scheme_id"],
+        "scheme_name": scheme_row["name"] if scheme_row is not None else None,
+        "scheme_revision": int(row["scheme_revision"]),
+        "forecast_kind": row["forecast_kind"],
+        "publish_status": row["publish_status"],
+        "created_at": row["created_at"],
+        "finished_at": row["finished_at"],
+        "versions": _versions_view(row),
+        "snapshot": _snapshot_ref(snapshot),
+        "metrics": _metrics_view(metrics_row),
+        "state_end": parse_json(row["state_end_json"]),
+    }
+
+
+def compare_forecasts(db_path: str, forecast_id: str, other_forecast_id: str) -> dict[str, Any]:
+    """对比两条成功预报的模拟过程线与指标。
+
+    ``base`` 为路径中的 forecast_id，``other`` 为 other_forecast_id；逐时段差值
+    与指标差值统一为 ``other - base``，保留 6 位小数。仅当两条预报共享相同时段
+    网格与相同实测基线（同一冻结快照观测）时才可对比，否则返回 409 并说明原因。
+    """
+    with closing(connect(db_path)) as conn:
+        base_row = _forecast_row(conn, forecast_id)
+        if other_forecast_id == forecast_id:
+            raise ApiError(409, "STATE_CONFLICT", "不能将预报与自身比较", {"reason": "same_forecast", "forecast_id": forecast_id})
+        base_points, base_metrics = _require_succeeded_result(conn, base_row, "对比")
+        other_row = _forecast_row(conn, other_forecast_id)
+        other_points, other_metrics = _require_succeeded_result(conn, other_row, "对比")
+        if len(base_points) != len(other_points) or any(
+            a["timestamp"] != b["timestamp"] for a, b in zip(base_points, other_points)
+        ):
+            raise ApiError(
+                409, "STATE_CONFLICT", "两条预报的时段序列不一致，无法对比",
+                {"reason": "timeline_mismatch", "base_periods": len(base_points), "other_periods": len(other_points)},
+            )
+        if any(a["observed_q_m3s"] != b["observed_q_m3s"] for a, b in zip(base_points, other_points)):
+            raise ApiError(
+                409, "STATE_CONFLICT", "两条预报的观测基线不一致，无法对比",
+                {"reason": "observed_baseline_mismatch", "base_periods": len(base_points), "other_periods": len(other_points)},
+            )
+        base = _comparison_side(conn, base_row, base_points, base_metrics)
+        other = _comparison_side(conn, other_row, other_points, other_metrics)
+    comparison_points = [
+        {
+            "period_index": int(a["period_index"]),
+            "timestamp": a["timestamp"],
+            "observed_q_m3s": a["observed_q_m3s"],
+            "base_sim_q_m3s": a["sim_q_m3s"],
+            "other_sim_q_m3s": b["sim_q_m3s"],
+            "delta_q_m3s": _delta(b["sim_q_m3s"], a["sim_q_m3s"]),
+        }
+        for a, b in zip(base_points, other_points)
+    ]
+    deltas = {key: _delta(other_metrics[key], base_metrics[key]) for key in METRIC_KEYS}
+    return {"base": base, "other": other, "points": comparison_points, "deltas": deltas}
+
+
+def export_forecast_error_analysis_csv(db_path: str, forecast_id: str) -> tuple[str, str]:
+    """导出成功预报的误差分析 CSV。
+
+    第一段为逐时段误差表：error = 模拟 - 实测，abs_error = |error|，
+    relative_error_pct = error / 实测 × 100；实测缺测时三列留空，不用模拟值填充。
+    空行后的第二段为 metric,value 汇总，列出与详情 metrics 完全一致的指标与
+    na_reason；全部指标缺测时数值列留空。UTF-8 BOM、CRLF、RFC 4180 由路由层与 csv 保证。
+    """
+    with closing(connect(db_path)) as conn:
+        row = _forecast_row(conn, forecast_id)
+        point_rows, metric_row = _require_succeeded_result(conn, row, "导出误差分析")
+    columns = [
+        "period_index", "timestamp", "observed_q_m3s", "sim_q_m3s",
+        "error_q_m3s", "abs_error_q_m3s", "relative_error_pct",
+    ]
+    output = io.StringIO(newline="")
+    writer = csv.writer(output, lineterminator="\r\n")
+    writer.writerow(columns)
+    for point in point_rows:
+        observed = point["observed_q_m3s"]
+        simulated = point["sim_q_m3s"]
+        if observed is None or simulated is None:
+            error = abs_error = relative = None
+        else:
+            raw_error = simulated - observed
+            error = 0.0 if raw_error == 0 else round(raw_error, 6)
+            abs_error = round(abs(raw_error), 6)
+            relative = 0.0 if raw_error == 0 else (round(raw_error / observed * 100, 6) if observed != 0 else None)
+        writer.writerow([
+            int(point["period_index"]), point["timestamp"], observed, simulated,
+            "" if error is None else error, "" if abs_error is None else abs_error,
+            "" if relative is None else relative,
+        ])
+    writer.writerow([])
+    writer.writerow(["metric", "value"])
+    for key in METRIC_KEYS:
+        writer.writerow([key, "" if metric_row[key] is None else metric_row[key]])
+    writer.writerow(["na_reason", metric_row["na_reason"] or ""])
+    return output.getvalue(), f"forecast-{forecast_id}-error-analysis.csv"
 
 
 # ---------------------------------------------------------------------------
