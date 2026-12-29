@@ -15,6 +15,7 @@
 | 容器与恢复补强 | 增量容器、隔离运行、备份恢复与远端 CI | [`README.md`](post-delivery-hardening/README.md) |
 | 自动调度增量 | v0.2.0 自动调度、排队初态校正与规范化验证 | [`README.md`](scheduled-forecast-increment/README.md) |
 | 运行验证 | 本机质量门禁、双进程 HTTP、备份恢复/重启、基础 UI 与本地 Docker 容器 HTTP | [`README.md`](post-delivery-revalidation/README.md) |
+| 新增控件浏览器验收 | 自动调度游标、queued 初态校正、受控删除及权限/错误路径的无头 Edge 验收 | [`README.md`](r6-browser-controls/README.md) |
 
 ## 证据组织约定
 

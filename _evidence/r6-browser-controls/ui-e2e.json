@@ -1,0 +1,295 @@
+{
+  "date": "R6 新增控件浏览器验收",
+  "kind": "edge-headless-cdp-ui-e2e-r6",
+  "started_at": "2026-12-29T12:01:22.995Z",
+  "checks": [
+    {
+      "name": "应用健康检查通过（关闭执行器不影响健康口径）",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "管理员登录成功",
+      "ok": true,
+      "detail": "管理员 · admin"
+    },
+    {
+      "name": "daily 方案登记为 draft，调度列标记 daily",
+      "ok": true,
+      "detail": [
+        "青河自动调度方案\n登记 2026/12/29 20:01:25 · qinghe",
+        "sch_2a0d763f9665",
+        "xaj / 1.0.0\ncalib-2023A / 1.0.0",
+        "daily",
+        "草稿 draft",
+        "1",
+        "查看调度游标\n激活 / 切换\n删除未使用方案"
+      ]
+    },
+    {
+      "name": "激活 daily 方案成功，提示含审计编号",
+      "ok": true,
+      "detail": "方案已执行「激活 / 切换」：青河自动调度方案 · 审计 aud_83c1…454bf9"
+    },
+    {
+      "name": "游标弹窗展示 daily 模式、08:00、event1、waiting 与偏移 0",
+      "ok": true,
+      "detail": "调度游标 · 青河自动调度方案\n模式：daily\n本地计划时刻：08:00（Asia/Shanghai）\n来源场次：event1 · 每次 4 时段\n游标状态：waiting · 下一输入偏移 0\n下一到期时间：—"
+    },
+    {
+      "name": "首次 tick 初始化游标 next_due_at",
+      "ok": true,
+      "detail": {
+        "created": 0,
+        "initialized": 1,
+        "waiting": 0,
+        "waiting_predecessor": 0,
+        "skipped": 0,
+        "blocked": 0,
+        "errors": 0
+      }
+    },
+    {
+      "name": "初始化后游标弹窗出现下一到期时间",
+      "ok": true,
+      "detail": "调度游标 · 青河自动调度方案\n模式：daily\n本地计划时刻：08:00（Asia/Shanghai）\n来源场次：event1 · 每次 4 时段\n游标状态：waiting · 下一输入偏移 0\n下一到期时间：2026/12/21 08:00:00"
+    },
+    {
+      "name": "到期 tick 创建一个 queued 预报",
+      "ok": true,
+      "detail": {
+        "created": 1,
+        "initialized": 0,
+        "waiting": 0,
+        "waiting_predecessor": 0,
+        "skipped": 0,
+        "blocked": 0,
+        "errors": 0
+      }
+    },
+    {
+      "name": "值班长可见 queued 业务预报（operational）",
+      "ok": true,
+      "detail": "2026/12/29 20:01:26 fc_e5619…08462d event1 · 业务 青河自动调度方案 rev 2 · sch_2a0d763f9665 排队 queued 草案 draft — 查看详情"
+    },
+    {
+      "name": "校正按钮只出现在 queued 任务详情",
+      "ok": true,
+      "detail": "fc_e56190028808462d"
+    },
+    {
+      "name": "校正反馈含版本 1 与新快照、审计",
+      "ok": true,
+      "detail": "初始状态已校正：版本 1 · 新快照 snap_240…ca4878 · 审计 aud_df54…2b4b8b"
+    },
+    {
+      "name": "详情渲染校正记录：版本/原因/前后值，新 state0 生效",
+      "ok": true,
+      "detail": [
+        "1 2026/12/29 20:01:26 usr_chief_01 (chief) 值班长复核后校正初始状态 WU=20.000 · WL=1.800 · WD=0.000 · S=25.000 · QS=0.500 · QI=3.000 · QG=6.000 → WU=21.500 · WL=1.800 · WD=0.100 · S=25.000 · QS=0.500 · QI=3.000 · QG=6.000 snap_2ef…104693 → snap_240…ca4878"
+      ]
+    },
+    {
+      "name": "预报员详情无「校正初始状态」入口",
+      "ok": true,
+      "detail": false
+    },
+    {
+      "name": "预报员调用初态校正接口返回 403",
+      "ok": true,
+      "detail": 403
+    },
+    {
+      "name": "活动方案行无「删除未使用方案」按钮",
+      "ok": true,
+      "detail": [
+        "查看调度游标",
+        "停用"
+      ]
+    },
+    {
+      "name": "删除活动方案接口返回 409",
+      "ok": true,
+      "detail": 409
+    },
+    {
+      "name": "删除反馈提示保留历史与审计",
+      "ok": true,
+      "detail": "方案已删除（保留历史）：青河待删除方案 · 审计 aud_a949…ab48c2"
+    },
+    {
+      "name": "删除后列表与详情均不可见（墓碑不物理抹除，但登记取消）",
+      "ok": true,
+      "detail": 404
+    },
+    {
+      "name": "非管理员方案页只读：无写按钮、表单隐藏",
+      "ok": true,
+      "detail": {
+        "adminFormHidden": true,
+        "ops": [
+          "查看调度游标 仅管理员可操作"
+        ]
+      }
+    },
+    {
+      "name": "非管理员删除接口返回 403",
+      "ok": true,
+      "detail": 403
+    },
+    {
+      "name": "浏览器运行期无 JS 异常",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "浏览器控制台无 error",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "无失败的页面资源请求",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "无预期外 HTTP 4xx/5xx 资源响应",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "consoleErrors": [],
+  "runtimeExceptions": [],
+  "badResponses": [],
+  "failedRequests": [],
+  "dialogs": [
+    {
+      "type": "prompt",
+      "message": "请输入「激活 / 切换」原因（至少 2 个字符）："
+    },
+    {
+      "type": "alert",
+      "message": "调度游标 · 青河自动调度方案\n模式：daily\n本地计划时刻：08:00（Asia/Shanghai）\n来源场次：event1 · 每次 4 时段\n游标状态：waiting · 下一输入偏移 0\n下一到期时间：—"
+    },
+    {
+      "type": "alert",
+      "message": "调度游标 · 青河自动调度方案\n模式：daily\n本地计划时刻：08:00（Asia/Shanghai）\n来源场次：event1 · 每次 4 时段\n游标状态：waiting · 下一输入偏移 0\n下一到期时间：2026/12/21 08:00:00"
+    },
+    {
+      "type": "prompt",
+      "message": "请输入校正后的 WU（必须为有限且不小于 0 的数值；当前 20）："
+    },
+    {
+      "type": "prompt",
+      "message": "请输入校正后的 WL（必须为有限且不小于 0 的数值；当前 1.8）："
+    },
+    {
+      "type": "prompt",
+      "message": "请输入校正后的 WD（必须为有限且不小于 0 的数值；当前 0）："
+    },
+    {
+      "type": "prompt",
+      "message": "请输入校正后的 S（必须为有限且不小于 0 的数值；当前 25）："
+    },
+    {
+      "type": "prompt",
+      "message": "请输入校正后的 QS（必须为有限且不小于 0 的数值；当前 0.5）："
+    },
+    {
+      "type": "prompt",
+      "message": "请输入校正后的 QI（必须为有限且不小于 0 的数值；当前 3）："
+    },
+    {
+      "type": "prompt",
+      "message": "请输入校正后的 QG（必须为有限且不小于 0 的数值；当前 6）："
+    },
+    {
+      "type": "prompt",
+      "message": "请输入本次初始状态校正原因（至少 2 个字符；将记入审计和校正记录）："
+    },
+    {
+      "type": "prompt",
+      "message": "请输入「删除方案」原因（至少 2 个字符）："
+    },
+    {
+      "type": "confirm",
+      "message": "确认删除方案「青河待删除方案」？删除后不再出现在方案列表与起报选项中，历史修订和审计仍保留。"
+    }
+  ],
+  "screenshots": [
+    {
+      "path": "C:\\Users\\11066\\Desktop\\qinghe-sync\\_evidence\\r6-browser-controls\\ui-r6-initial-state-adjusted.png",
+      "bytes": 131015
+    },
+    {
+      "path": "C:\\Users\\11066\\Desktop\\qinghe-sync\\_evidence\\r6-browser-controls\\ui-r6-scheme-deleted.png",
+      "bytes": 110721
+    },
+    {
+      "path": "C:\\Users\\11066\\Desktop\\qinghe-sync\\_evidence\\r6-browser-controls\\ui-r6-schemes-readonly.png",
+      "bytes": 79439
+    }
+  ],
+  "pass": true,
+  "appUrl": "http://127.0.0.1:59353",
+  "modelUrl": "http://127.0.0.1:59354",
+  "scheduleTicks": [
+    {
+      "instant": "2026-12-20T00:00:00Z",
+      "created": 0,
+      "initialized": 1,
+      "waiting": 0,
+      "waiting_predecessor": 0,
+      "skipped": 0,
+      "blocked": 0,
+      "errors": 0
+    },
+    {
+      "instant": "2026-12-21T00:00:00Z",
+      "created": 1,
+      "initialized": 0,
+      "waiting": 0,
+      "waiting_predecessor": 0,
+      "skipped": 0,
+      "blocked": 0,
+      "errors": 0
+    }
+  ],
+  "state0Before": [
+    "20.0000",
+    "1.8000",
+    "0.0000",
+    "25.0000",
+    "0.5000",
+    "3.0000",
+    "6.0000",
+    "青河自动调度方案 · sch_2a0d763f9665 · rev 2",
+    "operational · normal",
+    "queued · draft",
+    "xaj / 1.0.0",
+    "calib-2023A / 1.0.0",
+    "7a62ad2f597daf3ae07c760f5ea9c9d5be870edb5d2444d22b886d25a3e002b9",
+    "snap_2ef40a6ec9104693",
+    "event1",
+    "26469ed2174495c5b77b532685293b32f473db491631f547719d790796e3fe15",
+    "2026/12/29 20:01:26",
+    "usr_admin_01",
+    "2026/12/29 20:01:26",
+    "尚未开始",
+    "1 次 · —",
+    "sched_20840494179c4e88 / aud_f82038c66d444601"
+  ],
+  "adjusted": {
+    "flash": "初始状态已校正：版本 1 · 新快照 snap_240…ca4878 · 审计 aud_df54…2b4b8b",
+    "hasNewWu": true,
+    "adjRows": [
+      "1 2026/12/29 20:01:26 usr_chief_01 (chief) 值班长复核后校正初始状态 WU=20.000 · WL=1.800 · WD=0.000 · S=25.000 · QS=0.500 · QI=3.000 · QG=6.000 → WU=21.500 · WL=1.800 · WD=0.100 · S=25.000 · QS=0.500 · QI=3.000 · QG=6.000 snap_2ef…104693 → snap_240…ca4878"
+    ]
+  },
+  "schemeIds": {
+    "unusedId": "sch_281b3ab02ebe",
+    "activeId": "sch_2a0d763f9665"
+  },
+  "badResponsesNotFavicon": [],
+  "finished_at": "2026-12-29T12:01:29.236Z"
+}

@@ -46,7 +46,7 @@ python -X utf8 -m qinghe.api
 - 首次启动设置 `QINGHE_BOOTSTRAP_PASSWORD` 时创建 `forecaster`、`chief`、`admin`、`inspector` 四个演示账号，口令相同。账号已存在后修改该环境变量不会重置口令。公开部署前必须使用高强度随机凭据与正式账号管理。
 - 默认只绑定回环地址。对共享网络开放前必须配置 TLS / 反向代理、访问控制与凭据轮换。
 - 服务就绪后访问 `http://127.0.0.1:8000/ui/`，用 `curl.exe -fsS http://127.0.0.1:8000/health` 检查依赖健康状况。
-- `scripts/smoke_day28.py` 用于隔离的本地/HTTP 黄金路径验证；`scripts/ui_smoke_day28.mjs` 使用本机 Node.js 与无头 Edge 验证基础工作台；`scripts/ui_smoke_uc3_review.mjs`（课程 UC3 历史场次复盘）验证对比区、只读对比与两类 CSV 导出按钮。复跑时为脚本指定新的工作目录、结果文件或 `QINGHE_EVIDENCE_DIR`，避免覆盖运行记录。基础 UI 脚本未点击自动调度、初态校正或受控删除控件。
+- `scripts/smoke_day28.py` 用于隔离的本地/HTTP 黄金路径验证；`scripts/ui_smoke_day28.mjs` 使用本机 Node.js 与无头 Edge 验证基础工作台；`scripts/ui_smoke_uc3_review.mjs`（课程 UC3 历史场次复盘）验证对比区、只读对比与两类 CSV 导出按钮；`scripts/ui_smoke_r6.mjs` 验证自动调度游标、queued 初态校正与受控删除三类新增控件及其权限/错误路径。复跑时为脚本指定新的工作目录、结果文件或 `QINGHE_EVIDENCE_DIR`，避免覆盖运行记录。
 
 ### 2.2 Docker Compose
 
