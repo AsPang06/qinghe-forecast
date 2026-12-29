@@ -1,8 +1,0 @@
-[02:17:32] pass 1: DOCX saved (6636476 bytes), TOC placeholders=73
-[02:17:57] pass 1: PDF pages=116; resolved TOC=73/73; missing=[]
-[02:17:57] soffice: convert D:\新安江模型\qinghe-forecast\report\青河流域洪水预报系统（二期）总结报告_v3.0.docx as a Writer document -> D:\新安江模型\qinghe-forecast\report\青河流域洪水预报系统（二期）总结报告_v3.0.pdf using filter : writer_pdf_Export
-[02:18:08] pass 2: DOCX saved (6636477 bytes), TOC placeholders=73
-[02:18:33] pass 2: PDF pages=116; resolved TOC=73/73; missing=[]
-[02:18:33] soffice: convert D:\新安江模型\qinghe-forecast\report\青河流域洪水预报系统（二期）总结报告_v3.0.docx as a Writer document -> D:\新安江模型\qinghe-forecast\report\青河流域洪水预报系统（二期）总结报告_v3.0.pdf using filter : writer_pdf_Export
-[02:18:33] done: DOCX=D:\新安江模型\qinghe-forecast\report\青河流域洪水预报系统（二期）总结报告_v3.0.docx (6636477 B); PDF=D:\新安江模型\qinghe-forecast\report\青河流域洪水预报系统（二期）总结报告_v3.0.pdf (11042996 B); elapsed=73.0s
-[02:18:33] tables=55; figures=25; TOC entries=73

@@ -83,12 +83,12 @@ def main() -> int:
 
     expected_h1 = [
         "摘 要", "报告说明与阅读口径",
-        "第1章 背景与成果总览", "第2章 数值基础与精度验证", "第3章 项目过程与迭代演进",
+        "第1章 背景与成果总览", "第2章 数值基础与精度验证", "第3章 质量保证与交付状态",
         "第4章 需求分析", "第5章 系统设计", "第6章 系统实现", "第7章 测试与验证",
         "第8章 课程要求对照", "第9章 总结与展望", "参考文献",
         "附录A SRS精简版", "附录B OpenAPI 42个操作与角色矩阵", "附录C 运行手册摘要",
         "附录D 测试用例与证据索引", "附录E 黄金数据、参数集与配置", "附录F 术语表",
-        "附录G 二期收口与最终交付记录",
+        "附录G 交付成果与验收记录",
     ]
     missing_h1 = [h for h in expected_h1 if h not in h1]
     check(not missing_h1 and h1 == expected_h1, "DOCX 标题结构（前置 2 + 9 章 + 参考文献 + 附录 A–G）", f"H1={len(h1)}，H2={len(h2)}，H3={len(h3)}，缺失/不符={missing_h1}")
@@ -144,7 +144,7 @@ def main() -> int:
         "103 passed", "60 subtests", "86%", "42 operations", "17 app_writes", "84 schemas", "348 refs",
         "26 张表", "27 个触发器", "info.version 0.2.0", "UI_E2E_OK checks=23", "UI_E2E_OK checks=42",
         "test_uc3_review", "ForecastComparison", "getForecastErrorAnalysis", "compareForecasts",
-        "R4", "R6", "R8", "R9", "参数集版本", "灰度", "回滚", "企业微信", "m4-final",
+        "参数集版本", "灰度", "回滚", "企业微信", "m4-final",
     ]
     missing_anchors = [a for a in anchors if norm(a) not in compact]
     check(not missing_anchors, "关键实测数字与契约/UC3 锚点", f"缺失 {missing_anchors}")
@@ -180,8 +180,11 @@ def main() -> int:
     check(not bad_writes, "“23 app_writes”仅作为已纠正的错误说法出现", f"可疑 {len(bad_writes)} 处：{bad_writes[:1]}")
     out(f"[{'PASS' if not bad_writes else 'FAIL'}] 契约计数：23 app_writes 仅作错误说法出现={not bad_writes}；正确口径 17 app_writes 已核验")
 
-    stale = [s for s in ("82 passed", "83 passed", "v2.2 本次", "23 app_writes /", "UC6 制作") if s in all_text]
-    check(not stale, "无旧测试数/旧 UC 有效用法残留", f"命中 {stale}")
+    stale = [s for s in (
+        "82 passed", "83 passed", "v2.2 本次", "23 app_writes /", "UC6 制作",
+        "run#30", "f6bec29", "二期收口", "项目过程与迭代演进", "新交付版本",
+    ) if s in all_text]
+    check(not stale, "无旧测试数/旧 UC/过程叙事残留", f"命中 {stale}")
     out(f"[{'PASS' if not stale else 'FAIL'}] 旧口径残留：{stale or '无'}")
 
     # Honest boundary wording present.
@@ -202,7 +205,7 @@ def main() -> int:
     out(f"[{'PASS' if pagerefs >= len(builder.TOC_ENTRIES) else 'FAIL'}] 目录域与书签：PAGEREF={pagerefs}，rpt_ 书签={bookmark_starts}，TOC 条目={len(builder.TOC_ENTRIES)}")
 
     try:
-        toc_start = para_texts.index("目  录")
+        toc_start = para_texts.index("目 录")
         toc_end = para_texts.index("第1章 背景与成果总览", toc_start)
         toc_lines = para_texts[toc_start + 1:toc_end]
         toc_lines = [t for t in toc_lines if t != "CONTENTS"]

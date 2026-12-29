@@ -9,7 +9,7 @@
 
 系统把新安江水文模型封装为可审计的流域洪水预报业务应用。设计目标是：**数值计算与业务治理分离；业务事实先持久化再推进异步步骤；关键记录不可变且可追溯；单机也能完整演示课程要求的资料、预报、产品、方案与留痕闭环。**
 
-当前仓库已实现：资料与质控、模型版本与方案治理、参数集新版本运行期追加登记、按方案的参数集版本灰度/晋升/回滚、异步预报及有界重试、每日/汛期自动调度、排队期初态校正、历史场次回放与误差统计、两条成功预报只读对比、逐时段 CSV 与误差分析 CSV 导出、复核退回、签发与更正、业务事件消息通知、审计、方案受控删除、浏览器工作台（含对比区与两类导出按钮；R4 仅后端 API）、契约、容器定义及单机备份恢复脚本。选做 O1 实时校正、O3 集合预报未实现；O2 预警推送（超警自动判别 + 消息通知）仅业务事件消息通知已实现，超警自动判别未实现；O4 Web 界面（基础工作台）已交付。业务范围、统一编号与验收口径以 [SRS](SRS.md)（UC1–UC5、FR、E、NFR）为准。
+系统提供资料与质控、模型版本与方案治理、参数集新版本运行期追加登记、按方案的参数集版本灰度/晋升/回滚、异步预报及有界重试、每日/汛期自动调度、排队期初态校正、历史场次回放与误差统计、两条成功预报只读对比、逐时段 CSV 与误差分析 CSV 导出、复核退回、签发与更正、业务事件消息通知、审计、方案受控删除、浏览器工作台、契约、容器部署定义及单机备份恢复脚本。业务范围、统一编号与验收口径以 [SRS](SRS.md)（UC1–UC5、FR、E、NFR）为准。
 
 **明确边界：** 这是单进程应用 + 独立模型服务的单机课程交付架构。它使用 SQLite、进程内后台线程和文件日志，不提供多节点高可用、分布式任务队列、跨实例调度锁、在线灾备或生产 SLA。Docker 定义和 CI 工作流是可复用的工程资产；本机自动化、无头 Edge、备份恢复与本地 Docker 的实测结果和未覆盖边界见[测试报告](测试报告.md)。
 
@@ -59,7 +59,7 @@ Model 进程  python -m qinghe.model_service   :8001
 
 ### 4.3 预报、重试与结果冻结
 
-`ForecastWorker` 轮询持久化任务并调用模型服务；模型调用有界重试仅针对明确标记为可重试的瞬态失败（模型不可达、超时、暂不可判定作业状态等），每次尝试前持久推进尝试计数与幂等键后缀，停止或达上限即终态 `failed`。输入校验、权限、令牌缺失、快照/结果非法等立即失败。成功预报固定保存模型版本、参数集版本与 YAML 指纹及过程线。R4 新增在提交预报事务中解析方案进行中的 `canary` 灰度：按 `SHA-256(rollout_id + ":" + forecast_id)` 稳定分桶，`bucket < canary_percent` 的 `canary` 组把目标参数集版本与 YAML SHA-256 冻结到预报行，否则 `control` 组沿用方案当前绑定版本；两组都写入不可变的 `forecast_rollout_assignments`（含 `cohort` 与 `bucket`），历史预报及产品不变。模型服务执行时对运行期登记版本读取 `param_set_artifacts` 中的 YAML 原文并核对冻结 SHA-256，之后才交给纯数值内核；内置磁盘参数集按只读文件校验，携带 YAML/SHA 时同样核对。`forecast_metrics` 保存核对指标与缺测原因，不以界面计算替代。记录观测的评分指标按口径可缺省，不用 0 伪造缺测。模型以不透水面积产流同时从蓄量扣减的方式满足水量守恒，并保持冻结 CSV、16 个参数、参考 DC 口径与事件划分不变。
+`ForecastWorker` 轮询持久化任务并调用模型服务；模型调用有界重试仅针对明确标记为可重试的瞬态失败（模型不可达、超时、暂不可判定作业状态等），每次尝试前持久推进尝试计数与幂等键后缀，停止或达上限即终态 `failed`。输入校验、权限、令牌缺失、快照/结果非法等立即失败。成功预报固定保存模型版本、参数集版本与 YAML 指纹及过程线。系统在提交预报事务中解析方案进行中的 `canary` 灰度：按 `SHA-256(rollout_id + ":" + forecast_id)` 稳定分桶，`bucket < canary_percent` 的 `canary` 组把目标参数集版本与 YAML SHA-256 冻结到预报行，否则 `control` 组沿用方案当前绑定版本；两组都写入不可变的 `forecast_rollout_assignments`（含 `cohort` 与 `bucket`），历史预报及产品不变。模型服务执行时对运行期登记版本读取 `param_set_artifacts` 中的 YAML 原文并核对冻结 SHA-256，之后才交给纯数值内核；内置磁盘参数集按只读文件校验，携带 YAML/SHA 时同样核对。`forecast_metrics` 保存核对指标与缺测原因，不以界面计算替代。记录观测的评分指标按口径可缺省，不用 0 伪造缺测。模型以不透水面积产流同时从蓄量扣减的方式满足水量守恒，并保持冻结 CSV、16 个参数、参考 DC 口径与事件划分不变。
 
 ### 4.4 资料质控与产品治理
 
@@ -73,13 +73,13 @@ Model 进程  python -m qinghe.model_service   :8001
 
 `access.jsonl` 按请求追加记录方法、路由、状态、耗时与请求编号，不记录查询串、认证头、Cookie、载荷或令牌；`model-calls.jsonl` 按预报与尝试记录模型调用结果，便于和 `forecast_id` 关联。`/health` 汇总数据库、参数注册表、模型服务与通知投递状态，并给出当前进程的 runtime 与最近 500 个请求样本统计；它是进程内诊断快照，重启清零，不是持久 APM 或容量 SLA。业务日统计另由受 RBAC 约束的监控查询提供。
 
-通知采用应用库内 outbox 式记录加本地 JSONL 日志；配置 webhook 后才尝试外部投递，投递失败不影响已提交业务事务，由运维线程按策略重试并反映在健康/通知状态中。企业微信群机器人 webhook 已完成真实值班群告警与端到端时延演练（归档证据见 `_evidence/r8-wecom-latency/`）；短信、政务网关等其他第三方渠道未做生产联调。仓库提供静默来源的单机备份恢复/重启演练脚本，前置为临时目录与已有 HTTP 冒烟结果，详见 RUNBOOK；它不是在线高并发备份或灾备认证。
+通知采用应用库内 outbox 式记录加本地 JSONL 日志；配置 webhook 后才尝试外部投递，投递失败不影响已提交业务事务，由运维线程按策略重试并反映在健康/通知状态中。企业微信群机器人 webhook 已完成真实值班群告警与端到端时延演练（证据见 `_evidence/r8-wecom-latency/`）；短信、政务网关等其他第三方渠道未做生产联调。仓库提供静默来源的单机备份恢复/重启演练脚本，前置为临时目录与已有 HTTP 冒烟结果，详见 RUNBOOK；它不是在线高并发备份或灾备认证。
 
 ### 4.7 只读复盘：对比与误差分析导出
 
 复盘链路复用既有成功预报事实，不新建实体或任务：`GET /api/v1/forecasts/{forecast_id}/export`（`getForecastExport`，逐时段 CSV）、`GET /api/v1/forecasts/compare`（`compareForecasts`）与 `GET /api/v1/forecasts/{forecast_id}/error-analysis`（`getForecastErrorAnalysis`，误差分析 CSV）。对比要求两条预报均为 `succeeded`、时间轴时段长度与 `timestamp` 一致、观测基线一致，否则以 `409`（`forecast_not_succeeded`、`timeline_mismatch`、`observed_baseline_mismatch`、`same_forecast`）拒绝；差值按 `other − base` 保留 6 位小数。误差分析 CSV 前半为逐时段观测/模拟/残差（缺测留空），空行后为 `metric,value` 汇总与 `na_reason`。对比与导出对四个已登录角色只读开放，不写业务表、不追加审计、不产生产品，因此不进入异步 worker 或模型服务。契约新增 `ForecastComparison`、`ForecastComparisonSide`、`ForecastComparisonPoint`、`MetricDeltas` 四个 schema（当前 42 operations / 17 app_writes / 84 schemas / 348 refs）。
 
-### 4.8 R4：参数集版本登记、灰度与回滚
+### 4.8 参数集版本登记、灰度与回滚
 
 运行期登记仅面向 `admin`：`POST /api/v1/param-sets` 接收完整只读 YAML 文本（`yaml_text`）与原因 `reason`（2–500 字符），要求 `Idempotency-Key`，服务端解析并校验 16 个参数、名称/版本格式（SemVer）、数值合法性与 SHA-256；同键同载荷幂等返回首次登记结果，同键异载荷返回 `409 IDEMPOTENCY_KEY_REUSED`，只要 `(name, version)` 已存在即返回 `409 VERSION_CONFLICT`（同名新版本可追加）。原文入库 `param_set_artifacts`、参数指纹入库 `param_sets`，两者均无状态字段且不可改删，审计写 `PARAM_SET_REGISTERED`。启动引导登记仍读 Git 内 `configs/` 的权威 YAML，两者共用同一校验路径；模型代码/结构（`model_versions`）只在启动时登记，运行期接口不接受模型代码或结构注册。
 
@@ -107,7 +107,7 @@ Model 进程  python -m qinghe.model_service   :8001
 | `web/` | 原生工作台 |
 | `configs/`、`data/golden/` | 参数/质控配置与冻结资料 |
 | `tests/`、`scripts/`、`tools/` | 自动化测试、端到端/恢复演练、契约/图表/报告检查 |
-| `docs/`、`report/`、`openapi.yaml` | 现行文档、现行分发报告 v4.0（[PDF](../report/青河流域洪水预报系统（二期）总结报告_v4.0.pdf) / DOCX 同名 `.docx`)与契约；归档 v2.2/v2.3/v3.0 保留在 `report/` 仅作历史；`_evidence/`（含 `forecast-review/`）、`report/build/` 保存验证证据与核验记录 |
+| `docs/`、`report/`、`openapi.yaml` | 系统文档、总结报告 v4.0（[PDF](../report/青河流域洪水预报系统（二期）总结报告_v4.0.pdf) / [DOCX](../report/青河流域洪水预报系统（二期）总结报告_v4.0.docx)）与契约；`_evidence/`、`report/build/` 保存验证证据与核验记录 |
 | `Dockerfile`、`compose.yaml`、`.github/workflows/ci.yml` | 容器与持续集成定义 |
 
-架构决策的理由和取舍见 [ADR 0001–0005](adr/0001-modular-monolith-and-model-service.md)；实体、关系与状态机见[领域模型](domain-model.md)。现行文档描述当前已实施的系统；验证结果与边界见[测试报告](测试报告.md)，原始运行记录见 [`_evidence/`](../_evidence/README.md)。
+架构决策的理由和取舍见 [ADR 0001–0005](adr/0001-modular-monolith-and-model-service.md)；实体、关系与状态机见[领域模型](domain-model.md)。验证结果与边界见[测试报告](测试报告.md)，运行证据见 [`_evidence/`](../_evidence/README.md)。

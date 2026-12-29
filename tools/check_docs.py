@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""检查 Markdown 的链接、锚点、可移植性，以及现行工程文档的统一编号与关键事实。
+"""检查 Markdown 的链接、锚点、可移植性与交付文档的统一编号和关键事实。
 
 用法：python -X utf8 tools/check_docs.py
-仅用标准库。扫描范围为已跟踪与未被忽略的未跟踪 Markdown（含本次新增证据说明）。
+仅用标准库。扫描范围为已跟踪与未被忽略的未跟踪 Markdown。
 
-- 本地链接必须存在且锚点存在（外链忽略）；历史 _evidence/ 原始附件允许保留当次机器路径，
+- 本地链接必须存在且锚点存在（外链忽略）；_evidence/ 原始附件允许保留机器路径，
   其余文档不得出现个人 Windows 盘符路径或常见 Unix home 绝对路径。
 - report/ 下 v4.0 的 PDF/DOCX 由报告构建流程产出：仅当这两份约定产物尚未生成时给予
   “待生成产物”豁免并在结果中单独计数，其余断链一律失败。
-- 现行文档（不含 _evidence/ 与 docs/reviews/ 归档）检查统一编号（UC1–UC5、FR-01–FR-28、
-  E-01–E-04、NFR-01–NFR-06）、四角色、16 参数、param_sets 无状态、旧计数/旧报告仅归档、
+- 交付文档（不含 _evidence/）检查统一编号（UC1–UC5、FR-01–FR-28、
+  E-01–E-04、NFR-01–NFR-06）、四角色、16 参数、param_sets 无状态、旧计数禁用、
   无占位符，以及 SRS 的追溯矩阵覆盖。
 """
 from __future__ import annotations
@@ -34,7 +34,7 @@ PENDING_ARTIFACTS = {
     "report/青河流域洪水预报系统（二期）总结报告_v4.0.docx",
 }
 
-# 关键事实基准（2026-12-29 R4 收口、v4.0 报告与 R7 封版后当前 main）。
+# 关键事实基准（最终交付版本）。
 CANONICAL_PARAMS = "K/WUM/WLM/WDM/C/B/IM/SM/EX/KI/KG/CS/CI/CG/KE/X"
 EXPECTED_FR = [f"FR-{i:02d}" for i in range(1, 29)]
 EXPECTED_E = ["E-01", "E-02", "E-03", "E-04"]
@@ -58,7 +58,7 @@ REQUIRED_FACTS: dict[str, list[str]] = {
         "103 passed", "60 subtests", "42 operations", "17 app_writes", "84 schemas", "348 refs",
         "86%", "0.2.0", "checks=23", "checks=42", "screenshots=9",
         "课程 UC3 历史场次复盘", "v4.0.pdf", "v4.0.docx",
-        "tests/test_day30_increments.py", "tests/test_r4_rollout.py",
+        "tests/test_r4_rollout.py",
         "registerParamSet", "changeRolloutCanary",
         "admin", "forecaster", "chief", "inspector",
     ],
@@ -67,7 +67,7 @@ REQUIRED_FACTS: dict[str, list[str]] = {
         "42 operations", "17 app_writes", "84 schemas", "348 refs", "86%", "0.2.0",
         "checks=23", "checks=42", "screenshots=9", "v4.0",
         "课程 UC3 历史场次复盘", CANONICAL_PARAMS, "param_sets", "无状态",
-        "tests/test_uc3_review.py", "tests/test_day30_increments.py", "tests/test_r4_rollout.py",
+        "tests/test_uc3_review.py", "tests/test_r4_rollout.py",
         "registerParamSet", "changeRolloutCanary", "ROLLOUT_ROLLED_BACK",
         "QINGHE_MONITORING_ROLLING_DAYS", "QINGHE_ACCURACY_GRADE_THRESHOLDS", "configs/qc/rules.yaml",
         "admin", "forecaster", "chief", "inspector",
@@ -78,8 +78,7 @@ REQUIRED_FACTS: dict[str, list[str]] = {
         "checks=23", "checks=42", "screenshots=1", "screenshots=9",
         "v4.0.pdf", "tests/test_uc3_review.py", "课程 UC3 历史场次复盘",
         "tests/test_day30_increments.py", "tests/test_r4_rollout.py", "r4-rollout.log", "r4-demo.log",
-        "R4", "R6", "R7", "R8", "R9",
-        "admin", "forecaster", "chief", "inspector", "归档", "本次实测",
+        "admin", "forecaster", "chief", "inspector",
     ],
     "docs/domain-model.md": [
         "42 operations", "17 app_writes", "84 schemas", "348 refs", "0.2.0", "param_sets", "无状态",
@@ -102,7 +101,6 @@ REQUIRED_FACTS: dict[str, list[str]] = {
     ],
     "docs/adr/0005-observability-retry-and-quality-gates.md": [
         "103", "86%", "--fail-under=80", "42 operations", "17 app_writes", "84 schemas", "348 refs",
-        "tests/test_r4_rollout.py", "R4",
     ],
 }
 

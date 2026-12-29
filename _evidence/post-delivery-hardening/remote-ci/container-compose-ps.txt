@@ -1,3 +1,0 @@
-NAME                              IMAGE                         COMMAND                  SERVICE         CREATED          STATUS                    PORTS
-qinghe-forecast-backend-1         qinghe-forecast:day28-local   "python -m qinghe.api"   backend         17 seconds ago   Up 11 seconds (healthy)   8001/tcp, 127.0.0.1:18000->8000/tcp
-qinghe-forecast-model-service-1   qinghe-forecast:day28-local   "python -m qinghe.mo…"   model-service   17 seconds ago   Up 17 seconds (healthy)   8000-8001/tcp

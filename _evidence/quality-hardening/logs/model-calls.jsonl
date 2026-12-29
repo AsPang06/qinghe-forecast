@@ -1,3 +1,0 @@
-{"ts":"2026-12-27T08:37:20.088Z","level":"INFO","logger":"qinghe.model_call","event":"model_call","forecast_id":"fc_4b5ae0beb2604549","attempt":1,"model_request_id":"qhm-fc_4b5ae0beb2604549","outcome":"succeeded","duration_ms":129.79}
-{"ts":"2026-12-27T08:37:20.396Z","level":"INFO","logger":"qinghe.model_call","event":"model_call","forecast_id":"fc_f502f39678c344ce","attempt":1,"model_request_id":"qhm-fc_f502f39678c344ce","outcome":"succeeded","duration_ms":130.371}
-{"ts":"2026-12-27T08:37:20.722Z","level":"INFO","logger":"qinghe.model_call","event":"model_call","forecast_id":"fc_c8350f0d6f2048d2","attempt":1,"model_request_id":"qhm-fc_c8350f0d6f2048d2","outcome":"succeeded","duration_ms":131.635}

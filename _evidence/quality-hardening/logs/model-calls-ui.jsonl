@@ -1,4 +1,0 @@
-{"ts":"2026-12-27T08:57:48.795Z","level":"INFO","logger":"qinghe.model_call","event":"model_call","forecast_id":"fc_e6508b68ee9148b1","attempt":1,"model_request_id":"qhm-fc_e6508b68ee9148b1","outcome":"succeeded","duration_ms":153.137}
-{"ts":"2026-12-27T08:58:32.555Z","level":"INFO","logger":"qinghe.model_call","event":"model_call","forecast_id":"fc_9f736a5c8d7b4869","attempt":1,"model_request_id":"qhm-fc_9f736a5c8d7b4869","outcome":"succeeded","duration_ms":99.656}
-{"ts":"2026-12-27T08:58:36.318Z","level":"INFO","logger":"qinghe.model_call","event":"model_call","forecast_id":"fc_76dcec08cebc4536","attempt":1,"model_request_id":"qhm-fc_76dcec08cebc4536","outcome":"succeeded","duration_ms":115.173}
-{"ts":"2026-12-27T08:58:39.130Z","level":"INFO","logger":"qinghe.model_call","event":"model_call","forecast_id":"fc_4f96feccfbb2471a","attempt":1,"model_request_id":"qhm-fc_4f96feccfbb2471a","outcome":"succeeded","duration_ms":104.642}

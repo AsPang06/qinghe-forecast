@@ -2,7 +2,7 @@
 
 > 文档编号 QH-OPS-029　|　版本 **v1.1**　|　适用：单机、单实例 SQLite 的教学与值班演示环境。
 >
-> 相关文档：[总结报告 v4.0](../report/青河流域洪水预报系统（二期）总结报告_v4.0.pdf)（现行）、[测试报告](测试报告.md)、[SRS](SRS.md)（统一编号 UC1–UC5、FR、E、NFR）、[总体架构](architecture.md)。本手册描述系统已实现并经过验证的运行行为；生产化扩展须另行设计、验证和验收。
+> 相关文档：[总结报告 v4.0](../report/青河流域洪水预报系统（二期）总结报告_v4.0.pdf)、[测试报告](测试报告.md)、[SRS](SRS.md)、[总体架构](architecture.md)、[交付与验收记录](DELIVERY.md)。
 
 ## 1. 组成与运行边界
 
@@ -46,7 +46,7 @@ python -X utf8 -m qinghe.api
 - 首次启动设置 `QINGHE_BOOTSTRAP_PASSWORD` 时创建 `forecaster`、`chief`、`admin`、`inspector` 四个演示账号，口令相同。账号已存在后修改该环境变量不会重置口令。公开部署前必须使用高强度随机凭据与正式账号管理。
 - 默认只绑定回环地址。对共享网络开放前必须配置 TLS / 反向代理、访问控制与凭据轮换。
 - 服务就绪后访问 `http://127.0.0.1:8000/ui/`，用 `curl.exe -fsS http://127.0.0.1:8000/health` 检查依赖健康状况。
-- `scripts/smoke_day28.py` 用于隔离的本地/HTTP 黄金路径验证；`scripts/demo_r4_rollout.py` 演示 R4 管理员登记参数集新版本、灰度/晋升/回滚与模型服务校验；`scripts/ui_smoke_day28.mjs` 使用本机 Node.js 与无头 Edge 验证基础工作台；`scripts/ui_smoke_uc3_review.mjs`（课程 UC3 历史场次复盘）验证对比区、只读对比与两类 CSV 导出按钮；`scripts/ui_smoke_r6.mjs` 验证自动调度游标、queued 初态校正与受控删除三类新增控件及其权限/错误路径。复跑时为脚本指定新的工作目录、结果文件或 `QINGHE_EVIDENCE_DIR`，避免覆盖运行记录。
+- `scripts/smoke_day28.py` 用于隔离的本地/HTTP 黄金路径验证；`scripts/demo_r4_rollout.py` 演示管理员登记参数集新版本、灰度/晋升/回滚与模型服务校验；`scripts/ui_smoke_day28.mjs` 使用 Node.js 与无头 Edge 验证基础工作台；`scripts/ui_smoke_uc3_review.mjs` 验证历史场次回放、对比区与两类 CSV 导出；`scripts/ui_smoke_r6.mjs` 验证自动调度游标、排队初态校正与受控删除控件及其权限/错误路径。复跑时可为脚本指定新的工作目录或结果文件，避免覆盖已有证据。
 
 ### 2.2 Docker Compose
 
@@ -172,9 +172,9 @@ docker compose -p qinghe-local-alt ps
 - 成功时在同一事务写入 `scheme_deletions` 墓碑与 `SCHEME_DELETED` 审计，不物理删除方案、修订、预报或审计；普通查询不再返回该方案，重复删除为 `404`。
 - 同键同载荷重放首次结果，不产生第二份墓碑；同键异载荷返回 `409 IDEMPOTENCY_KEY_REUSED`。删除不可撤销，只能通过整库备份恢复；不要直接操作数据库删除记录。
 
-### 4.7 参数集版本登记与灰度/回滚（R4）
+### 4.7 参数集版本登记与灰度/回滚
 
-R4 补齐“参数集新版本只追加登记 → 按活动方案灰度 → 晋升或回滚”的管理员运维链路；模型代码/结构仍只在应用启动时只读登记，**运行期不提供模型代码或结构注册**。该功能是单机任务级参数集版本分配，不在工作台新增点击控件，也不做实例级/分布式流量路由。
+系统提供“参数集新版本只追加登记 → 按活动方案灰度 → 晋升或回滚”的管理员运维链路；模型代码/结构只在应用启动时只读登记，**运行期不提供模型代码或结构注册**。该能力为单机任务级参数集版本分配，通过 API 操作，不做实例级或分布式流量路由。
 
 1. **运行期登记参数集新版本（仅 `admin`）**：`POST /api/v1/param-sets`，须带 `Idempotency-Key`，JSON 请求体 `{"yaml_text":"<完整参数集 YAML 文本>","reason":"至少两个字符"}`。YAML 须包含 `name`（`[A-Za-z0-9_-]{1,64}`）、版本（仅三段数字 `x.y.z`）、`parameters` 与可选 `provenance`，且严格只含新安江 16 个参数；服务端校验有限数、物理下界与结构范围并计算 SHA-256。成功返回 `201`，响应头 `Location` 指向 `/api/v1/param-sets/{name}/{version}`，写 `PARAM_SET_REGISTERED` 审计；YAML 原文与哈希进入 `param_set_artifacts`（`source=runtime`），`param_sets` 只读且无状态字段。
    - 同键同载荷重放返回首次结果（`201` + `Idempotency-Replayed: true`），不重复登记；同键异载荷返回 `409 IDEMPOTENCY_KEY_REUSED`。
