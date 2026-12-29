@@ -55,14 +55,14 @@ E_HEADINGS = [
 ]
 REQUIRED_FACTS: dict[str, list[str]] = {
     "README.md": [
-        "95 passed", "60 subtests", "34 operations", "12 app_writes", "75 schemas", "287 refs",
+        "99 passed", "60 subtests", "34 operations", "12 app_writes", "75 schemas", "287 refs",
         "85%", "0.2.0", "checks=23", "checks=42", "screenshots=9",
         "课程 UC3 历史场次复盘", "v3.0.pdf", "v3.0.docx",
         "tests/test_day30_increments.py",
         "admin", "forecaster", "chief", "inspector",
     ],
     "docs/SRS.md": [
-        "95 passed", "60 subtests", "0 failed", "0 skipped",
+        "99 passed", "60 subtests", "0 failed", "0 skipped",
         "34 operations", "12 app_writes", "75 schemas", "287 refs", "85%", "0.2.0",
         "checks=23", "checks=42", "screenshots=9", "v3.0",
         "课程 UC3 历史场次复盘", CANONICAL_PARAMS, "param_sets", "无状态",
@@ -71,7 +71,7 @@ REQUIRED_FACTS: dict[str, list[str]] = {
         "admin", "forecaster", "chief", "inspector",
     ],
     "docs/测试报告.md": [
-        "95 passed", "60 subtests", "0 failed", "0 skipped",
+        "99 passed", "60 subtests", "0 failed", "0 skipped",
         "34 operations", "12 app_writes", "75 schemas", "287 refs", "85%", "0.2.0",
         "checks=23", "checks=42", "screenshots=1", "screenshots=9",
         "v3.0.pdf", "tests/test_uc3_review.py", "课程 UC3 历史场次复盘",
@@ -97,7 +97,7 @@ REQUIRED_FACTS: dict[str, list[str]] = {
         "34 operations", "12 app_writes", "75 schemas", "287 refs", "0.2.0",
     ],
     "docs/adr/0005-observability-retry-and-quality-gates.md": [
-        "95", "85%", "--fail-under=80", "34 operations", "12 app_writes", "75 schemas", "287 refs",
+        "99", "85%", "--fail-under=80", "34 operations", "12 app_writes", "75 schemas", "287 refs",
         "R4",
     ],
 }
