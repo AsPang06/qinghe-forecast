@@ -33,7 +33,7 @@ jobs:
       - name: Full automated tests (backend, forecast, quality, deploy assets)
         run: python -X utf8 -m pytest tests -q -p no:cacheprovider
 
-      - name: "Branch coverage on src (measured baseline 84%; require at least 80%)"
+      - name: "Branch coverage on src (require at least 80%)"
         run: |
           python -X utf8 -m coverage run --branch --source=src -m pytest tests -q -p no:cacheprovider
           python -X utf8 -m coverage report -m --fail-under=80
@@ -62,8 +62,8 @@ jobs:
             _probe/ci-closure/source/http-e2e.json
             _probe/ci-closure/backup-restore-result.json
 
-      - name: Final report v3.0 TOC, page map, structure and text-quality anchors
-        run: python -X utf8 tools/check_report_v3.py
+      - name: Final report v4.0 TOC, page map, structure and text-quality anchors
+        run: python -X utf8 tools/check_report_v4.py
 
       - uses: actions/setup-node@v4
         with:

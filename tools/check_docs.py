@@ -302,7 +302,6 @@ def main() -> int:
         path.resolve().relative_to(ROOT).as_posix(): text
         for path, text in text_by_file.items()
         if not path.relative_to(ROOT).as_posix().startswith("_evidence/")
-        and not path.relative_to(ROOT).as_posix().startswith("docs/reviews/")
     }
     for rel, text in current_docs.items():
         check_current_document(rel, text, errors)

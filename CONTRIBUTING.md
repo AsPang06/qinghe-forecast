@@ -31,15 +31,15 @@ python -X utf8 -m coverage report -m --fail-under=80
 python -X utf8 -m ruff check .
 python -X utf8 tools/validate_contract.py
 python -X utf8 tools/check_docs.py
-python -X utf8 tools/check_report_v23.py
+python -X utf8 tools/check_report_v4.py
 npx --yes @redocly/cli@2.99.0 lint openapi.yaml --extends=minimal
 ```
 
 - 先安装运行与测试依赖；完整依赖清单见 `requirements.txt`、`requirements-dev.txt`。测试应无跳过；若环境缺 pandas 等依赖导致跳过，请在 PR 与验证记录里如实写明覆盖范围。
 - 数值/资料改动：贴出四场 DC/RMSE 与门禁结果，说明与基线差异。
-- 仅文档改动：至少运行 `tools/check_docs.py`；改动契约还需跑契约检查，涉及报告内容还需跑 `tools/check_report_v23.py` 或必要的渲染检查。重新生成设计图时运行 `python -X utf8 tools/generate_diagrams.py` 并目检三张 PNG。
+- 仅文档改动：至少运行 `tools/check_docs.py`；改动契约还需跑契约检查，涉及报告内容还需跑 `tools/check_report_v4.py` 或必要的渲染检查。重新生成设计图时运行 `python -X utf8 tools/generate_diagrams.py` 并目检三张 PNG。
 - 契约变更：重跑 `validate_contract.py`、Redocly lint 和全套测试，并同步需求、架构、测试报告与运行手册；外部 lint 通过不代表运行时行为已实现，业务规则仍需集成测试。
-- 新的验证记录按验证主题归档，附环境、命令、结果和限制，保存在 PR 或新的主题证据目录中；目录名、文件名和正文不以具体日期或时刻命名，原始日志中的机器时间字段保留。不要覆盖 `report/build/v22-*`、`report/build/v23-*` 的核验记录。`_evidence/` 保存原始运行证据，其结论应结合对应验证范围与[测试报告](docs/测试报告.md)阅读。截图与图表以仓库内实际文件为准，不伪造终端或通过记录。
+- 新的验证记录按验证主题归档，附环境、命令、结果和限制，保存在 PR 或主题证据目录中；原始日志中的机器时间字段保留。`_evidence/` 与 `report/build/` 保存当前交付证据，结论结合[测试报告](docs/测试报告.md)阅读。截图与图表以仓库内实际文件为准，不伪造终端或通过记录。
 
 ## 4. 简短评审与合并
 
@@ -55,11 +55,11 @@ npx --yes @redocly/cli@2.99.0 lint openapi.yaml --extends=minimal
 - 在 `main` 重跑回归、测试与契约检查；
 - `git status` 干净，分支/合并提交/证据可追溯；
 - 核对黄金资料从未被修改、换行策略未改变冻结字节，并核对评审记录已进入最终提交；不以合并成功代替回检。
-- 更新交接说明，列清已完成、未完成、环境限制和下一步。
+- 同步[交付与验收记录](docs/DELIVERY.md)、[测试报告](docs/测试报告.md)与总结报告，保持交付状态、验证读数与已知边界一致。
 
 ## 5. 文档与报告写法
 
 - 文档以系统成果和当前实现为主线，按用户理解与运维操作的贯通逻辑组织，不按复验、修复或阶段迭代堆叠过程叙事。已实现且实测、仅有自动化证据、未验收分别注明；不保留“待实现”“后续计划”等阶段性口径，也不将旧记录当作当前结果；图题、页脚、正文与 README 保持同步。
 - 报告引用真实指标，保留位数与口径；不把示意图中的示例数当作新的计算结果。
 - 中文标点一致；数据文件名大小写敏感；图片/表格有编号、标题与来源。
-- 提交前运行 `python -X utf8 tools/check_docs.py`，检查已跟踪 Markdown 的本地链接、标题锚点与可移植性，并确认编码 UTF-8、无机器专属凭据；`_evidence/` 与 `docs/reviews/` 中的原始记录按采集背景保留，不改写原始读数，不作为当前版本结论；证据入口见 [`_evidence/README.md`](_evidence/README.md)。
+- 提交前运行 `python -X utf8 tools/check_docs.py`，检查 Markdown 的本地链接、标题锚点与可移植性，并确认编码 UTF-8、无机器专属凭据；`_evidence/` 中的原始记录按采集背景保留，不改写原始读数，不作为当前版本结论；证据入口见 [`_evidence/README.md`](_evidence/README.md)。
