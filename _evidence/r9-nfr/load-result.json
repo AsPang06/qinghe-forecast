@@ -1,0 +1,77 @@
+{
+  "date": "2026-12-29",
+  "kind": "r9-load-test",
+  "started_at": "2026-12-29T14:10:54.100Z",
+  "pass": true,
+  "single_forecast_ms": [
+    137,
+    127,
+    187,
+    140,
+    158
+  ],
+  "single_forecast_p95_ms": 158,
+  "concurrency": {
+    "tasks": 5,
+    "succeeded": 5,
+    "total_wall_ms": 500,
+    "details": [
+      {
+        "forecast_id": "fc_62cc915ebcee4fa6",
+        "task_status": "succeeded",
+        "dc": 0.9997330895237562,
+        "n_points": 40
+      },
+      {
+        "forecast_id": "fc_f874a793e4f84ffb",
+        "task_status": "succeeded",
+        "dc": 0.9983881825785892,
+        "n_points": 40
+      },
+      {
+        "forecast_id": "fc_247beefa09ef460b",
+        "task_status": "succeeded",
+        "dc": 0.9997153871160164,
+        "n_points": 40
+      },
+      {
+        "forecast_id": "fc_907fa3302a234cec",
+        "task_status": "succeeded",
+        "dc": 0.9990608766187046,
+        "n_points": 40
+      },
+      {
+        "forecast_id": "fc_75b9f6121dec41dd",
+        "task_status": "succeeded",
+        "dc": 0.9997330895237562,
+        "n_points": 40
+      }
+    ]
+  },
+  "health": {
+    "runtime": {
+      "status": "ok",
+      "pid": 23020,
+      "uptime_seconds": 1.904,
+      "active_threads": 8,
+      "app_db_bytes": 1101824,
+      "disk_free_bytes": 12271792128
+    },
+    "http_requests": {
+      "status": "ok",
+      "total_requests": 52,
+      "status_classes": {
+        "2xx": 52
+      },
+      "avg_duration_ms": 20.398,
+      "p95_duration_ms": 71.801,
+      "max_duration_ms": 73.774
+    }
+  },
+  "resource": {
+    "app_rss_mb": 41,
+    "app_db_bytes": 1101824,
+    "active_threads": 8
+  },
+  "finished_at": "2026-12-29T14:10:56.848Z"
+}

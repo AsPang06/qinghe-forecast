@@ -19,6 +19,6 @@
 
 ## 结果与代价
 
-- **正面结果：** 2026-12-29 当前工作树实测：全量 pytest **95 项通过**（60 个子测试，课程 UC3 `tests/test_uc3_review.py` 5 项，增量 I1/I2 `tests/test_day30_increments.py` 8 项），重测分支综合覆盖率 **85%**（`--fail-under=80` 通过），Ruff 通过；OpenAPI 轻量检查 **34 operations / 12 app_writes / 75 schemas / 287 refs** 通过；无头 Edge 课程 UC3 对比与误差分析流程 `UI_E2E_OK checks=23 screenshots=1`、基础工作台回归 `UI_E2E_OK checks=42 screenshots=9`。归档结果：四场冻结回归 4/4、本机双进程 HTTP、备份恢复/重启与本地 Docker 容器 HTTP 验证通过。运行期参数版本注册、灰度切换与回滚尚未实现，列为剩余工作 R4；精确读数、证据与限制见[测试报告](../测试报告.md)。
+- **正面结果：** 2026-12-29 当前工作树实测：全量 pytest **99 项通过**（60 个子测试，课程 UC3 `tests/test_uc3_review.py` 5 项，增量 I1/I2 `tests/test_day30_increments.py` 8 项，企业微信通知 4 项），重测分支综合覆盖率 **85%**（`--fail-under=80` 通过），Ruff 通过；OpenAPI 轻量检查 **34 operations / 12 app_writes / 75 schemas / 287 refs** 通过；无头 Edge 课程 UC3 对比与误差分析流程 `UI_E2E_OK checks=23 screenshots=1`、基础工作台回归 `UI_E2E_OK checks=42 screenshots=9`、新增控件 `UI_E2E_OK checks=24 screenshots=3`。归档结果：四场冻结回归 4/4、本机双进程 HTTP、备份恢复/重启与本地 Docker 容器 HTTP 验证通过。运行期参数版本注册、灰度切换与回滚尚未实现，列为剩余工作 R4；精确读数、证据与限制见[测试报告](../测试报告.md)。
 - **代价：** 有限重试增加最坏延迟，不提供分布式事务或“刚好一次”外部副作用；进程内指标无持久历史、无轮转；单机 SQLite 与线程模型不能推论到分布式可靠性。生产化仍需外部队列或锁、集中日志/指标、备份策略、加密、密钥管理、压力与安全验证。
 - **未选方案：** 无限重试或原地复活失败任务（妨碍终态核对并可能掩盖系统故障）；静默吞掉模型瞬态异常（失去可观测性）；删除冲突约束、降低覆盖率或回归门禁来“修绿”（破坏审计与数值基线）。

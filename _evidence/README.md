@@ -17,6 +17,7 @@
 | 运行验证 | 本机质量门禁、双进程 HTTP、备份恢复/重启、基础 UI 与本地 Docker 容器 HTTP | [`README.md`](post-delivery-revalidation/README.md) |
 | 新增控件浏览器验收 | 自动调度游标、queued 初态校正、受控删除及权限/错误路径的无头 Edge 验收 | [`README.md`](r6-browser-controls/README.md) |
 | 真实值班群告警时延 | 企业微信群机器人真实送达与「投放→群内可见」时延 | [`README.md`](r8-wecom-latency/README.md) |
+| 非功能要求验收 | 压测/并发/资源原始读数与 99.9%/5 年留存裁剪口径 | [`README.md`](r9-nfr/README.md) |
 
 ## 证据组织约定
 
