@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-29",
+  "kind": "r8-wecom-latency-drill",
+  "started_at": "2026-12-29T13:05:31.687Z",
+  "wecom_url_redacted": "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=***",
+  "pass": true,
+  "t_drop": "2026-12-29T13:05:38.599Z",
+  "batch_id": "QB-BBEC6CF5BCE15058",
+  "alert_id": "QA-20261229-29D4157BBF27",
+  "rule_code": "negative_value",
+  "severity": "P1",
+  "detected_at": "2026-12-29T13:05:38.988Z",
+  "imported_at": "2026-12-29T13:05:38.988Z",
+  "notification_created_at": "2026-12-29T13:05:39.009Z",
+  "delivered_at": "2026-12-29T13:05:39.016Z",
+  "delivered_channels": [
+    "local_log",
+    "wecom"
+  ],
+  "latency_ms": {
+    "drop_to_detect_ms": 389,
+    "detect_to_first_send_ms": 28,
+    "drop_to_first_send_ms": 417
+  },
+  "latency_seconds": {
+    "drop_to_detect_s": 0.389,
+    "detect_to_first_send_s": 0.028,
+    "drop_to_first_send_s": 0.417
+  },
+  "under_5_minutes": true,
+  "finished_at": "2026-12-29T13:05:39.507Z"
+}

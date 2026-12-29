@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tests"))
 
 from test_day27 import Day27Http, ModelBackedHttp  # noqa: E402
-from qinghe.notifications import dispatch_notifications  # noqa: E402
+from qinghe.notifications import dispatch_notifications, format_wecom_message, redact_wecom_url  # noqa: E402
 from qinghe.storage import connect  # noqa: E402
 from qinghe.timeutil import canonical_json, now_utc, parse_json  # noqa: E402
 
@@ -454,6 +454,113 @@ class InboxAndNotificationTests(Day28Http):
             server.shutdown()
             server.server_close()
             thread.join(timeout=3)
+
+    def test_wecom_channel_delivers_text_message_and_verifies_errcode(self) -> None:
+        received: list[dict] = []
+
+        class Receiver(BaseHTTPRequestHandler):
+            def do_POST(self):  # noqa: N802
+                length = int(self.headers.get("Content-Length", "0"))
+                received.append(json.loads(self.rfile.read(length)))
+                body = json.dumps({"errcode": 0, "errmsg": "ok"}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                return
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Receiver)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            payload = {
+                "event": "qc_alert", "alert_id": "QA-wecom-ok", "batch_id": "QB-1", "event_id": "event1",
+                "obs_time": "2026-12-01T00:00:00+08:00", "station_code": "QH-AREA", "column_name": "雨量",
+                "rule_code": "missing_value", "severity": "P1", "message": "雨量缺测", "detected_at": now_utc(),
+            }
+            with closing(connect(self.settings.app_db_path)) as conn:
+                conn.execute(
+                    """INSERT INTO notifications(notification_id,event_type,entity_type,entity_id,payload_json,created_at,status)
+                       VALUES('ntf_wecom_ok','qc_alert','qc_alert','QA-wecom-ok',?,?,'pending')""",
+                    (canonical_json(payload), now_utc()),
+                )
+                conn.commit()
+            settings = replace(self.settings, notification_wecom_webhook_url=f"http://127.0.0.1:{server.server_port}/send", notification_retry_seconds=30.0)
+            self.assertEqual(dispatch_notifications(settings), {"delivered": 1, "failed": 0})
+            with closing(connect(self.settings.app_db_path)) as conn:
+                row = dict(conn.execute("SELECT * FROM notifications WHERE notification_id='ntf_wecom_ok'").fetchone())
+            self.assertEqual((row["status"], parse_json(row["delivered_channels_json"])), ("delivered", ["local_log", "wecom"]))
+            self.assertEqual(len(received), 1)
+            self.assertEqual(received[0]["msgtype"], "text")
+            content = received[0]["text"]["content"]
+            self.assertIn("青河洪水预报", content)
+            self.assertIn("质控告警", content)
+            self.assertIn("P1", content)
+            self.assertIn("missing_value", content)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=3)
+
+    def test_wecom_errcode_nonzero_is_failure_without_leaking_key(self) -> None:
+        class Receiver(BaseHTTPRequestHandler):
+            def do_POST(self):  # noqa: N802
+                length = int(self.headers.get("Content-Length", "0"))
+                self.rfile.read(length)
+                body = json.dumps({"errcode": 93000, "errmsg": "invalid webhook url"}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                return
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Receiver)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            payload = {"event": "qc_alert", "alert_id": "QA-wecom-bad", "rule_code": "missing_value", "severity": "P1", "message": "缺测", "detected_at": now_utc()}
+            with closing(connect(self.settings.app_db_path)) as conn:
+                conn.execute(
+                    """INSERT INTO notifications(notification_id,event_type,entity_type,entity_id,payload_json,created_at,status)
+                       VALUES('ntf_wecom_bad','qc_alert','qc_alert','QA-wecom-bad',?,?,'pending')""",
+                    (canonical_json(payload), now_utc()),
+                )
+                conn.commit()
+            fake_key = "test-webhook-secret-0001"
+            settings = replace(self.settings, notification_wecom_webhook_url=f"http://127.0.0.1:{server.server_port}/send?key={fake_key}", notification_retry_seconds=30.0)
+            self.assertEqual(dispatch_notifications(settings), {"delivered": 0, "failed": 1})
+            with closing(connect(self.settings.app_db_path)) as conn:
+                row = dict(conn.execute("SELECT * FROM notifications WHERE notification_id='ntf_wecom_bad'").fetchone())
+            self.assertEqual(row["status"], "failed")
+            self.assertIn("errcode=93000", row["last_error"])
+            self.assertNotIn(fake_key, row["last_error"], "错误摘要不得泄露 webhook 密钥")
+            self.assertIsNotNone(row["next_attempt_at"])
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=3)
+
+    def test_format_wecom_message_recognizable(self) -> None:
+        qc = format_wecom_message({"event": "qc_alert", "severity": "P1", "event_id": "event1", "station_code": "QH-AREA", "column_name": "雨量", "rule_code": "missing_value", "message": "雨量缺测", "detected_at": "2026-12-01T00:00:00Z"})
+        self.assertIn("质控告警", qc)
+        self.assertIn("P1", qc)
+        self.assertIn("missing_value", qc)
+        failed = format_wecom_message({"event": "forecast_failed", "forecast_id": "fc_1234567890abcdef", "scheme_id": "sch_abc", "error_code": "MODEL_JOB_TIMEOUT", "retryable": True, "error_message": "超时"})
+        self.assertIn("预报失败", failed)
+        self.assertIn("MODEL_JOB_TIMEOUT", failed)
+        product = format_wecom_message({"event": "product_issued", "product_id": "prd_1", "forecast_id": "fc_2", "issued_by": "chief", "content_sha256": "a" * 64, "corrected": False})
+        self.assertIn("首次签发", product)
+
+    def test_redact_wecom_url_masks_key(self) -> None:
+        url = "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=test-webhook-secret-0001"
+        self.assertEqual(redact_wecom_url(url), "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=***")
+        self.assertNotIn("test-webhook-secret-0001", redact_wecom_url(url))
 
 
 if __name__ == "__main__":

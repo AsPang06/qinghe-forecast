@@ -101,6 +101,8 @@ class Settings:
     notification_webhook_url: str = ""
     notification_webhook_timeout_seconds: float = 3.0
     notification_retry_seconds: float = 30.0
+    # R8：企业微信群机器人专用渠道（msgtype=text，校验 errcode）；地址含密钥，仅从环境变量读取并脱敏落日志。
+    notification_wecom_webhook_url: str = ""
     # 二期补强：每日/汛期自动调度。调度线程只落 queued 任务，模型由预报执行器异步调用。
     schedule_worker_enabled: bool = True
     schedule_poll_interval_seconds: float = 5.0
@@ -149,6 +151,7 @@ class Settings:
             notification_webhook_url=_env("QINGHE_NOTIFICATION_WEBHOOK_URL"),
             notification_webhook_timeout_seconds=_positive_float("QINGHE_NOTIFICATION_WEBHOOK_TIMEOUT_SECONDS", 3.0),
             notification_retry_seconds=_positive_float("QINGHE_NOTIFICATION_RETRY_SECONDS", 30.0),
+            notification_wecom_webhook_url=_env("QINGHE_NOTIFICATION_WECOM_WEBHOOK_URL"),
             schedule_worker_enabled=_env("QINGHE_SCHEDULE_WORKER_ENABLED").lower() not in {"0", "false", "off", "no"},
             schedule_poll_interval_seconds=_positive_float("QINGHE_SCHEDULE_POLL_INTERVAL_SECONDS", 5.0),
             forecast_max_retries=_nonnegative_int("QINGHE_FORECAST_MAX_RETRIES", 2),

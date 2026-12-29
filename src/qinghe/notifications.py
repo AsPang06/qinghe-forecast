@@ -5,7 +5,9 @@
 """
 from __future__ import annotations
 
+import json
 import logging
+import re
 import threading
 import urllib.request
 from contextlib import closing
@@ -16,7 +18,7 @@ from typing import Any
 from .governance import new_id
 from .settings import Settings
 from .storage import connect
-from .timeutil import canonical_json, now_utc, parse_json
+from .timeutil import SHANGHAI, canonical_json, now_utc, parse_json
 
 LOGGER = logging.getLogger("qinghe.notifications")
 _FILE_LOCK = threading.Lock()
@@ -30,6 +32,8 @@ def configured_channels(settings: Settings) -> list[str]:
     channels = ["local_log"]
     if settings.notification_webhook_url:
         channels.append("webhook")
+    if settings.notification_wecom_webhook_url:
+        channels.append("wecom")
     return channels
 
 
@@ -128,6 +132,88 @@ def _deliver_webhook(settings: Settings, payload: dict[str, Any]) -> None:
             raise RuntimeError(f"webhook HTTP {response.status}")
 
 
+# ---------------------------------------------------------------------------
+# R8：企业微信群机器人渠道。地址形如 https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=…，
+# 密钥只存环境变量；日志与错误绝不回显完整 URL。
+# ---------------------------------------------------------------------------
+
+_WECOM_KEY_RE = re.compile(r"(key=)[^&\s]+")
+
+
+def redact_wecom_url(url: str) -> str:
+    """把企业微信 webhook 地址里的密钥替换为 ***，用于日志与错误摘要。"""
+    return _WECOM_KEY_RE.sub(r"\1***", url)
+
+
+def _display_time(value: Any) -> str:
+    if not value:
+        return "—"
+    try:
+        instant = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return instant.astimezone(SHANGHAI).strftime("%Y-%m-%d %H:%M:%S")
+    except (ValueError, TypeError):
+        return str(value)
+
+
+def _short(value: Any) -> str:
+    text = str(value or "")
+    return f"{text[:12]}…{text[-4:]}" if len(text) > 18 else text
+
+
+def format_wecom_message(payload: dict[str, Any]) -> str:
+    """把通知载荷转成可辨识的中文告警文案（企业微信 text 消息体）。"""
+    event = payload.get("event")
+    if event == "qc_alert":
+        column = payload.get("column_name")
+        lines = [
+            f"【青河洪水预报 · 质控告警 {payload.get('severity') or ''}】".rstrip(),
+            f"场次 {payload.get('event_id') or '—'} · 站点 {payload.get('station_code') or '—'}" + (f" · 列 {column}" if column else ""),
+            f"规则 {payload.get('rule_code') or '—'}" + (f"：{payload.get('message')}" if payload.get("message") else ""),
+            f"检测时间 {_display_time(payload.get('detected_at'))}",
+        ]
+    elif event == "forecast_failed":
+        lines = [
+            "【青河洪水预报 · 预报失败】",
+            f"预报 {_short(payload.get('forecast_id'))} · 方案 {_short(payload.get('scheme_id'))}",
+            f"错误 {payload.get('error_code') or '—'}（{'可重试' if payload.get('retryable') else '不可重试'}）",
+            str(payload.get("error_message") or ""),
+        ]
+    elif event == "product_issued":
+        lines = [
+            f"【青河洪水预报 · 产品{'更正' if payload.get('corrected') else '首次签发'}】",
+            f"产品 {_short(payload.get('product_id'))} · 预报 {_short(payload.get('forecast_id'))}",
+            f"签发人 {payload.get('issued_by') or '—'} · 摘要 {_short(payload.get('content_sha256'))}",
+        ]
+    else:
+        lines = ["【青河洪水预报 · 通知】", str(event)]
+    return "\n".join(line for line in lines if line.strip())
+
+
+def _deliver_wecom(settings: Settings, payload: dict[str, Any]) -> None:
+    url = settings.notification_wecom_webhook_url
+    if not url:
+        raise RuntimeError("wecom webhook not configured")
+    message = format_wecom_message(payload)
+    body = json.dumps({"msgtype": "text", "text": {"content": message}}, ensure_ascii=False).encode("utf-8")
+    request = urllib.request.Request(
+        url, data=body, method="POST",
+        headers={"Content-Type": "application/json; charset=utf-8", "User-Agent": "qinghe-forecast-notifier/1.0"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=settings.notification_webhook_timeout_seconds) as response:
+            raw = response.read().decode("utf-8", "replace")
+    except Exception as exc:
+        # 网络/HTTP 错误只保留类型，绝不回显含密钥的 URL 或认证头。
+        raise RuntimeError(f"wecom send failed: {type(exc).__name__}") from exc
+    try:
+        result = json.loads(raw)
+    except ValueError as exc:
+        raise RuntimeError("wecom response not JSON") from exc
+    errcode = result.get("errcode")
+    if errcode not in (0, "0"):
+        raise RuntimeError(f"wecom errcode={errcode} errmsg={str(result.get('errmsg', ''))[:120]}")
+
+
 def _retry_after(now: str, retry_seconds: float) -> str:
     instant = datetime.fromisoformat(now.replace("Z", "+00:00")).astimezone(timezone.utc)
     return (instant + timedelta(seconds=retry_seconds)).isoformat(timespec="milliseconds").replace("+00:00", "Z")
@@ -158,6 +244,8 @@ def dispatch_notifications(settings: Settings, limit: int = 100) -> dict[str, in
                     _deliver_local(settings, payload)
                 elif channel == "webhook":
                     _deliver_webhook(settings, payload)
+                elif channel == "wecom":
+                    _deliver_wecom(settings, payload)
                 else:
                     raise RuntimeError("unknown notification channel")
                 already.append(channel)

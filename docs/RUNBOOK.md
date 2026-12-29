@@ -89,6 +89,7 @@ docker compose -p qinghe-local-alt ps
 | `QINGHE_SCHEDULE_WORKER_ENABLED` | 启用 | 控制自动调度线程；停用不影响人工起报与处理 |
 | `QINGHE_SCHEDULE_POLL_INTERVAL_SECONDS` | `5.0` | 调度轮询间隔，必须为正有限数 |
 | `QINGHE_QC_INBOX_DIR` / `QINGHE_NOTIFICATION_LOG_PATH` / `QINGHE_NOTIFICATION_WEBHOOK_URL` | 未配置 / 未配置 / 空 | 质控收件、通知记录与外部 webhook；未配置 webhook 时仅做本地投递 |
+| `QINGHE_NOTIFICATION_WECOM_WEBHOOK_URL` | 空 | 企业微信群机器人 webhook（`?key=…`）；仅从环境变量读取，日志/错误只记录脱敏地址；未配置时不启用 wecom 渠道 |
 | `QINGHE_MONITORING_ROLLING_DAYS` | `7` | 日监控中滚动统计的历史天数，正整数；非法值在设置构造时失败 |
 | `QINGHE_ACCURACY_GRADE_THRESHOLDS` | `0.90,0.70,0.50` | 甲/乙/丙三级精度等级的 DC 阈值（逗号分隔）；必须为三个有限数、严格递减且位于 `[0,1)`，否则启动失败；只影响展示字段 `accuracy_grade`，不改指标或冻结内核 |
 | `QINGHE_HTTP_PORT` | `8000` | Compose 宿主机回环端口，仅影响容器映射 |
@@ -153,7 +154,7 @@ docker compose -p qinghe-local-alt ps
 - 仅 `succeeded` 草稿可由 `chief` 首次签发；签发冻结签发人、时间、意见、预报及版本引用与 `content_sha256`，产品只读。首次签发幂等重放返回首次产品并追加 `PRODUCT_ISSUED`。
 - 退回须填写意见，记录 `PRODUCT_RETURNED` 并终止该草稿的签发资格，不产生产品；失败任务没有签发入口。
 - 更正须由 `chief` 基于另一份新的成功草稿显式提供 `supersedes_product_id`。目标须存在、已签发、同流域、来自不同预报且为链尾；更正创建线性链尾并写 `PRODUCT_CORRECTION_ISSUED`，不修改原预报、原产品或既有审计。系统没有产品撤回/作废接口。
-- 签发、更正、退回、质控告警等业务事件写入通知箱，再投递到本地通知 JSONL 或配置的 webhook。投递失败不回滚已提交业务，但体现在通知状态与健康检查中，由运维线程按间隔重试；系统未与真实短信或政务网关做实网联保。
+- 签发、更正、退回、质控告警等业务事件写入通知箱，再投递到本地通知 JSONL、配置的通用 webhook 或企业微信群机器人（`wecom`）。投递失败不回滚已提交业务，但体现在通知状态与健康检查中，由运维线程按间隔重试；企业微信渠道已做实网联调，短信或政务网关仍未实网联保。
 
 ### 4.5 历史场次回放、只读对比与误差分析导出（课程 UC3 历史场次复盘）
 
