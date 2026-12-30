@@ -18,7 +18,7 @@
 
 **角色与权限。** 角色固定为 `forecaster`、`chief`、`admin`、`inspector` 四个，无其他别名：`forecaster` 负责起报与回放；`chief` 负责退回、签发、更正及排队初态校正；`admin` 负责方案配置、生命周期、受控删除、参数集查询与运行期登记、灰度/晋升/回滚、审计与监控；`inspector` 负责质控告警确认并查看监控。对比与两类 CSV 导出对四个已登录角色只读开放。所有入口均经服务端 RBAC 校验。模型请求只携带版本引用（含冻结 YAML 与 SHA-256）、输入数组、初态与幂等键，不接收原始可调参数、用户身份或数据库连接。
 
-**课程范围。** 必做 M1 数据入库与质控、M2 预报流水线、M3 结果管理、M4 方案管理、M5 留痕全部实现；选做 O4 Web 基础工作台已交付。选做 O1 实时校正、O2 预警推送中的超警自动判别、O3 集合预报未实现；O2 已实现通用业务事件消息通知及企业微信群机器人真实送达。需求编号与逐条验收见 [SRS](docs/SRS.md)。
+**课程范围。** 必做 M1 数据入库与质控、M2 预报流水线、M3 结果管理、M4 方案管理、M5 留痕全部实现；选做 O4 Web 基础工作台已交付。选做 O1 实时校正、O3 集合预报未实现；O2 预警推送已实现超警自动判别（预报模拟流量对照可配置警戒/保证流量阈值，生成预警记录与通知）及消息通知（本地 JSONL / webhook / 企业微信群机器人真实送达）。需求编号与逐条验收见 [SRS](docs/SRS.md)。
 
 ## 2. 系统架构
 
@@ -83,10 +83,10 @@ docker compose ps
 
 | 验证项 | 结果 |
 |---|---|
-| 自动化测试 | `pytest`：**103 passed、60 subtests passed、0 failed、0 skipped**。覆盖参数集版本登记与灰度回滚（`tests/test_r4_rollout.py` 4 项）、课程 UC3 历史场次复盘（`tests/test_uc3_review.py` 5 项）、配置化与质控（`tests/test_day30_increments.py` 8 项）及企业微信通知 4 项。 |
+| 自动化测试 | `pytest`：**109 passed、60 subtests passed、0 failed、0 skipped**。覆盖参数集版本登记与灰度回滚（`tests/test_r4_rollout.py` 4 项）、课程 UC3 历史场次复盘（`tests/test_uc3_review.py` 5 项）、配置化与质控（`tests/test_day30_increments.py` 8 项）、超警预警（`tests/test_o2_warning.py` 6 项）及企业微信通知 4 项。 |
 | 分支覆盖率 | **86%**（3916 statements / 465 missed / 1058 branches / 213 partial），`coverage report --fail-under=80` 通过。 |
 | 四场冻结回归 | **4/4 PASS**，最大 DC 降幅 `1.478e-5`，单场门限 `0.01`；结果见 `report/build/v40-regression.json`。 |
-| 静态与契约 | Ruff `All checks passed!`；OpenAPI 轻量检查：**42 operations / 17 app_writes / 84 schemas / 348 refs**（`info.version` 0.2.0）。版本治理操作包括 `registerParamSet`、`listSchemeRollouts`、`startRollout`、`getRollout`、`listRollouts`、`changeRolloutCanary`、`promoteRollout`、`rollbackRollout`。 |
+| 静态与契约 | Ruff `All checks passed!`；OpenAPI 轻量检查：**44 operations / 18 app_writes / 88 schemas / 365 refs**（`info.version` 0.2.0）。版本治理操作包括 `registerParamSet`、`listSchemeRollouts`、`startRollout`、`getRollout`、`listRollouts`、`changeRolloutCanary`、`promoteRollout`、`rollbackRollout`。 |
 | 课程 UC3 历史场次复盘 | 后端 5 项通过；无头 Edge 流程 `UI_E2E_OK checks=23 screenshots=1`，控制台错误、运行时异常、失败请求均为 0；证据 `_evidence/forecast-review/ui-e2e.json` 与截图。 |
 | 无头 Edge 回归 | 基础工作台 `UI_E2E_OK checks=42 screenshots=9`；调度游标、排队初态校正与受控删除控件 `UI_E2E_OK checks=24 screenshots=3`；失败请求均为 0。 |
 | 企业微信通知 | 值班群机器人真实送达质控告警，端到端约 **0.417 秒**；证据 `_evidence/r8-wecom-latency/`。 |
@@ -114,7 +114,7 @@ docker compose ps
 | [交付与验收记录](docs/DELIVERY.md) | 最终范围、关键指标、验证证据、封版状态与已知边界。 |
 | [软件需求规格说明](docs/SRS.md) | 课程 UC1–UC5、FR-01–FR-28、E-01–E-04、NFR-01–NFR-06 与追溯矩阵。 |
 | [总体架构](docs/architecture.md) | 分层架构、两进程部署、领域服务、参数灰度与只读复盘链路。 |
-| [领域模型](docs/domain-model.md) | 26 张应用库表（含 27 个不可变触发器）、实体关系、状态机与业务不变量。 |
+| [领域模型](docs/domain-model.md) | 27 张应用库表（含 28 个不可变触发器）、实体关系、状态机与业务不变量。 |
 | [测试报告](docs/测试报告.md) | 验证环境、命令、自动化/回归/端到端结果、证据与残余风险。 |
 | [运行手册](docs/RUNBOOK.md) | 本机与容器启动、配置、日常操作、调度、初态校正、参数登记与灰度/回滚、复盘导出、故障处理与备份恢复。 |
 | [架构决策记录](docs/adr/0001-modular-monolith-and-model-service.md) | ADR 0001–0005：模块化单体、SQLite 事务审计、契约信任边界、冻结参数与回放、可靠性与质量门禁。 |

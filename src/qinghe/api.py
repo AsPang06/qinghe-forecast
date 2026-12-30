@@ -43,6 +43,7 @@ from .scheduler import ScheduleWorker
 from .security import bootstrap_application, create_session, hash_password, hash_session_token, verify_password
 from .settings import Settings
 from .storage import connect
+from .warnings import acknowledge_warning, list_warnings
 from .timeutil import now_utc, parse_json
 
 ROLES = ("forecaster", "chief", "admin", "inspector")
@@ -53,6 +54,7 @@ AuditAction = Literal[
     "FORECAST_REQUESTED", "FORECAST_SUCCEEDED", "FORECAST_FAILED", "FORECAST_REPLAYED",
     "FORECAST_INITIAL_STATE_ADJUSTED",
     "FORECAST_RETURNED", "PRODUCT_ISSUED", "PRODUCT_CORRECTION_ISSUED", "QC_ALERT_ACKNOWLEDGED",
+    "FLOOD_WARNING_ACKNOWLEDGED",
 ]
 
 
@@ -143,6 +145,10 @@ class IssueProductRequest(StrictModel):
 
 
 class AcknowledgeAlertRequest(StrictModel):
+    note: str | None = Field(default=None, max_length=500)
+
+
+class AcknowledgeWarningRequest(StrictModel):
     note: str | None = Field(default=None, max_length=500)
 
 
@@ -446,6 +452,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         user: AuthContext = Depends(require_roles("inspector", "admin")),
     ):
         return get_daily_monitoring(str(settings.app_db_path), date, rolling_days=settings.monitoring_rolling_days)
+
+    # ------------------------------------------------------------------
+    # O2 超警预警：预报成功时自动判别并推送；所有已认证角色可读，巡检员确认。
+    # ------------------------------------------------------------------
+    @app.get("/api/v1/warnings")
+    async def warnings_list(
+        status: Literal["open", "acknowledged", "closed"] | None = None,
+        event_id: str | None = Query(None, min_length=1),
+        source_kind: Literal["forecast", "observation"] | None = None,
+        limit: int = Query(20, ge=1, le=100),
+        offset: int = Query(0, ge=0),
+        user: AuthContext = Depends(require_roles(*ROLES)),
+    ):
+        return list_warnings(
+            str(settings.app_db_path), status=status, event_id=event_id,
+            source_kind=source_kind, limit=limit, offset=offset,
+        )
+
+    @app.post("/api/v1/warnings/{warning_id}/acknowledge")
+    async def warning_acknowledge(
+        warning_id: str, request: Request, payload: AcknowledgeWarningRequest | None = None,
+        idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+        user: AuthContext = Depends(require_roles("inspector")),
+    ):
+        status, body, headers = await asyncio.to_thread(
+            acknowledge_warning, str(settings.app_db_path), Actor.from_user(user), warning_id,
+            None if payload is None else payload.note, idempotency_key, request.state.request_id,
+        )
+        return JSONResponse(status_code=status, content=body, headers=headers)
 
     # ------------------------------------------------------------------
     # 方案治理（核心业务贯通阶段 C1）：所有角色可读，仅 admin 可写。

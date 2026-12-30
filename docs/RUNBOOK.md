@@ -96,6 +96,8 @@ docker compose -p qinghe-local-alt ps
 
 配置由 [settings.py](../src/qinghe/settings.py) 解析；非法整数或非正退避在配置构造时失败，不静默夹取。修改环境变量后须重启对应进程。
 
+超警预警阈值配置在 [configs/warning/thresholds.yaml](../configs/warning/thresholds.yaml)：`levels` 按阈值升序定义警戒流量（默认 500 m3/s）与保证流量（默认 900 m3/s，对应 `data/golden/防汛特征值.csv`），字段含 `code/name/threshold/severity/message`；可由环境变量 `QINGHE_WARNING_THRESHOLDS_PATH` 指向自定义文件；启动时校验阈值正数且严格递增、级别代码不重复、指标仅 `flow_m3s`，非法配置阻止启动。预报成功时按达到的最高阈值级别生成 `flood_warnings` 并写入通知箱；所有角色可在监控页“超警预警”面板查看，仅巡检员可确认并写 `FLOOD_WARNING_ACKNOWLEDGED` 审计。
+
 质控规则阈值不在环境变量中，而在 [configs/qc/rules.yaml](../configs/qc/rules.yaml)：`rules.range_violation.limits` 为各列闭区间 `[min,max]`，`rules.jump_violation.thresholds` 为与同列上一有效值的最大允许绝对差；越界或突变的 token 保留原始值、隔离且不参与模型计算，产生 P1 质控告警。启动时会校验区间 `min ≤ max`、阈值非负、列名存在、严重级别合法与时段一致，非法规则阻止启动。旧库缺少 `jump_violation` 的 `qc_alerts` CHECK 约束会在初始化时原地迁移并保留历史告警。
 
 ## 3. 健康检查、监控与日志
@@ -154,7 +156,7 @@ docker compose -p qinghe-local-alt ps
 - 仅 `succeeded` 草稿可由 `chief` 首次签发；签发冻结签发人、时间、意见、预报及版本引用与 `content_sha256`，产品只读。首次签发幂等重放返回首次产品并追加 `PRODUCT_ISSUED`。
 - 退回须填写意见，记录 `PRODUCT_RETURNED` 并终止该草稿的签发资格，不产生产品；失败任务没有签发入口。
 - 更正须由 `chief` 基于另一份新的成功草稿显式提供 `supersedes_product_id`。目标须存在、已签发、同流域、来自不同预报且为链尾；更正创建线性链尾并写 `PRODUCT_CORRECTION_ISSUED`，不修改原预报、原产品或既有审计。系统没有产品撤回/作废接口。
-- 签发、更正、退回、质控告警等业务事件写入通知箱，再投递到本地通知 JSONL、配置的通用 webhook 或企业微信群机器人（`wecom`）。投递失败不回滚已提交业务，但体现在通知状态与健康检查中，由运维线程按间隔重试；企业微信渠道已做实网联调，短信或政务网关仍未实网联调。
+- 签发、更正、退回、质控告警与超警预警（`flood_warning`）等业务事件写入通知箱，再投递到本地通知 JSONL、配置的通用 webhook 或企业微信群机器人（`wecom`）。投递失败不回滚已提交业务，但体现在通知状态与健康检查中，由运维线程按间隔重试；企业微信渠道已做实网联调，短信或政务网关仍未实网联调。
 
 ### 4.5 历史场次回放、只读对比与误差分析导出（课程 UC3 历史场次复盘）
 

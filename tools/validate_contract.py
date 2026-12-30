@@ -55,6 +55,8 @@ EXPECTED_ROLES = {
     "getProduct": ALL,
     "listQcAlerts": ["inspector", "admin"],
     "acknowledgeQcAlert": ["inspector"],
+    "listWarnings": ALL,
+    "acknowledgeWarning": ["inspector"],
     "listAuditLogs": ["admin"],
     "getDailyMonitoring": ["inspector", "admin"],
     "submitModelRun": None,
@@ -194,6 +196,8 @@ def check(doc: dict[str, Any]) -> list[str]:
         ok("admin" not in (actual_roles.get(oid) or []), f"admin 不得出现在 {oid}")
     ok(all(actual_roles.get(x) == ["forecaster"] for x in ("createForecast", "replayForecast")), "预报/回放仅 forecaster")
     ok(actual_roles.get("acknowledgeQcAlert") == ["inspector"], "告警确认仅 inspector")
+    ok(actual_roles.get("listWarnings") == ALL, "超警预警所有已认证角色可读")
+    ok(actual_roles.get("acknowledgeWarning") == ["inspector"], "超警预警确认仅 inspector")
     ok(actual_roles.get("listAuditLogs") == ["admin"], "审计仅 admin")
     # R4：运行期参数集登记与灰度发布只能由管理员操作，读接口四角色均可，且模型参数边界只允许登记版本 YAML。
     for oid in ("registerParamSet", "startRollout", "changeRolloutCanary", "promoteRollout", "rollbackRollout"):
@@ -201,6 +205,10 @@ def check(doc: dict[str, Any]) -> list[str]:
     for oid in ("listSchemeRollouts", "listRollouts", "getRollout"):
         ok(actual_roles.get(oid) == ALL, f"{oid} 所有已认证角色可读")
     schemas = doc["components"]["schemas"]
+    for name in ("FloodWarning", "FloodWarningList", "FloodWarningStatus", "AcknowledgeWarningRequest"):
+        ok(name in schemas, f"缺少 O2 schema {name}")
+    ok(schemas["FloodWarning"].get("additionalProperties") is False, "FloodWarning 必须封闭")
+    ok("FLOOD_WARNING_ACKNOWLEDGED" in schemas["AuditAction"]["enum"], "超警预警确认必须进入审计动作")
     run_req = schemas["ModelRunRequest"]
     ok(run_req.get("additionalProperties") is False, "ModelRunRequest 必须禁止额外字段")
     ok(set(run_req.get("properties", {})) == {"request_id", "basin", "params", "input"}, "模型请求形状改变")

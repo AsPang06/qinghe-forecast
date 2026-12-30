@@ -109,8 +109,10 @@ def bootstrap_application(settings: Settings) -> None:
     """建表、登记只读参数/模型版本、幂等导入四场、创建初始四角色。"""
 
     from .storage import import_all_golden, import_qc_samples, validate_qc_rules
+    from .warnings import validate_warning_thresholds
 
     validate_qc_rules()
+    validate_warning_thresholds()
     initialize_app_database(settings.app_db_path)
     with closing(connect(settings.app_db_path)) as conn:
         _register_param_sets(conn)

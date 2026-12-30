@@ -859,6 +859,19 @@ def mark_forecast_succeeded(
                 },
                 request_id=row["request_id"], occurred_at=finished,
             )
+            # O2：超警自动判别与告警入箱，与成功结果/审计同一事务提交。
+            from .warnings import evaluate_forecast_warnings
+
+            snapshot = conn.execute(
+                "SELECT event_id FROM input_snapshots WHERE snapshot_id=?", (row["snapshot_id"],)
+            ).fetchone()
+            evaluate_forecast_warnings(
+                conn, forecast_id=forecast_id,
+                event_id=snapshot["event_id"] if snapshot is not None else None,
+                timestamps=[str(point["timestamp"]) for point in points],
+                values=[point["sim_q_m3s"] for point in points],
+                detected_at=finished,
+            )
             conn.commit()
             return True
         except BaseException:

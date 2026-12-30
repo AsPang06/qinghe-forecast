@@ -141,6 +141,7 @@
           <div id="monitor-meta" class="small muted"></div>
         </div></div>
         <div class="panel"><div class="panel-head"><div><h3>通知投递健康</h3><p>签发与更正产品按持久化 outbox 异步投递；失败按退避策略重试，不阻塞已提交的签发。</p></div><button class="btn ghost sm" id="notify-refresh" type="button">刷新投递状态</button></div><div class="panel-body" id="notify-body"><div class="loading">加载中…</div></div></div>
+        <div class="panel"><div class="panel-head"><div><h3>超警预警</h3><p>预报成功时按 configs/warning/thresholds.yaml 的警戒/保证流量阈值自动判别；所有角色可查看与消息推送留痕，仅巡检员可确认。</p></div><button class="btn ghost sm" id="warnings-refresh" type="button">刷新预警</button></div><div class="panel-body" id="warnings-body"><div class="loading">加载中…</div></div></div>
       </section>
 
       <section id="page-audit" hidden>
@@ -828,6 +829,41 @@
       add('投递状态',item.status==='ok'?'正常':'已降级',item.message||'没有待重试的失败投递'); add('已送达',item.delivered===undefined?'—':item.delivered,'本地日志 / 配置的 webhook 成功记录'); add('待投递',item.pending===undefined?'—':item.pending,'已入箱，等待异步执行'); add('待重试失败',item.failed===undefined?'—':item.failed,'超过最大尝试次数前会按退避重试'); add('最早未送达时间',formatTime(item.oldest_undelivered_at),'pending 或 failed 的最早入箱时间'); box.append(grid);
       box.append(el('p','small muted','本地渠道逐条写入应用数据库同目录的 notifications.jsonl（JSON Lines）；数据库保留渠道投递状态、尝试次数、最后失败原因与下次重试时间。若配置 webhook，将同时投递本地与 webhook。失败不会回滚已经签发的产品。'));
     }
+    function warningStatusText(status){ return status==='open'?'待确认':(status==='acknowledged'?'已确认':'已关闭'); }
+    async function ackWarning(warning){
+      if(state.user.role!=='inspector'){ flash('仅巡检员可以确认超警预警'); return; }
+      const note=window.prompt('请输入确认备注（可选，最多 500 字符；将记入审计）：','已确认超警预警，转入值守跟踪。'); if(note===null) return;
+      if(note.trim().length>500){ flash('确认备注不能超过 500 个字符'); return; }
+      try{
+        await api('/api/v1/warnings/'+encodeURIComponent(warning.warning_id)+'/acknowledge',{method:'POST',headers:{'Idempotency-Key':newKey()},body:JSON.stringify(note.trim()?{note:note.trim()}:{})});
+        flash('超警预警已确认：'+warning.warning_id,'ok'); await loadWarnings();
+      }catch(error){ handleApiError(error); }
+    }
+    async function loadWarnings(){
+      const data=await api('/api/v1/warnings?limit=50'); if(state.page!=='monitoring') return;
+      const box=$('warnings-body'); box.replaceChildren();
+      if(!data.items.length){ box.append(el('div','empty','暂无超警预警。预报成功且模拟流量达到警戒/保证阈值时会自动生成并推送通知。')); return; }
+      const scroll=el('div','scrollx'); const table=el('table','dense'); const thead=el('thead'); const hr=el('tr');
+      ['判别时间','预警编号','级别','场次 / 预报','峰值 / 阈值','首超时段 / 超警时段数','状态','通知渠道','操作'].forEach(t=>hr.append(el('th','',t))); thead.append(hr); table.append(thead); const tbody=el('tbody');
+      for(const w of data.items){
+        const tr=el('tr');
+        tr.append(el('td','',formatTime(w.detected_at)));
+        const idTd=el('td'); const idSpan=el('span','mono',shortId(w.warning_id)); idSpan.title=w.warning_id; idTd.append(idSpan); tr.append(idTd);
+        tr.append(el('td','',(w.level_name||w.level_code)+' · '+w.severity));
+        const srcTd=el('td'); srcTd.append(el('b','',w.event_id||'—'),el('div','small muted','预报 '+shortId(w.forecast_id||w.source_id))); tr.append(srcTd);
+        tr.append(el('td','',fmtNum(w.peak_value,1)+' / '+fmtNum(w.threshold,1)+' m³/s'));
+        tr.append(el('td','',formatTime(w.triggered_at)+' / '+w.periods_exceeded+' 个时段'));
+        const stTd=el('td'); stTd.append(el('span','tag '+(w.status==='open'?'queued':'succeeded'),warningStatusText(w.status))); if(w.acknowledged_by) stTd.append(el('div','small muted',(w.acknowledged_by||'')+' · '+formatTime(w.acknowledged_at))); tr.append(stTd);
+        tr.append(el('td','',(w.notification_channels||[]).join(', ')||'—'));
+        const actTd=el('td');
+        if(w.status==='open'){
+          if(state.user.role==='inspector'){ const b=el('button','btn ghost sm','确认预警'); b.type='button'; b.addEventListener('click',()=>ackWarning(w)); actTd.append(b); }
+          else actTd.append(el('span','small muted','待巡检员确认'));
+        } else actTd.append(el('span','small muted',w.note||'—'));
+        tr.append(actTd); tbody.append(tr);
+      }
+      table.append(tbody); scroll.append(table); box.append(scroll);
+    }
     async function loadMonitoring(){
       const input=$('monitor-date'); if(!input.value) input.value=new Date(Date.now()+8*3600*1000).toISOString().slice(0,10);
       const [data,health]=await Promise.all([api('/api/v1/monitoring/daily?date='+encodeURIComponent(input.value)),api('/health')]); if(state.page!=='monitoring') return;
@@ -841,12 +877,14 @@
       ]);
       $('monitor-meta').textContent='统计日期 '+data.date+' · 时区 '+data.timezone+' · 预报归属按创建时间，到达率/缺测按入库观测时段，滚动 DC 无样本为空。';
       renderNotificationHealth(health);
+      loadWarnings().catch(handleApiError);
     }
     $('monitor-refresh').addEventListener('click',()=>{ flash(''); loadMonitoring().catch(handleApiError); });
+    $('warnings-refresh').addEventListener('click',()=>{ flash(''); loadWarnings().catch(handleApiError); });
     $('notify-refresh').addEventListener('click',()=>{ flash(''); api('/health').then(renderNotificationHealth).catch(handleApiError); });
 
     // ---------- D5 管理员全链审计 ----------
-    const auditActions=['SCHEME_CREATED','SCHEME_ACTIVATED','SCHEME_DEACTIVATED','SCHEME_ROLLED_BACK','SCHEME_DELETED','FORECAST_REQUESTED','FORECAST_SUCCEEDED','FORECAST_FAILED','FORECAST_REPLAYED','FORECAST_RETURNED','PRODUCT_ISSUED','PRODUCT_CORRECTION_ISSUED','QC_ALERT_ACKNOWLEDGED'];
+    const auditActions=['SCHEME_CREATED','SCHEME_ACTIVATED','SCHEME_DEACTIVATED','SCHEME_ROLLED_BACK','SCHEME_DELETED','FORECAST_REQUESTED','FORECAST_SUCCEEDED','FORECAST_FAILED','FORECAST_REPLAYED','FORECAST_RETURNED','PRODUCT_ISSUED','PRODUCT_CORRECTION_ISSUED','QC_ALERT_ACKNOWLEDGED','FLOOD_WARNING_ACKNOWLEDGED'];
     async function loadAudit(offset){
       const sel=$('audit-action'); if(sel.options.length===1) auditActions.forEach(a=>{ const o=el('option','',a); o.value=a; sel.append(o); });
       if(typeof offset==='number') state.auditOffset=Math.max(0,offset);

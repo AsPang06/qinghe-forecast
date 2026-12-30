@@ -1527,6 +1527,81 @@ paths:
           $ref: '#/components/responses/ConflictState'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+  /api/v1/warnings:
+    get:
+      operationId: listWarnings
+      tags: [质控]
+      summary: 查询超警预警记录
+      description: 全部已认证角色可读。预报成功落库时，系统自动将模拟流量过程与 configs/warning/thresholds.yaml 中警戒/保证流量阈值比较，达到或超过最高阈值级别即生成不可删除的预警记录并写入通知箱（本地 JSONL / webhook / 企业微信）；只读查询，不改写原预报、过程线或产品。支持按状态、场次与来源筛选与分页。
+      x-required-roles: [forecaster, chief, admin, inspector]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/FloodWarningStatus'
+        - name: event_id
+          in: query
+          schema:
+            type: string
+        - name: source_kind
+          in: query
+          schema:
+            type: string
+            enum: [forecast, observation]
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: 超警预警分页（按 detected_at 倒序）。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FloodWarningList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/warnings/{warning_id}/acknowledge:
+    post:
+      operationId: acknowledgeWarning
+      tags: [质控]
+      summary: 确认超警预警（仅巡检员）
+      description: 仅 inspector。未确认/打开预警→acknowledged，记录确认人、时间与可选备注，写 FLOOD_WARNING_ACKNOWLEDGED 审计；预警、原预报、过程线与通知记录不被删除。
+      x-required-roles: [inspector]
+      parameters:
+        - name: warning_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+          example: FW-01JXAJWARNING
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcknowledgeWarningRequest'
+      responses:
+        '200':
+          description: 确认后的超警预警记录。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FloodWarning'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ConflictState'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
   /api/v1/audit-logs:
     get:
       operationId: listAuditLogs
@@ -3267,9 +3342,82 @@ components:
           type: string
           maxLength: 500
           description: 可选的确认备注。
+    FloodWarningStatus:
+      type: string
+      enum: [open, acknowledged, closed]
+    FloodWarning:
+      type: object
+      additionalProperties: false
+      required: [warning_id, source_kind, source_id, station_code, metric, level_code, level_name, severity, threshold, peak_value, triggered_at, periods_exceeded, message, status, detected_at, notification_channels]
+      properties:
+        warning_id: {type: string}
+        source_kind:
+          type: string
+          enum: [forecast, observation]
+        source_id: {type: string}
+        event_id:
+          type: [string, 'null']
+        forecast_id:
+          type: [string, 'null']
+        station_code: {type: string}
+        metric:
+          type: string
+          enum: [flow_m3s]
+        level_code: {type: string}
+        level_name: {type: string}
+        severity:
+          type: string
+          enum: [P1, P2]
+        threshold: {type: number}
+        peak_value: {type: number}
+        triggered_at:
+          type: string
+          format: date-time
+        periods_exceeded:
+          type: integer
+          minimum: 1
+        message: {type: string}
+        status:
+          $ref: '#/components/schemas/FloodWarningStatus'
+        detected_at:
+          type: string
+          format: date-time
+        notified_at:
+          type: [string, 'null']
+          format: date-time
+        notification_channels:
+          type: array
+          items: {type: string}
+        acknowledged_by:
+          type: [string, 'null']
+        acknowledged_at:
+          type: [string, 'null']
+          format: date-time
+        note:
+          type: [string, 'null']
+    FloodWarningList:
+      type: object
+      additionalProperties: false
+      required: [items, total, limit, offset]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FloodWarning'
+        total: {type: integer, minimum: 0}
+        limit: {type: integer, minimum: 1}
+        offset: {type: integer, minimum: 0}
+    AcknowledgeWarningRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        note:
+          type: string
+          maxLength: 500
+          description: 可选的确认备注。
     AuditAction:
       type: string
-      enum: [SCHEME_CREATED, SCHEME_ACTIVATED, SCHEME_DEACTIVATED, SCHEME_ROLLED_BACK, SCHEME_DELETED, PARAM_SET_REGISTERED, ROLLOUT_STARTED, ROLLOUT_PERCENT_CHANGED, ROLLOUT_PROMOTED, ROLLOUT_ROLLED_BACK, FORECAST_REQUESTED, FORECAST_SUCCEEDED, FORECAST_FAILED, FORECAST_REPLAYED, FORECAST_RETURNED, PRODUCT_ISSUED, PRODUCT_CORRECTION_ISSUED, QC_ALERT_ACKNOWLEDGED, FORECAST_INITIAL_STATE_ADJUSTED]
+      enum: [SCHEME_CREATED, SCHEME_ACTIVATED, SCHEME_DEACTIVATED, SCHEME_ROLLED_BACK, SCHEME_DELETED, PARAM_SET_REGISTERED, ROLLOUT_STARTED, ROLLOUT_PERCENT_CHANGED, ROLLOUT_PROMOTED, ROLLOUT_ROLLED_BACK, FORECAST_REQUESTED, FORECAST_SUCCEEDED, FORECAST_FAILED, FORECAST_REPLAYED, FORECAST_RETURNED, PRODUCT_ISSUED, PRODUCT_CORRECTION_ISSUED, QC_ALERT_ACKNOWLEDGED, FLOOD_WARNING_ACKNOWLEDGED, FORECAST_INITIAL_STATE_ADJUSTED]
     AuditLog:
       type: object
       additionalProperties: false
