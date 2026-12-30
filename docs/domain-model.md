@@ -17,7 +17,7 @@
 - **产品（product）**：由草稿预报签发形成的不可变正式结果；更正是新产品通过 `supersedes_product_id` 指向旧产品，旧行从不改写。
 - **时间与标识**：代理标识为带前缀的随机文本（如 `fc_`、`pr_`）；业务时间以 UTC ISO-8601 持久化，展示和调度按 `Asia/Shanghai`。金额不适用；流量为 `m³/s`，雨量、蒸发与水深为 mm。
 
-## 2. 实体与关键约束（26 张应用库表）
+## 2. 实体与关键约束（27 张应用库表）
 
 ### 2.1 身份、资料与质控
 
@@ -63,7 +63,8 @@
 | `products` | `product_id` PK、`forecast_id` UNIQUE/FK、`content_json`、`content_sha256`、`issued_by` FK、`issued_at`、`opinion`、`supersedes_product_id` 自引用、`audit_id` UNIQUE | 仅由已成功草稿签发；内容为冻结 JSON 与 SHA-256；部分唯一索引 `ux_products_one_successor` 保证每个产品至多被更正一次；不可变。 |
 | `audit_logs` | `seq` 自增 PK、`audit_id` UNIQUE、`occurred_at`、`actor_user_id` FK（可空）、`actor_label`、`actor_role`、`action`、`entity_type/entity_id`、`from_state/to_state`、`reason`、`details_json`、`request_id`、`prev_hash`、`entry_hash` | 只追加；`action` 检查允许 19 类业务动作（含 `PARAM_SET_REGISTERED`、`ROLLOUT_STARTED`、`ROLLOUT_PERCENT_CHANGED`、`ROLLOUT_PROMOTED`、`ROLLOUT_ROLLED_BACK`）；`prev_hash/entry_hash` 形成应用层审计链；禁止更新或删除。 |
 | `idempotency_keys` | 复合 PK `(actor_user_id, scope, idem_key)`、`request_sha256`、`status_code`、`response_json`、`headers_json`、`created_at` | 记录首次成功响应；同调用者/作用域/键同摘要重放首次响应，异摘要冲突；不可变。 |
-| `notifications` | `notification_id` PK、`event_type`、`entity_type/entity_id`、`payload_json`、`created_at`、`status`、`attempts`、`last_attempt_at`、`delivered_at`、`next_attempt_at`、`last_error`、`delivered_channels_json`、`UNIQUE(event_type, entity_id)` | outbox 式事件通知，事件 `product_issued/qc_alert/forecast_failed`；状态 `pending/delivered/failed`；与业务事务同库写入，投递失败不伪造成送达。 |
+| `notifications` | `notification_id` PK、`event_type`、`entity_type/entity_id`、`payload_json`、`created_at`、`status`、`attempts`、`last_attempt_at`、`delivered_at`、`next_attempt_at`、`last_error`、`delivered_channels_json`、`UNIQUE(event_type, entity_id)` | outbox 式事件通知，事件 `product_issued/qc_alert/forecast_failed/flood_warning`；状态 `pending/delivered/failed`；与业务事务同库写入，投递失败不伪造成送达。 |
+| `flood_warnings` | `warning_id` PK、`source_kind/source_id`、`event_id`、`forecast_id` FK、`station_code`、`metric`、`level_code/level_name`、`severity`、`threshold`、`peak_value`、`triggered_at`、`periods_exceeded`、`message`、`status`、`detected_at`、`notified_at`、`acknowledged_by/at`、`note`、`notification_channels` | 超警预警（O2）：`UNIQUE(source_kind, source_id, station_code, metric, level_code)`；禁止 DELETE，确认只更新处置字段；与预报成功结果/通知入箱/审计同事务写入。 |
 
 模型服务另有独立作业库 `model_jobs`，由模型进程独占持有，不属于应用库外键或业务审计；应用只通过受令牌保护的 HTTP 访问。此处不列出辅助索引与迁移细节，完整 DDL 以 `storage.py` 为准。
 
@@ -128,5 +129,5 @@
 ## 6. 约束的权威来源与复核
 
 - DDL、迁移与触发器：`src/qinghe/storage.py`；业务迁移与拒绝路径：`forecasting.py`（含 `compare_forecasts`、`export_forecast_error_analysis_csv`、冻结绑定时传入运行期 YAML）、`registry.py`、`rollout.py`、`account`（认证在 `security.py`/`api.py`）、`governance.py`、`products.py`、`adjustments.py`、`scheduler.py`、`notifications.py`、`operations_worker.py`、`model_service.py`；错误映射见 `errors.py`。
-- HTTP 读写面与角色矩阵：`openapi.yaml`（`info.version 0.2.0`）与 `tools/validate_contract.py`；当前轻量静态检查得到 **42 operations、17 app_writes、84 schemas、348 refs**（含参数集登记、灰度与课程 UC3 对比/误差分析操作），不等于运行时全量校验或安全认证。课程 UC3 历史场次复盘与版本治理口径见 [SRS](SRS.md)；报告口径见[测试报告](测试报告.md)。
+- HTTP 读写面与角色矩阵：`openapi.yaml`（`info.version 0.2.0`）与 `tools/validate_contract.py`；当前轻量静态检查得到 **44 operations、18 app_writes、88 schemas、365 refs**（含参数集登记、灰度与课程 UC3 对比/误差分析操作），不等于运行时全量校验或安全认证。课程 UC3 历史场次复盘与版本治理口径见 [SRS](SRS.md)；报告口径见[测试报告](测试报告.md)。
 - 验证结果与边界见 [`docs/测试报告.md`](测试报告.md)，原始证据索引见 [`_evidence/README.md`](../_evidence/README.md)。数据库约束只能保证应用路径内的不变量；SQLite 文件属主仍可绕过，所以文档不将触发器/哈希链描述为外部不可篡改或生产级高可用。

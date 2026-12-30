@@ -78,6 +78,35 @@ def enqueue_forecast_failed_notification(
     )
 
 
+def enqueue_flood_warning_notification(conn: Any, warning: dict[str, Any], created_at: str) -> None:
+    """由超警判别事务调用：预警事件与告警记录同事务写入通知箱。"""
+    payload = {
+        "event": "flood_warning",
+        "warning_id": warning["warning_id"],
+        "source_kind": warning.get("source_kind"),
+        "source_id": warning.get("source_id"),
+        "event_id": warning.get("event_id"),
+        "forecast_id": warning.get("forecast_id"),
+        "station_code": warning.get("station_code"),
+        "metric": warning.get("metric"),
+        "level_code": warning.get("level_code"),
+        "level_name": warning.get("level_name"),
+        "severity": warning.get("severity"),
+        "threshold": warning.get("threshold"),
+        "peak_value": warning.get("peak_value"),
+        "triggered_at": warning.get("triggered_at"),
+        "periods_exceeded": warning.get("periods_exceeded"),
+        "message": warning.get("message"),
+        "detected_at": warning.get("detected_at"),
+    }
+    conn.execute(
+        """INSERT OR IGNORE INTO notifications(notification_id,event_type,entity_type,entity_id,
+               payload_json,created_at,status) VALUES(?,?,?,?,?,?, 'pending')""",
+        (new_id("ntf_", 16), "flood_warning", "flood_warning", warning["warning_id"],
+         canonical_json(payload), created_at),
+    )
+
+
 def ensure_alert_notifications(db_path: str, now: str | None = None) -> int:
     """为尚未通知的告警补建通知箱行（启动与每次巡检幂等）。"""
     now = now or now_utc()
@@ -184,6 +213,14 @@ def format_wecom_message(payload: dict[str, Any]) -> str:
             f"产品 {_short(payload.get('product_id'))} · 预报 {_short(payload.get('forecast_id'))}",
             f"签发人 {payload.get('issued_by') or '—'} · 摘要 {_short(payload.get('content_sha256'))}",
         ]
+    elif event == "flood_warning":
+        lines = [
+            f"【青河洪水预报 · 超警预警 {payload.get('level_name') or payload.get('level_code') or ''}】".rstrip(),
+            f"预警 {_short(payload.get('warning_id'))} · 场次 {payload.get('event_id') or '—'} · 站点 {payload.get('station_code') or '—'}",
+            f"模拟峰值 {payload.get('peak_value')} m3/s ≥ 阈值 {payload.get('threshold')} m3/s"
+            + (f"（超阈值 {payload.get('periods_exceeded')} 个时段）" if payload.get("periods_exceeded") is not None else ""),
+            f"首次超阈值 {_display_time(payload.get('triggered_at'))} · 判别时间 {_display_time(payload.get('detected_at'))}",
+        ]
     else:
         lines = ["【青河洪水预报 · 通知】", str(event)]
     return "\n".join(line for line in lines if line.strip())
@@ -268,6 +305,12 @@ def dispatch_notifications(settings: Settings, limit: int = 100) -> dict[str, in
                     conn.execute(
                         """UPDATE qc_alerts SET notified_at=COALESCE(notified_at,?),notification_channels=?
                            WHERE alert_id=?""",
+                        (attempted, canonical_json(already), row["entity_id"]),
+                    )
+                elif row["event_type"] == "flood_warning" and already:
+                    conn.execute(
+                        """UPDATE flood_warnings SET notified_at=COALESCE(notified_at,?),notification_channels=?
+                           WHERE warning_id=?""",
                         (attempted, canonical_json(already), row["entity_id"]),
                     )
                 conn.commit()

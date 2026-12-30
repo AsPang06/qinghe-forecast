@@ -1,0 +1,19 @@
+schema_version: 1
+name: qinghe-flood-warning
+description: >-
+  青河出口断面模拟流量超警阈值。默认值依据 data/golden/防汛特征值.csv 中的
+  警戒流量 500 m3/s 与保证流量 900 m3/s 配置；修改本文件即可调整阈值，无需改代码。
+station_code: QH-OUTLET
+metric: flow_m3s
+unit: m3/s
+levels:
+  - code: warning
+    name: 警戒流量
+    threshold: 500.0
+    severity: P1
+    message: 模拟流量达到或超过警戒流量（500 m3/s），请加强值守。
+  - code: guarantee
+    name: 保证流量
+    threshold: 900.0
+    severity: P1
+    message: 模拟流量达到或超过保证流量（900 m3/s），请启动应急响应。

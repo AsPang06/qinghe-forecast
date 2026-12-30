@@ -55,38 +55,38 @@ E_HEADINGS = [
 ]
 REQUIRED_FACTS: dict[str, list[str]] = {
     "README.md": [
-        "103 passed", "60 subtests", "42 operations", "17 app_writes", "84 schemas", "348 refs",
+        "109 passed", "60 subtests", "44 operations", "18 app_writes", "88 schemas", "365 refs",
         "86%", "0.2.0", "checks=23", "checks=42", "screenshots=9",
         "课程 UC3 历史场次复盘", "v4.0.pdf", "v4.0.docx",
-        "tests/test_r4_rollout.py",
+        "tests/test_r4_rollout.py", "tests/test_o2_warning.py",
         "registerParamSet", "changeRolloutCanary",
         "admin", "forecaster", "chief", "inspector",
     ],
     "docs/SRS.md": [
-        "103 passed", "60 subtests", "0 failed", "0 skipped",
-        "42 operations", "17 app_writes", "84 schemas", "348 refs", "86%", "0.2.0",
+        "109 passed", "60 subtests", "0 failed", "0 skipped",
+        "44 operations", "18 app_writes", "88 schemas", "365 refs", "86%", "0.2.0",
         "checks=23", "checks=42", "screenshots=9", "v4.0",
         "课程 UC3 历史场次复盘", CANONICAL_PARAMS, "param_sets", "无状态",
-        "tests/test_uc3_review.py", "tests/test_r4_rollout.py",
-        "registerParamSet", "changeRolloutCanary", "ROLLOUT_ROLLED_BACK",
+        "tests/test_uc3_review.py", "tests/test_r4_rollout.py", "tests/test_o2_warning.py",
+        "configs/warning/thresholds.yaml", "registerParamSet", "changeRolloutCanary", "ROLLOUT_ROLLED_BACK",
         "QINGHE_MONITORING_ROLLING_DAYS", "QINGHE_ACCURACY_GRADE_THRESHOLDS", "configs/qc/rules.yaml",
         "admin", "forecaster", "chief", "inspector",
     ],
     "docs/测试报告.md": [
-        "103 passed", "60 subtests", "0 failed", "0 skipped",
-        "42 operations", "17 app_writes", "84 schemas", "348 refs", "86%", "0.2.0",
+        "109 passed", "60 subtests", "0 failed", "0 skipped",
+        "44 operations", "18 app_writes", "88 schemas", "365 refs", "86%", "0.2.0",
         "checks=23", "checks=42", "screenshots=1", "screenshots=9",
         "v4.0.pdf", "tests/test_uc3_review.py", "课程 UC3 历史场次复盘",
-        "tests/test_day30_increments.py", "tests/test_r4_rollout.py", "r4-rollout.log", "r4-demo.log",
+        "tests/test_day30_increments.py", "tests/test_r4_rollout.py", "tests/test_o2_warning.py", "r4-rollout.log", "r4-demo.log",
         "admin", "forecaster", "chief", "inspector",
     ],
     "docs/domain-model.md": [
-        "42 operations", "17 app_writes", "84 schemas", "348 refs", "0.2.0", "param_sets", "无状态",
+        "44 operations", "18 app_writes", "88 schemas", "365 refs", "0.2.0", "param_sets", "无状态",
         CANONICAL_PARAMS, "tests/test_uc3_review.py", "tests/test_r4_rollout.py", "ROLLOUT_ROLLED_BACK",
         "admin", "forecaster", "chief", "inspector",
     ],
     "docs/architecture.md": [
-        "42 operations", "17 app_writes", "84 schemas", "348 refs", "v4.0.pdf",
+        "44 operations", "18 app_writes", "88 schemas", "365 refs", "v4.0.pdf",
         "compareForecasts", "getForecastErrorAnalysis", "getForecastExport",
         "ROLLOUT_STARTED", "ROLLOUT_PROMOTED", "ROLLOUT_ROLLED_BACK",
     ],
@@ -97,10 +97,10 @@ REQUIRED_FACTS: dict[str, list[str]] = {
         "chief", "inspector", "forecaster", "admin",
     ],
     "docs/adr/0003-contract-first-openapi-and-trust-boundary.md": [
-        "42 operations", "17 app_writes", "84 schemas", "348 refs", "0.2.0",
+        "44 operations", "18 app_writes", "88 schemas", "365 refs", "0.2.0",
     ],
     "docs/adr/0005-observability-retry-and-quality-gates.md": [
-        "103", "86%", "--fail-under=80", "42 operations", "17 app_writes", "84 schemas", "348 refs",
+        "109", "86%", "--fail-under=80", "44 operations", "18 app_writes", "88 schemas", "365 refs",
     ],
 }
 

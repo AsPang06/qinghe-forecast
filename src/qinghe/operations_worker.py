@@ -12,6 +12,7 @@ from contextlib import closing
 from pathlib import Path
 
 from .notifications import dispatch_notifications, ensure_alert_notifications
+from .warnings import ensure_warning_notifications
 from .settings import Settings
 from .storage import connect, import_golden_event
 
@@ -112,5 +113,6 @@ class OperationsWorker:
     def run_once(self) -> dict[str, int]:
         imported = self._scan_inbox()
         ensure_alert_notifications(str(self.settings.app_db_path))
+        ensure_warning_notifications(str(self.settings.app_db_path))
         dispatched = dispatch_notifications(self.settings)
         return {"imported": imported, **dispatched}

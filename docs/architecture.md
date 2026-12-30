@@ -77,7 +77,7 @@ Model 进程  python -m qinghe.model_service   :8001
 
 ### 4.7 只读复盘：对比与误差分析导出
 
-复盘链路复用既有成功预报事实，不新建实体或任务：`GET /api/v1/forecasts/{forecast_id}/export`（`getForecastExport`，逐时段 CSV）、`GET /api/v1/forecasts/compare`（`compareForecasts`）与 `GET /api/v1/forecasts/{forecast_id}/error-analysis`（`getForecastErrorAnalysis`，误差分析 CSV）。对比要求两条预报均为 `succeeded`、时间轴时段长度与 `timestamp` 一致、观测基线一致，否则以 `409`（`forecast_not_succeeded`、`timeline_mismatch`、`observed_baseline_mismatch`、`same_forecast`）拒绝；差值按 `other − base` 保留 6 位小数。误差分析 CSV 前半为逐时段观测/模拟/残差（缺测留空），空行后为 `metric,value` 汇总与 `na_reason`。对比与导出对四个已登录角色只读开放，不写业务表、不追加审计、不产生产品，因此不进入异步 worker 或模型服务。契约新增 `ForecastComparison`、`ForecastComparisonSide`、`ForecastComparisonPoint`、`MetricDeltas` 四个 schema（当前 42 operations / 17 app_writes / 84 schemas / 348 refs）。
+复盘链路复用既有成功预报事实，不新建实体或任务：`GET /api/v1/forecasts/{forecast_id}/export`（`getForecastExport`，逐时段 CSV）、`GET /api/v1/forecasts/compare`（`compareForecasts`）与 `GET /api/v1/forecasts/{forecast_id}/error-analysis`（`getForecastErrorAnalysis`，误差分析 CSV）。对比要求两条预报均为 `succeeded`、时间轴时段长度与 `timestamp` 一致、观测基线一致，否则以 `409`（`forecast_not_succeeded`、`timeline_mismatch`、`observed_baseline_mismatch`、`same_forecast`）拒绝；差值按 `other − base` 保留 6 位小数。误差分析 CSV 前半为逐时段观测/模拟/残差（缺测留空），空行后为 `metric,value` 汇总与 `na_reason`。对比与导出对四个已登录角色只读开放，不写业务表、不追加审计、不产生产品，因此不进入异步 worker 或模型服务。契约新增 `ForecastComparison`、`ForecastComparisonSide`、`ForecastComparisonPoint`、`MetricDeltas` 四个 schema；O2 超警预警新增 `GET /api/v1/warnings`、`POST /api/v1/warnings/{warning_id}/acknowledge` 与 `FloodWarning*` 模型（当前 44 operations / 18 app_writes / 88 schemas / 365 refs）。
 
 ### 4.8 参数集版本登记、灰度与回滚
 
@@ -92,7 +92,7 @@ Model 进程  python -m qinghe.model_service   :8001
 | 主题 | 当前选型 | 理由与代价 |
 |---|---|---|
 | 应用形态 | Python 3.14.8 模块化单体 + 独立模型服务 | 课程交付强调业务一致性与可审计，单体事务足够且易演示；模型隔离出独立信任边界和作业库，避免业务请求直接调数值函数。代价是部署两个进程而非微服务化所有职责。 |
-| Web 框架/契约 | FastAPI、Pydantic、OpenAPI 3.1（`info.version` 0.2.0；42 operations / 17 app_writes / 84 schemas / 348 refs） | 类型化请求响应、自动文档、角色矩阵可被轻量静态检查；对比导出、参数集登记与灰度操作已纳入契约。契约检查不是对运行时全量响应或外部验证器兼容性的证明。 |
+| Web 框架/契约 | FastAPI、Pydantic、OpenAPI 3.1（`info.version` 0.2.0；44 operations / 18 app_writes / 88 schemas / 365 refs） | 类型化请求响应、自动文档、角色矩阵可被轻量静态检查；对比导出、参数集登记与灰度操作已纳入契约。契约检查不是对运行时全量响应或外部验证器兼容性的证明。 |
 | 持久化 | SQLite WAL、外键、触发器、部分唯一索引 | 单机零外部依赖、事务边界清晰，足以承载演示并发与审计。单写者、单实例限制明确，不适用于多副本横向扩展。 |
 | 数值与参数 | `src/xaj/` 纯 Python 内核；YAML 参数集与黄金资料纳入 Git 并指纹冻结 | 参数不可由界面任意改写，结果可回放、可比较；回归门禁证明冻结数据上的保持，不保证新流域泛化。 |
 | 前端与图 | 原生 HTML/CSS/JS、ECharts（离线或本地依赖，以 `web/` 为准）；Python 生成静态 PNG 图 | 无前端构建链即可演示；图表来自同一图源脚本，避免文档内嵌过时截图。构建与校验工具在 `tools/`。 |

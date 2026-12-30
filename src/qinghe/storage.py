@@ -285,7 +285,8 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     'SCHEME_CREATED','SCHEME_ACTIVATED','SCHEME_DEACTIVATED','SCHEME_ROLLED_BACK','SCHEME_DELETED',
     'PARAM_SET_REGISTERED','ROLLOUT_STARTED','ROLLOUT_PERCENT_CHANGED','ROLLOUT_PROMOTED','ROLLOUT_ROLLED_BACK',
     'FORECAST_REQUESTED','FORECAST_SUCCEEDED','FORECAST_FAILED','FORECAST_REPLAYED','FORECAST_INITIAL_STATE_ADJUSTED',
-    'FORECAST_RETURNED','PRODUCT_ISSUED','PRODUCT_CORRECTION_ISSUED','QC_ALERT_ACKNOWLEDGED'
+    'FORECAST_RETURNED','PRODUCT_ISSUED','PRODUCT_CORRECTION_ISSUED','QC_ALERT_ACKNOWLEDGED',
+    'FLOOD_WARNING_ACKNOWLEDGED'
   )),
   entity_type TEXT NOT NULL,
   entity_id TEXT NOT NULL,
@@ -320,7 +321,7 @@ CREATE INDEX IF NOT EXISTS ix_products_lineage ON products(product_id, supersede
 -- 业务闭环阶段 C5：通知先入箱后投递；失败保留重试时间与最近错误，不伪造已送达。
 CREATE TABLE IF NOT EXISTS notifications (
   notification_id TEXT PRIMARY KEY,
-  event_type TEXT NOT NULL CHECK(event_type IN ('product_issued','qc_alert','forecast_failed')),
+  event_type TEXT NOT NULL CHECK(event_type IN ('product_issued','qc_alert','forecast_failed','flood_warning')),
   entity_type TEXT NOT NULL,
   entity_id TEXT NOT NULL,
   payload_json TEXT NOT NULL,
@@ -336,6 +337,38 @@ CREATE TABLE IF NOT EXISTS notifications (
 );
 CREATE INDEX IF NOT EXISTS ix_notifications_due ON notifications(status, next_attempt_at);
 CREATE INDEX IF NOT EXISTS ix_notifications_entity ON notifications(entity_type, entity_id);
+-- O2：超警自动判别记录。由预报成功事务写入不可删除的告警行，并按最高超阈值级别
+-- 同事务写入通知箱；确认只更新处置字段，预报/过程线/产品不被改写。
+CREATE TABLE IF NOT EXISTS flood_warnings (
+  warning_id TEXT PRIMARY KEY,
+  source_kind TEXT NOT NULL CHECK(source_kind IN ('forecast','observation')),
+  source_id TEXT NOT NULL,
+  event_id TEXT,
+  forecast_id TEXT REFERENCES forecasts(forecast_id),
+  station_code TEXT NOT NULL,
+  metric TEXT NOT NULL CHECK(metric IN ('flow_m3s')),
+  level_code TEXT NOT NULL,
+  level_name TEXT NOT NULL,
+  severity TEXT NOT NULL CHECK(severity IN ('P1','P2')),
+  threshold REAL NOT NULL CHECK(threshold > 0),
+  peak_value REAL NOT NULL CHECK(peak_value >= 0),
+  triggered_at TEXT NOT NULL,
+  periods_exceeded INTEGER NOT NULL CHECK(periods_exceeded >= 1),
+  message TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','acknowledged','closed')),
+  detected_at TEXT NOT NULL,
+  notified_at TEXT,
+  acknowledged_by TEXT REFERENCES users(user_id),
+  acknowledged_at TEXT,
+  note TEXT,
+  notification_channels TEXT NOT NULL DEFAULT '[]',
+  UNIQUE(source_kind, source_id, station_code, metric, level_code)
+);
+CREATE INDEX IF NOT EXISTS ix_flood_warnings_detected ON flood_warnings(detected_at DESC, warning_id DESC);
+CREATE INDEX IF NOT EXISTS ix_flood_warnings_event ON flood_warnings(event_id, detected_at DESC);
+CREATE TRIGGER IF NOT EXISTS flood_warnings_no_delete BEFORE DELETE ON flood_warnings
+BEGIN SELECT RAISE(ABORT, 'flood warnings are retained'); END;
+
 CREATE TABLE IF NOT EXISTS param_sets (
   name TEXT NOT NULL,
   version TEXT NOT NULL,
@@ -478,7 +511,7 @@ def initialize_app_database(db_path: Path | str) -> None:
         audit_sql = conn.execute(
             "SELECT sql FROM sqlite_master WHERE type='table' AND name='audit_logs'"
         ).fetchone()["sql"]
-        if "SCHEME_DELETED" not in audit_sql or "PARAM_SET_REGISTERED" not in audit_sql or "ROLLOUT_STARTED" not in audit_sql:
+        if "SCHEME_DELETED" not in audit_sql or "PARAM_SET_REGISTERED" not in audit_sql or "ROLLOUT_STARTED" not in audit_sql or "FLOOD_WARNING_ACKNOWLEDGED" not in audit_sql:
             conn.executescript(
                 """
                 CREATE TABLE audit_logs__migrating (
@@ -493,7 +526,8 @@ def initialize_app_database(db_path: Path | str) -> None:
                     'PARAM_SET_REGISTERED','ROLLOUT_STARTED','ROLLOUT_PERCENT_CHANGED','ROLLOUT_PROMOTED','ROLLOUT_ROLLED_BACK',
                     'FORECAST_REQUESTED','FORECAST_SUCCEEDED','FORECAST_FAILED','FORECAST_REPLAYED',
                     'FORECAST_INITIAL_STATE_ADJUSTED',
-                    'FORECAST_RETURNED','PRODUCT_ISSUED','PRODUCT_CORRECTION_ISSUED','QC_ALERT_ACKNOWLEDGED'
+                    'FORECAST_RETURNED','PRODUCT_ISSUED','PRODUCT_CORRECTION_ISSUED','QC_ALERT_ACKNOWLEDGED',
+                    'FLOOD_WARNING_ACKNOWLEDGED'
                   )),
                   entity_type TEXT NOT NULL,
                   entity_id TEXT NOT NULL,
@@ -525,12 +559,12 @@ def initialize_app_database(db_path: Path | str) -> None:
         notification_sql = conn.execute(
             "SELECT sql FROM sqlite_master WHERE type='table' AND name='notifications'"
         ).fetchone()["sql"]
-        if "forecast_failed" not in notification_sql:
+        if "forecast_failed" not in notification_sql or "flood_warning" not in notification_sql:
             conn.executescript(
                 """
                 CREATE TABLE notifications__migrating (
                   notification_id TEXT PRIMARY KEY,
-                  event_type TEXT NOT NULL CHECK(event_type IN ('product_issued','qc_alert','forecast_failed')),
+                  event_type TEXT NOT NULL CHECK(event_type IN ('product_issued','qc_alert','forecast_failed','flood_warning')),
                   entity_type TEXT NOT NULL,
                   entity_id TEXT NOT NULL,
                   payload_json TEXT NOT NULL,
