@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Structural and evidence checks for the v4.1 course-review report.
+"""Structural and evidence checks for the v4.2 course-review report.
 
 Usage:
     python tools/check_report_v4.py
@@ -8,7 +8,7 @@ The script reads the generated DOCX (python-docx) and PDF (pypdf), verifies
 the nine-chapter outline, appendices, cross-references in the table of
 contents, key measured figures, retired identifiers, embedded fonts and the
 stable evidence logs.  The result is printed and written to
-report/build/v41-report-check.log.  Exit code 0 means every check passed.
+report/build/v42-report-check.log.  Exit code 0 means every check passed.
 """
 from __future__ import annotations
 
@@ -25,10 +25,10 @@ TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parent
 REPORT = ROOT / "report"
 BUILD = REPORT / "build"
-TITLE = "青河流域洪水预报系统（二期）总结报告_v4.1"
+TITLE = "青河流域洪水预报系统（二期）总结报告_v4.2"
 DOCX = REPORT / f"{TITLE}.docx"
 PDF = REPORT / f"{TITLE}.pdf"
-LOG = BUILD / "v41-report-check.log"
+LOG = BUILD / "v42-report-check.log"
 
 sys.path.insert(0, str(TOOLS))
 import build_report_v4 as builder  # noqa: E402  (constants + outline helpers)
@@ -52,7 +52,7 @@ def main() -> int:
         print(text)
 
     out("=" * 78)
-    out("青河流域洪水预报系统（二期）总结报告 v4.1 · 交付核验")
+    out("青河流域洪水预报系统（二期）总结报告 v4.2 · 交付核验")
     out(f"核验时间：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}（本地）")
     out(f"工作目录：{ROOT}")
     out("=" * 78)
@@ -82,24 +82,23 @@ def main() -> int:
     headings = h1 + h2 + h3
 
     expected_h1 = [
-        "摘 要", "报告说明与阅读口径",
+        "摘 要", "报告说明",
         "第1章 背景与成果总览", "第2章 数值基础与精度验证", "第3章 质量保证与交付状态",
         "第4章 需求分析", "第5章 系统设计", "第6章 系统实现", "第7章 测试与验证",
         "第8章 课程要求对照", "第9章 总结与展望", "参考文献",
-        "附录A SRS精简版", "附录B OpenAPI 44个操作与角色矩阵", "附录C 运行手册摘要",
-        "附录D 测试用例与证据索引", "附录E 黄金数据、参数集与配置", "附录F 术语表",
-        "附录G 交付成果与验收记录",
+        "附录 A OpenAPI 44个操作与角色矩阵", "附录 B 运行手册摘要", "附录 C 测试用例与证据索引",
+        "附录 D 黄金数据、参数集与配置", "附录 E 术语表", "附录 F 交付成果与验收记录",
     ]
     missing_h1 = [h for h in expected_h1 if h not in h1]
-    check(not missing_h1 and h1 == expected_h1, "DOCX 标题结构（前置 2 + 9 章 + 参考文献 + 附录 A–G）", f"H1={len(h1)}，H2={len(h2)}，H3={len(h3)}，缺失/不符={missing_h1}")
+    check(not missing_h1 and h1 == expected_h1, "DOCX 标题结构（前置 2 + 9 章 + 参考文献 + 附录 A–F）", f"H1={len(h1)}，H2={len(h2)}，H3={len(h3)}，缺失/不符={missing_h1}")
     out(f"[{'PASS' if not missing_h1 and h1 == expected_h1 else 'FAIL'}] 标题：H1={len(h1)} H2={len(h2)} H3={len(h3)}，总计 {len(headings)}；一级标题顺序{'正确' if h1 == expected_h1 else '不符'}")
 
     # Section coverage: every required numbered subsection must exist.
     required_prefixes = []
     required_prefixes += [f"{i}.{j}" for i, n in ((1, 4), (2, 4)) for j in range(1, n + 1)]
-    required_prefixes += [f"3.{j}" for j in range(1, 7)] + [f"3.3.{j}" for j in range(1, 8)]
-    required_prefixes += [f"4.{j}" for j in range(1, 10)] + [f"4.4.{j}" for j in range(1, 9)]
-    required_prefixes += [f"5.{j}" for j in range(1, 10)]
+    required_prefixes += [f"3.{j}" for j in range(1, 8)] + [f"3.3.{j}" for j in range(1, 8)]
+    required_prefixes += [f"4.{j}" for j in range(1, 10)]
+    required_prefixes += [f"5.{j}" for j in range(1, 11)]
     required_prefixes += [f"6.{j}" for j in range(1, 7)] + [f"6.2.{j}" for j in range(1, 10)]
     required_prefixes += [f"7.{j}" for j in range(1, 8)]
     required_prefixes += [f"8.{j}" for j in range(1, 8)]
@@ -110,7 +109,7 @@ def main() -> int:
         return any(pat.match(h) for h in headings)
 
     missing_sections = [p for p in required_prefixes if not has_section(p)]
-    check(not missing_sections, "章节与子节编号齐全（第 1–9 章、3.3.1–3.3.7、4.4.1–4.4.8、6.2.1–6.2.9）", f"应查 {len(required_prefixes)} 项，缺少 {missing_sections}")
+    check(not missing_sections, "章节与子节编号齐全（第 1–9 章、3.3.1–3.3.7、5.1–5.10、6.2.1–6.2.9）", f"应查 {len(required_prefixes)} 项，缺少 {missing_sections}")
     out(f"[{'PASS' if not missing_sections else 'FAIL'}] 章节编号：应查 {len(required_prefixes)} 项，缺少 {missing_sections or '无'}")
 
     # Tables, figures, paragraphs.
@@ -123,13 +122,13 @@ def main() -> int:
     out(f"[{'PASS' if out_ok else 'FAIL'}] 篇幅：非空段落={len(para_texts)}，表格={tables}（含非编号布局表），内嵌图片={images}，图题={len(fig_caps)}，编号表题={len(tab_caps)}")
 
     # Figure 6-1..6-10 and table numbers (spot check key captions).
-    required_figs = ["图 3-1", "图 4-1", "图 4-2", "图 4-3", "图 4-4"] + [f"图 5-{j}" for j in range(1, 9)] + [f"图 6-{j}" for j in range(1, 11)]
+    required_figs = ["图 3-1", "图 4-1", "图 4-2", "图 4-3", "图 4-4"] + [f"图 5-{j}" for j in range(1, 10)] + [f"图 6-{j}" for j in range(1, 12)]
     missing_figs = [f for f in required_figs if not any(c.startswith(f + " ") for c in fig_caps)]
-    check(not missing_figs, "关键图题编号自洽（图 3-1、4-1–4-4、5-1–5-8、6-1–6-10）", f"缺少 {missing_figs}")
+    check(not missing_figs, "关键图题编号自洽（图 3-1、4-1–4-4、5-1–5-9、6-1–6-11）", f"缺少 {missing_figs}")
     out(f"[{'PASS' if not missing_figs else 'FAIL'}] 关键图题：{len(required_figs)} 个编号，缺少 {missing_figs or '无'}")
 
     # Table 8-x and 7-x spots.
-    for prefix in ("表 1-1", "表 1-2", "表 4-2", "表 4-5", "表 4-6", "表 4-7", "表 4-8", "表 4-9", "表 5-1", "表 5-7", "表 6-1", "表 6-2", "表 6-3"):
+    for prefix in ("表 1-1", "表 4-2", "表 4-5", "表 4-6", "表 4-7", "表 4-8", "表 4-9", "表 5-1", "表 5-7", "表 6-1", "表 6-2", "表 6-3"):
         found = any(c.startswith(prefix + " ") for c in tab_caps)
         check(found, f"表题存在：{prefix}", "")
     out(f"[{'PASS' if all(any(c.startswith(p + ' ') for c in tab_caps) for p in ('表 1-1','表 5-7','表 6-3','表 8-7')) else 'FAIL'}] 抽查表题：表 1-1 / 5-7 / 6-3 / 8-7 均已编号")
@@ -291,6 +290,15 @@ def main() -> int:
                 elif desc is not None:
                     desc = desc.get_object()
                     embedded = any(k in desc for k in ("/FontFile", "/FontFile2", "/FontFile3"))
+                if not embedded and font.get("/DescendantFonts"):
+                    for child in font["/DescendantFonts"]:
+                        child_obj = child.get_object()
+                        child_desc = child_obj.get("/FontDescriptor")
+                        if child_desc is not None:
+                            child_desc = child_desc.get_object()
+                            if any(k in child_desc for k in ("/FontFile", "/FontFile2", "/FontFile3")):
+                                embedded = True
+                                break
                 st = font_status.setdefault(base, {"embedded": embedded, "pages": 0})
                 st["embedded"] = st["embedded"] or embedded
                 st["pages"] += 1
@@ -336,6 +344,14 @@ def main() -> int:
     compare_ok = (ROOT / "_evidence" / "forecast-review" / "ui-forecast-compare.png").exists()
     check(not src_missing and compare_ok, "当前版本截图素材（回归 9 张 + 对比 1 张）存在", f"缺失 {src_missing}；compare={compare_ok}")
     out(f"[{'PASS' if not src_missing and compare_ok else 'FAIL'}] 截图素材：回归 9 张缺失 {src_missing or '无'}；对比图存在={compare_ok}")
+
+    o2_dir = ROOT / "_evidence" / "o2-warning-ui"
+    o2_files = [o2_dir / n for n in ("ui-o2-warnings-open.png", "ui-o2-warnings-ack.png", "ui-e2e.json", "README.md")]
+    o2_missing = [p.name for p in o2_files if not p.exists()]
+    o2_readme = o2_files[-1].read_text(encoding="utf-8") if o2_files[-1].exists() else ""
+    o2_ok = not o2_missing and "checks=47" in o2_readme
+    check(o2_ok, "O2 超警预警面板补拍证据（图 6-11：开/确认截图、ui-e2e.json 与 README）", f"缺失 {o2_missing}")
+    out(f"[{'PASS' if o2_ok else 'FAIL'}] O2 截图证据：缺失 {o2_missing or '无'}；README checks=47={'checks=47' in o2_readme}")
 
     # ---------------- summary ----------------
     passed = sum(1 for ok, _, _ in CHECKS if ok)

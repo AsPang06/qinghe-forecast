@@ -57,7 +57,7 @@ REQUIRED_FACTS: dict[str, list[str]] = {
     "README.md": [
         "109 passed", "60 subtests", "44 operations", "18 app_writes", "88 schemas", "365 refs",
         "86%", "0.2.0", "checks=23", "checks=42", "screenshots=9",
-        "课程 UC3 历史场次复盘", "v4.0.pdf", "v4.0.docx",
+        "课程 UC3 历史场次复盘", "v4.2.pdf", "v4.2.docx",
         "tests/test_r4_rollout.py", "tests/test_o2_warning.py",
         "registerParamSet", "changeRolloutCanary",
         "admin", "forecaster", "chief", "inspector",
@@ -76,7 +76,7 @@ REQUIRED_FACTS: dict[str, list[str]] = {
         "109 passed", "60 subtests", "0 failed", "0 skipped",
         "44 operations", "18 app_writes", "88 schemas", "365 refs", "86%", "0.2.0",
         "checks=23", "checks=42", "screenshots=1", "screenshots=9",
-        "v4.0.pdf", "tests/test_uc3_review.py", "课程 UC3 历史场次复盘",
+        "v4.2.pdf", "tests/test_uc3_review.py", "课程 UC3 历史场次复盘",
         "tests/test_day30_increments.py", "tests/test_r4_rollout.py", "tests/test_o2_warning.py", "r4-rollout.log", "r4-demo.log",
         "admin", "forecaster", "chief", "inspector",
     ],

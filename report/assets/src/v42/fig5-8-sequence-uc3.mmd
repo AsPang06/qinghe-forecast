@@ -1,0 +1,20 @@
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Microsoft YaHei", "fontSize": "20px", "primaryColor": "#EAF4F3", "primaryBorderColor": "#0B6270", "lineColor": "#2D5F8A", "secondaryColor": "#FBF5E8", "tertiaryColor": "#F4F7FB"}, "sequence": {"actorMargin": 50, "messageMargin": 32, "boxMargin": 8, "noteMargin": 10}}}%%
+sequenceDiagram
+    actor F as 预报员
+    participant UI as 页面与接口
+    participant B as 业务服务
+    participant DB as 数据库
+    F->>UI: 选择复盘预报、对比对象或导出操作
+    UI->>B: 回放 / 对比 / 导出请求
+    alt 回放：创建新任务
+        B->>DB: 复用原快照与版本绑定，创建新排队预报 + 审计
+        B-->>F: 新预报 ID（原预报与历史结果不改）
+    else 对比：只读
+        B->>DB: 校验两条预报均成功且快照与观测基线一致
+        DB-->>B: 两侧指标与过程线
+        B-->>F: 指标差值（对比−基准）、双过程线、逐时段差值
+    else 导出：只读
+        B->>DB: 读取冻结逐时段与指标
+        B-->>F: 逐时段 CSV 或误差分析 CSV（缺测误差留空）
+    end
+    Note over B,DB: 对比与导出不创建任务、不写业务数据、不追加审计

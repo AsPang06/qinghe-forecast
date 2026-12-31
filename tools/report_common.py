@@ -221,7 +221,7 @@ def body(doc, text="", *, indent=True, after=4, before=0, size=10.5, color=INK):
     p = doc.add_paragraph()
     p.paragraph_format.space_after = Pt(after)
     p.paragraph_format.space_before = Pt(before)
-    p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p.alignment = WD_ALIGN_PARAGRAPH.LEFT
     if indent:
         p.paragraph_format.first_line_indent = Pt(size * 2)
     add_run(p, text, size=size, color=color)
@@ -232,7 +232,7 @@ def rich_body(doc, lead, rest="", *, indent=True, after=4, before=0, size=10.5):
     p = doc.add_paragraph()
     p.paragraph_format.space_after = Pt(after)
     p.paragraph_format.space_before = Pt(before)
-    p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p.alignment = WD_ALIGN_PARAGRAPH.LEFT
     if indent:
         p.paragraph_format.first_line_indent = Pt(size * 2)
     add_run(p, lead, size=size, bold=True, color=DEEP)
@@ -310,6 +310,7 @@ def make_table(doc, headers, rows, widths, *, align=None, font_size=9.2, header_
         p.paragraph_format.space_after = Pt(0)
         p.paragraph_format.space_before = Pt(0)
         p.paragraph_format.line_spacing = 1.15
+        p.paragraph_format.keep_with_next = True
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         add_run(p, text, size=font_size, bold=True, color=WHITE)
     for ridx, row in enumerate(rows):

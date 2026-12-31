@@ -1,0 +1,32 @@
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Microsoft YaHei", "fontSize": "20px", "primaryColor": "#EAF4F3", "primaryBorderColor": "#0B6270", "lineColor": "#2D5F8A", "secondaryColor": "#FBF5E8", "tertiaryColor": "#F4F7FB"}, "sequence": {"actorMargin": 50, "messageMargin": 32, "boxMargin": 8, "noteMargin": 10}}}%%
+sequenceDiagram
+    actor C as 值班长
+    participant UI as 页面与接口
+    participant B as 业务服务
+    participant DB as 数据库
+    participant D as 通知投递器
+    participant R as 通知接收方
+    C->>UI: 查看成功草稿、指标与阻断告警提示
+    UI->>B: 查询预报详情与产品状态
+    B->>DB: 只读查询预报、产品与告警
+    B-->>C: 展示草稿内容、指标与告警提示
+    alt 首次签发
+        C->>UI: 填写签发意见并确认
+        UI->>B: 签发请求（幂等键）
+        B->>DB: 校验成功+草稿+无未澄清阻断告警；同事务冻结产品内容与摘要、写产品、审计、通知入箱
+        B-->>C: 产品只读生效
+    else 退回
+        C->>UI: 退回并填写意见
+        UI->>B: 退回请求（幂等键）
+        B->>DB: 更新发布状态为已退回并写审计（不产生产品）
+        B-->>C: 退回完成
+    else 更正签发
+        C->>UI: 基于新的成功草稿发起更正
+        UI->>B: 更正签发请求（幂等键）
+        B->>DB: 校验为当前链尾；同事务冻结新产品并指向旧产品、写审计、通知入箱
+        B-->>C: 更正产品只读生效
+    end
+    D->>DB: 读取待投递通知
+    D->>R: 投递通知（本地记录 / 消息渠道）
+    D->>DB: 记录送达或失败与下次重试时间
+    Note over DB: 产品不可改删；更正链线性不分叉

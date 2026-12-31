@@ -1,0 +1,15 @@
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Microsoft YaHei", "fontSize": "19px", "primaryColor": "#EAF4F3", "primaryBorderColor": "#0B6270", "lineColor": "#2D5F8A", "secondaryColor": "#FBF5E8", "tertiaryColor": "#F4F7FB"}, "flowchart": {"curve": "linear", "nodeSpacing": 28, "rankSpacing": 32}}}%%
+flowchart TB
+    S1["方案激活<br/>初始化调度游标"] --> S2["周期扫描：是否到期"]
+    S2 -- "到期" --> S3{"前序任务状态"}
+    S3 -- "排队 / 执行中" --> S4["保持等待，下轮再查"]
+    S3 -- "失败" --> S5["进入阻断终态<br/>保留原因与通知"]
+    S3 -- "成功 / 无前序" --> S6{"剩余输入是否足够"}
+    S6 -- "否" --> S7["进入耗尽终态"]
+    S6 -- "是" --> S8["创建槽位与排队任务<br/>同事务推进游标"]
+    S8 --> S2
+    S2 -. "未到期" .-> S2
+    classDef decision fill:#FBF5E8,stroke:#B8892F,color:#1D3342;
+    classDef stop fill:#F4F7FB,stroke:#8C3B34,color:#1D3342;
+    class S3,S6 decision;
+    class S5,S7 stop;

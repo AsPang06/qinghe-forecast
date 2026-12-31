@@ -1,0 +1,10 @@
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Microsoft YaHei", "fontSize": "18px", "primaryColor": "#EAF4F3", "primaryBorderColor": "#0B6270", "lineColor": "#2D5F8A", "secondaryColor": "#FBF5E8"}}}%%
+stateDiagram-v2
+direction LR
+[*] --> 排队
+排队 --> 执行中 : 认领
+执行中 --> 执行中 : 有界重试
+执行中 --> 成功 : 成功冻结
+执行中 --> 失败 : 终态失败 / 中断
+成功 --> [*]
+失败 --> [*]

@@ -1,0 +1,28 @@
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Microsoft YaHei", "fontSize": "18px", "primaryColor": "#EAF4F3", "primaryBorderColor": "#0B6270", "lineColor": "#2D5F8A", "secondaryColor": "#FBF5E8", "tertiaryColor": "#F4F7FB"}, "flowchart": {"curve": "linear", "nodeSpacing": 20, "rankSpacing": 40}}}%%
+flowchart LR
+    subgraph L1["L1 展示层"]
+        direction TB
+        U1["浏览器工作台"] --> U2["角色视图与导航"] --> U3["过程线 / 表格 / 对比"] --> U4["状态提示与错误反馈"]
+    end
+    subgraph L2["L2 应用接口层"]
+        direction TB
+        A1["HTTP 接口"] --> A2["认证与会话"] --> A3["角色授权与输入校验"] --> A4["幂等键 / 错误信封 / 请求标识"]
+    end
+    subgraph L3["L3 业务服务层"]
+        direction TB
+        B1["预报受理与复盘"] --> B2["方案与版本治理"] --> B3["产品签发与更正"] --> B4["质控与超警预警"] --> B5["调度与通知"] --> B6["审计与监控"]
+    end
+    subgraph L4["L4 数据与版本层"]
+        direction TB
+        D1["业务数据库<br/>27 张表 / 28 个保护触发器"] --> D2["只读参数集与模型版本<br/>启动登记 + 运行期校验登记"] --> D3["冻结快照 / 过程线 / 产品 / 更正链"] --> D4["只追加审计 / 幂等记录 / 通知队列"]
+    end
+    subgraph L5["L5 接入与运行适配层"]
+        direction TB
+        R1["模型服务客户端"] --> R2["后台预报执行器"] --> R3["调度扫描器"] --> R4["通知投递器"] --> R5["日志 / 健康检查"]
+    end
+    M["独立模型服务<br/>内部 HTTP + 内部令牌<br/>独立作业库，不访问业务库"]
+    L1 --> L2 --> L3 --> L4
+    L3 --> L5
+    L5 -. "受保护调用" .-> M
+    classDef ext fill:#FBF5E8,stroke:#B8892F,stroke-width:2px,color:#1D3342;
+    class M ext;
