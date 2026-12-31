@@ -1,0 +1,9 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.14.8, pytest-9.2.0, pluggy-1.7.0
+rootdir: D:\新安江模型\qinghe-forecast
+plugins: anyio-4.16.0, platformdirs-4.14.3
+collected 6 items
+
+tests\test_o2_warning.py ......                                          [100%]
+
+============================== 6 passed in 9.02s ==============================

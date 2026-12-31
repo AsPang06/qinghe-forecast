@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Structural and evidence checks for the v4.0 course-review report.
+"""Structural and evidence checks for the v4.1 course-review report.
 
 Usage:
     python tools/check_report_v4.py
@@ -8,7 +8,7 @@ The script reads the generated DOCX (python-docx) and PDF (pypdf), verifies
 the nine-chapter outline, appendices, cross-references in the table of
 contents, key measured figures, retired identifiers, embedded fonts and the
 stable evidence logs.  The result is printed and written to
-report/build/v40-report-check.log.  Exit code 0 means every check passed.
+report/build/v41-report-check.log.  Exit code 0 means every check passed.
 """
 from __future__ import annotations
 
@@ -25,10 +25,10 @@ TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parent
 REPORT = ROOT / "report"
 BUILD = REPORT / "build"
-TITLE = "青河流域洪水预报系统（二期）总结报告_v4.0"
+TITLE = "青河流域洪水预报系统（二期）总结报告_v4.1"
 DOCX = REPORT / f"{TITLE}.docx"
 PDF = REPORT / f"{TITLE}.pdf"
-LOG = BUILD / "v40-report-check.log"
+LOG = BUILD / "v41-report-check.log"
 
 sys.path.insert(0, str(TOOLS))
 import build_report_v4 as builder  # noqa: E402  (constants + outline helpers)
@@ -52,7 +52,7 @@ def main() -> int:
         print(text)
 
     out("=" * 78)
-    out("青河流域洪水预报系统（二期）总结报告 v4.0 · 交付核验")
+    out("青河流域洪水预报系统（二期）总结报告 v4.1 · 交付核验")
     out(f"核验时间：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}（本地）")
     out(f"工作目录：{ROOT}")
     out("=" * 78)
@@ -86,7 +86,7 @@ def main() -> int:
         "第1章 背景与成果总览", "第2章 数值基础与精度验证", "第3章 质量保证与交付状态",
         "第4章 需求分析", "第5章 系统设计", "第6章 系统实现", "第7章 测试与验证",
         "第8章 课程要求对照", "第9章 总结与展望", "参考文献",
-        "附录A SRS精简版", "附录B OpenAPI 42个操作与角色矩阵", "附录C 运行手册摘要",
+        "附录A SRS精简版", "附录B OpenAPI 44个操作与角色矩阵", "附录C 运行手册摘要",
         "附录D 测试用例与证据索引", "附录E 黄金数据、参数集与配置", "附录F 术语表",
         "附录G 交付成果与验收记录",
     ]
@@ -100,7 +100,7 @@ def main() -> int:
     required_prefixes += [f"3.{j}" for j in range(1, 7)] + [f"3.3.{j}" for j in range(1, 8)]
     required_prefixes += [f"4.{j}" for j in range(1, 10)] + [f"4.4.{j}" for j in range(1, 9)]
     required_prefixes += [f"5.{j}" for j in range(1, 10)]
-    required_prefixes += [f"6.{j}" for j in range(1, 7)] + [f"6.2.{j}" for j in range(1, 9)]
+    required_prefixes += [f"6.{j}" for j in range(1, 7)] + [f"6.2.{j}" for j in range(1, 10)]
     required_prefixes += [f"7.{j}" for j in range(1, 8)]
     required_prefixes += [f"8.{j}" for j in range(1, 8)]
     required_prefixes += [f"9.{j}" for j in range(1, 4)]
@@ -110,7 +110,7 @@ def main() -> int:
         return any(pat.match(h) for h in headings)
 
     missing_sections = [p for p in required_prefixes if not has_section(p)]
-    check(not missing_sections, "章节与子节编号齐全（第 1–9 章、3.3.1–3.3.7、4.4.1–4.4.8、6.2.1–6.2.8）", f"应查 {len(required_prefixes)} 项，缺少 {missing_sections}")
+    check(not missing_sections, "章节与子节编号齐全（第 1–9 章、3.3.1–3.3.7、4.4.1–4.4.8、6.2.1–6.2.9）", f"应查 {len(required_prefixes)} 项，缺少 {missing_sections}")
     out(f"[{'PASS' if not missing_sections else 'FAIL'}] 章节编号：应查 {len(required_prefixes)} 项，缺少 {missing_sections or '无'}")
 
     # Tables, figures, paragraphs.
@@ -141,10 +141,13 @@ def main() -> int:
 
     # ---------------- key measured anchors ----------------
     anchors = [
-        "103 passed", "60 subtests", "86%", "42 operations", "17 app_writes", "84 schemas", "348 refs",
-        "26 张表", "27 个触发器", "info.version 0.2.0", "UI_E2E_OK checks=23", "UI_E2E_OK checks=42",
+        "109 passed", "60 subtests", "86%", "44 operations", "18 app_writes", "88 schemas", "365 refs",
+        "27 张表", "28 个触发器", "info.version 0.2.0", "UI_E2E_OK checks=23", "UI_E2E_OK checks=42",
         "test_uc3_review", "ForecastComparison", "getForecastErrorAnalysis", "compareForecasts",
         "参数集版本", "灰度", "回滚", "企业微信", "m4-final",
+        "flood_warnings", "QINGHE_WARNING_THRESHOLDS_PATH",
+        "GET /api/v1/warnings", "POST /api/v1/warnings/{warning_id}/acknowledge",
+        "listWarnings", "acknowledgeWarning",
     ]
     missing_anchors = [a for a in anchors if norm(a) not in compact]
     check(not missing_anchors, "关键实测数字与契约/UC3 锚点", f"缺失 {missing_anchors}")
@@ -178,7 +181,7 @@ def main() -> int:
         if not any(tok in ctx for tok in ("错误说法", "误", "不是", "没有", "错误", "纠错", "翻车")):
             bad_writes.append(ctx.replace("\n", " "))
     check(not bad_writes, "“23 app_writes”仅作为已纠正的错误说法出现", f"可疑 {len(bad_writes)} 处：{bad_writes[:1]}")
-    out(f"[{'PASS' if not bad_writes else 'FAIL'}] 契约计数：23 app_writes 仅作错误说法出现={not bad_writes}；正确口径 17 app_writes 已核验")
+    out(f"[{'PASS' if not bad_writes else 'FAIL'}] 契约计数：23 app_writes 仅作错误说法出现={not bad_writes}；正确口径 18 app_writes 已核验")
 
     stale = [s for s in (
         "82 passed", "83 passed", "v2.2 本次", "23 app_writes /", "UC6 制作",
@@ -193,8 +196,28 @@ def main() -> int:
     check(not missing_boundary, "实现边界/O1–O4 裁剪/通知与删除等限定语", f"缺少 {missing_boundary}")
     out(f"[{'PASS' if not missing_boundary else 'FAIL'}] 边界表述：关键限定词缺失 {missing_boundary or '无'}")
 
+    # O2 warning implementation anchors and removal of the old "notification only" wording.
+    o2_terms = [
+        "6.2.9", "flood_warnings", "flood_warning", "warnings.py", "test_o2_warning.py",
+        "QINGHE_WARNING_THRESHOLDS_PATH",
+        "GET /api/v1/warnings",
+        "POST /api/v1/warnings/{warning_id}/acknowledge",
+        "notifications.jsonl", "flood_warning", "OperationsWorker", "enqueue_flood_warning_notification",
+        "format_wecom_message", "模拟流量", "不单纯依赖",
+    ]
+    missing_o2 = [t for t in o2_terms if t not in all_text]
+    check(not missing_o2, "O2 超警预警实现与接口/配置/通知锚点", f"缺少 {missing_o2}")
+    out(f"[{'PASS' if not missing_o2 else 'FAIL'}] O2 语义锚点：缺失 {missing_o2 or '无'}")
+
+    o2_stale = [s for s in (
+        "O2 仅通知", "不是 O2 的预警判别", "O2 超警判别、整点自动入库",
+        "O2 超警阈值规则与预警闭环", "O2 的超警自动判别、整点自动入库",
+    ) if s in all_text]
+    check(not o2_stale, "旧 O2 未实现/仅通知表述已清除", f"命中 {o2_stale}")
+    out(f"[{'PASS' if not o2_stale else 'FAIL'}] O2 旧表述残留：{o2_stale or '无'}")
+
     # Appendix D evidence snapshot references.
-    for f in ("uc4-pytest.log", "uc4-contract.log", "uc4-ruff.log", "r4-demo.log", "r4-rollout.log", "r4-docs.log", "uc4-coverage.log"):
+    for f in ("v41-pytest.log", "v41-contract.log", "v41-ruff.log", "r4-demo.log", "r4-rollout.log", "v41-docs.log", "v41-coverage.log"):
         check(f in all_text, f"附录 D/正文引用证据快照 {f}", "")
 
     # ---------------- TOC and bookmarks ----------------
@@ -232,7 +255,7 @@ def main() -> int:
     out(f"[{'PASS' if pages >= 100 else 'FAIL'}] PDF 页数：{pages}")
     check(len(pdf_text) > 50000, "PDF 可抽取文本", f"{len(pdf_text)} 字符")
     out(f"[{'PASS' if len(pdf_text) > 50000 else 'FAIL'}] PDF 文本：可抽取 {len(pdf_text)} 字符")
-    missing_pdf_anchors = [a for a in ("103 passed", "60 subtests", "42 operations", "17 app_writes", "84 schemas", "348 refs", "86%", "UC1", "UC5") if norm(a) not in pdf_compact]
+    missing_pdf_anchors = [a for a in ("109 passed", "60 subtests", "44 operations", "18 app_writes", "88 schemas", "365 refs", "86%", "UC1", "UC5") if norm(a) not in pdf_compact]
     check(not missing_pdf_anchors, "PDF 可检索关键数字与用例编号", f"缺少 {missing_pdf_anchors}")
     out(f"[{'PASS' if not missing_pdf_anchors else 'FAIL'}] PDF 关键数字：缺失 {missing_pdf_anchors or '无'}")
 
@@ -281,11 +304,11 @@ def main() -> int:
 
     # ---------------- evidence logs ----------------
     evidence = {
-        "uc4-pytest.log": ["103 passed", "60 subtests passed"],
-        "uc4-contract.log": ["operations=42", "app_writes=17", "schemas=84", "refs=348"],
-        "uc4-coverage.log": ["TOTAL", "86%", "3916", "465", "1058", "213"],
-        "uc4-ruff.log": ["All checks passed"],
-        "r4-docs.log": ["DOCS_CHECK_OK"],
+        "v41-pytest.log": ["109 passed", "60 subtests passed"],
+        "v41-contract.log": ["operations=44", "app_writes=18", "schemas=88", "refs=365"],
+        "v41-coverage.log": ["TOTAL", "86%", "4121", "485", "1130", "229"],
+        "v41-ruff.log": ["All checks passed"],
+        "v41-docs.log": ["DOCS_CHECK_OK"],
     }
     for fname, marks in evidence.items():
         path = BUILD / fname

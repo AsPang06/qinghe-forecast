@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the v4.0 course-review edition of the Phase-2 summary report.
+"""Build the v4.1 course-review edition of the Phase-2 summary report.
 
 The document follows the new nine-chapter outline: it separates course use
 cases (UC1-UC5), functional requirements (FR-01..FR-32), non-functional
@@ -56,12 +56,12 @@ from report_common import (
 )
 
 TITLE = "青河流域洪水预报系统（二期）总结报告"
-VERSION = "v4.0"
+VERSION = "v4.1"
 EDITION = "最终交付版"
 DOCX = REPORT / f"{TITLE}_{VERSION}.docx"
 PDF = REPORT / f"{TITLE}_{VERSION}.pdf"
-MAP_FILE = REPORT / "build" / "v40-pages-actual.json"
-BUILD_LOG = REPORT / "build" / "v40-build.log"
+MAP_FILE = REPORT / "build" / "v41-pages-actual.json"
+BUILD_LOG = REPORT / "build" / "v41-build.log"
 
 ABSTRACT_KEYWORDS = "新安江模型；洪水预报；可追溯预报；方案治理；通知 outbox；课程复盘"
 
@@ -134,7 +134,7 @@ TOC_ENTRIES = [
   ("s93", "9.3 后续路线", 1),
   ("refs", "参考文献", 0),
   ("appA", "附录A SRS精简版", 0),
-  ("appB", "附录B OpenAPI 42个操作与角色矩阵", 0),
+  ("appB", "附录B OpenAPI 44个操作与角色矩阵", 0),
   ("appC", "附录C 运行手册摘要", 0),
   ("appD", "附录D 测试用例与证据索引", 0),
   ("appE", "附录E 黄金数据、参数集与配置", 0),
@@ -302,7 +302,7 @@ def setup_document():
   cap_style.paragraph_format.space_after = Pt(4)
   header = section.header.paragraphs[0]
   header.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-  add_run(header, "青河流域洪水预报系统（二期） / 总结报告（v4.0 最终交付版）", size=8, color=MUTED)
+  add_run(header, "青河流域洪水预报系统（二期） / 总结报告（v4.1 最终交付版）", size=8, color=MUTED)
   para_border(header, "bottom", GRID, "4", "4")
   footer = section.footer.paragraphs[0]
   footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -314,12 +314,12 @@ def setup_document():
   section._sectPr.append(pg)
   now = datetime.now().replace(microsecond=0)
   props = doc.core_properties
-  props.title = TITLE + "（v4.0 最终交付版）"
+  props.title = TITLE + "（v4.1 最终交付版）"
   props.subject = "青河流域洪水预报系统（二期）课程复盘：需求、设计、实现、测试与证据"
   props.author = "青河流域洪水预报系统二期项目组"
   props.last_modified_by = "青河流域洪水预报系统二期项目组"
   props.keywords = "新安江模型; 洪水预报; 可追溯预报; 方案治理; 通知 outbox; 课程复盘"
-  props.comments = "v4.0 最终交付版：9章、参考文献、附录A–G；按统一编号、交付结果与可复核实测口径编排。"
+  props.comments = "v4.1 最终交付版：9章、参考文献、附录A–G；按统一编号、交付结果与可复核实测口径编排。"
   props.category = "项目总结报告"
   props.revision = 4
   props.created = now
@@ -336,7 +336,7 @@ def cover(doc):
   p = doc.add_paragraph()
   p.paragraph_format.space_before = Pt(22)
   p.paragraph_format.space_after = Pt(8)
-  add_run(p, "QH–P2 / REPORT–004 / v4.0", size=11, bold=True, color=TEAL)
+  add_run(p, "QH–P2 / REPORT–004 / v4.1", size=11, bold=True, color=TEAL)
   p = doc.add_paragraph()
   p.paragraph_format.space_before = Pt(28)
   p.paragraph_format.space_after = Pt(0)
@@ -364,7 +364,7 @@ def cover(doc):
     ("版本 / 修订", f"{VERSION} / {EDITION}"),
     ("报告状态", "最终交付版：摘要、报告说明、第 1–9 章、参考文献、附录 A–G（含交付成果与验收记录）"),
     ("编制单位", "青河流域洪水预报系统二期项目组"),
-    ("证据时点", "2026-12-30；GitHub Actions 的 verify 与 container-build-and-http 双作业均成功；封版标签 m4-final 指向通过验证的提交"),
+    ("证据时点", "2026-12-31；GitHub Actions 的 verify 与 container-build-and-http 双作业均成功；封版标签 m4-final 指向通过验证的提交；界面截图与真实送达专项保留 2026-12-30"),
     ("阅读范围", "课程评审、项目交付与内部复核；不构成生产上线、容量或安全认证结论"),
   ]
   table = doc.add_table(rows=0, cols=2)
@@ -404,7 +404,7 @@ def cover(doc):
     table.columns[i].width = Cm(width)
   p = doc.add_paragraph()
   p.paragraph_format.space_before = Pt(26)
-  add_run(p, "内部资料 · 最终交付版 v4.0 · 验证证据与运行命令见第 7 章及附录 D", size=8.2, color=MUTED)
+  add_run(p, "内部资料 · 最终交付版 v4.1 · 验证证据与运行命令见第 7 章及附录 D", size=8.2, color=MUTED)
 
 
 def abstract(doc):
@@ -414,8 +414,8 @@ def abstract(doc):
   add_run(p, "ABSTRACT", size=9, bold=True, color=GOLD)
   P(doc, "青河流域洪水预报系统（二期）在一期三水源新安江模型、冻结参数集与四场历史洪水资料的基础上，建成了覆盖“资料接入与质控—模型与方案治理—起报与回放—异步计算—复核签发与更正—通知投递—监控审计”的单机业务闭环，以及服务管理员、预报员、值班长和巡检员四类角色的 Web 工作台。系统以冻结输入快照、版本化方案修订、不可变正式产品、同事务审计与哈希链为核心约束，使一次预报从输入到签发均可追溯、可回放、可复核。")
   P(doc, "本报告统一了全文口径：UC1–UC5 仅表示课件第 11 页的五项用例；FR-01–FR-32 为报告口径的功能需求；NFR-01–NFR-13 对应性能、时效、可用、安全、审计、可维护六类非功能需求；M1–M5 与 O1–O4 保持课件原义；E-01–E-04 为项目扩展。全文给出角色权限、用例、数据流、架构决策、部署与领域模型、关键机制、接口契约、实现边界和逐条验收证据。")
-  P(doc, "交付版本实测结果：pytest 为 103 passed、60 subtests passed、0 failed、0 skipped；分支综合覆盖率为 86%（3916 statements、465 missed、1058 branches、213 partial），覆盖率门禁 --fail-under=80 通过；OpenAPI 3.1 契约校验为 42 operations、17 app_writes、84 schemas、348 refs，info.version 为 0.2.0；SQLite 为 26 张业务/治理表与 27 个不可变触发器。四场黄金回归 4/4 通过，指标与冻结基线一致。无头 Edge 实测课程 UC3 对比与误差分析 23 项检查通过，基础工作台 42 项检查通过；调度、排队初态校正与受控删除控件 24 项检查通过。GitHub Actions 的 verify 与 container-build-and-http 两个作业均成功，封版标签 m4-final 指向通过验证的提交（见附录 G）。")
-  P(doc, "实现边界如下：课程 UC3 已实现只读对比和误差分析 CSV；参数集版本登记、灰度发布、晋升、回滚与方案版本绑定已实现，运行期可登记经校验的 YAML 参数集新版并冻结到预报，模型内核代码仍随仓库发布、不热加载；企业微信群机器人已把质控 P1 告警送达真实值班群，单次端到端约 0.4 秒；调度、排队初态校正与受控删除控件已在真实无头 Edge 中完成 24 项验证；本机负载、并发与资源读数已实测，99.9% 可用率与审计五年留存两项移出验收范围（见附录 G），系统不作生产 SLA 承诺。O1 实时滚动校正、O2 的超警自动判别与 O3 集合预报未实现；系统没有消息队列、微服务网关或 DLQ/人工重放界面，通知为数据库 outbox（本地 JSONL 必投、普通 webhook 可选、企业微信群机器人可选），整点遥测入库 10 分钟目标仍缺少真实遥测接入。")
+  P(doc, "交付版本实测结果：pytest 为 109 passed、60 subtests passed、0 failed、0 skipped；分支综合覆盖率为 86%（4121 statements、485 missed、1130 branches、229 partial），覆盖率门禁 --fail-under=80 通过；OpenAPI 3.1 契约校验为 44 operations、18 app_writes、88 schemas、365 refs，info.version 为 0.2.0；SQLite 为 27 张业务/治理表与 28 个不可变触发器。四场黄金回归 4/4 通过，指标与冻结基线一致。无头 Edge 实测课程 UC3 对比与误差分析 23 项检查通过，基础工作台 42 项检查通过；调度、排队初态校正与受控删除控件 24 项检查通过。GitHub Actions 的 verify 与 container-build-and-http 两个作业均成功，封版标签 m4-final 指向通过验证的提交（见附录 G）。")
+  P(doc, "实现边界如下：课程 UC3 已实现只读对比和误差分析 CSV；参数集版本登记、灰度发布、晋升、回滚与方案版本绑定已实现，运行期可登记经校验的 YAML 参数集新版并冻结到预报，模型内核代码仍随仓库发布、不热加载；企业微信群机器人已把质控 P1 告警送达真实值班群，单次端到端约 0.4 秒；调度、排队初态校正与受控删除控件已在真实无头 Edge 中完成 24 项验证；本机负载、并发与资源读数已实测，99.9% 可用率与审计五年留存两项移出验收范围（见附录 G），系统不作生产 SLA 承诺。O1 实时滚动校正、O3 集合预报未实现；O2 已基于模拟流量与 YAML 阈值实现超警自动判别、预警记录与通知（预报成功同事务触发，可由 inspector 确认，企业微信文案已测试）。系统没有消息队列、微服务网关或 DLQ/人工重放界面，通知为数据库 outbox（四类业务事件，本地 JSONL 必投、普通 webhook 可选、企业微信群机器人可选），整点遥测入库 10 分钟目标仍缺少真实遥测接入。")
   p = doc.add_paragraph()
   p.paragraph_format.space_before = Pt(8)
   add_run(p, "关键词：", size=10, bold=True, color=TEAL)
@@ -425,22 +425,22 @@ def abstract(doc):
 def preface(doc):
   H1("preface", "报告说明与阅读口径")
   K(doc, "交付定位与一页结论", [
-    "交付定位：v4.0 是最终交付版，覆盖需求与设计、数值基础、系统实现、质量验证与课程对照，并在附录 G 汇总交付成果、验收证据与能力边界。",
-    "交付结果：103 passed / 60 subtests；86% 分支综合覆盖率；42 operations / 17 app_writes / 84 schemas / 348 refs；26 张表 / 27 个触发器；UC1–UC5 与报告口径 FR-01–FR-32、NFR-01–NFR-13 全量对照；仓库现行 SRS 采用 FR-01–FR-28、NFR-01–NFR-06，编号映射见附录 G。",
+    "交付定位：v4.1 是最终交付版，覆盖需求与设计、数值基础、系统实现、质量验证与课程对照，并在附录 G 汇总交付成果、验收证据与能力边界。",
+    "交付结果：109 passed / 60 subtests；86% 分支综合覆盖率；44 operations / 18 app_writes / 88 schemas / 365 refs；27 张表 / 28 个触发器；UC1–UC5 与报告口径 FR-01–FR-32、NFR-01–NFR-13 全量对照；仓库现行 SRS 采用 FR-01–FR-28、NFR-01–NFR-06，编号映射见附录 G。",
     "边界先行：实现、裁剪与已移出验收的项集中写在 6.6、7.6、9.2、表 8-3 与附录 G；本地与单机实测结果不作为生产 SLA 结论。",
   ])
-  P(doc, "本报告的验证结果以仓库内可复核文件为准：测试、契约与覆盖率日志在 report/build/ 下，运行命令见 7.7 与附录 C；界面截图与端到端日志来自 _evidence/forecast-review/、_evidence/r6-browser-controls/ 与 _evidence/r8-wecom-latency/。正文结果均对应 2026-12-30 的 v4.0 交付版本。")
+  P(doc, "本报告的验证结果以仓库内可复核文件为准：测试、契约与覆盖率日志在 report/build/ 下，运行命令见 7.7 与附录 C；界面截图与端到端日志来自 _evidence/forecast-review/、_evidence/r6-browser-controls/ 与 _evidence/r8-wecom-latency/。正文结果均对应 2026-12-31 的 v4.1 交付版本（界面截图与真实送达专项证据保留于 2026-12-30）。")
   P(doc, "阅读顺序建议：课程评审先看摘要、第 3 章质量保证与交付状态、第 4 章需求分析、第 5 章系统设计、第 8 章课程要求对照与附录 A；工程复核从第 2 章数值基础、第 6 章实现边界、第 7 章测试与证据索引进入；运行维护使用附录 C。")
   p = doc.add_paragraph()
   p.paragraph_format.space_before = Pt(4)
   add_run(p, "阅读口径", size=11, bold=True, color=DEEP)
   BL(doc,
-    "版本口径：正文以 v4.0 为准，全部结果、图表与契约计数均采用当前交付版本的数据。",
+    "版本口径：正文以 v4.1 为准，全部结果、图表与契约计数均采用当前交付版本的数据。",
     "编号口径：UC 只表示课件用例；FR 表示功能需求；NFR 表示六类非功能需求；M 为必做、O 为选做、E 为扩展。第 4 章与附录 A 采用报告口径 FR-01–FR-32、NFR-01–NFR-13，便于与课程要求逐条对照；仓库 docs/SRS.md 采用 FR-01–FR-28、NFR-01–NFR-06，两套编号的对应见附录 G，编号差异不代表需求缺失。",
     "角色口径：只使用 admin、forecaster、chief、inspector 四种角色，与代码、契约、测试和页面一致。",
     "参数口径：16 个模型参数严格写为 K/WUM/WLM/WDM/C/B/IM/SM/EX/KI/KG/CS/CI/CG/KE/X。已有参数集记录不可改删；管理员可在运行期登记新的参数集版本（同一版本键幂等、载荷冲突返回 409），经真实模型服务校验后用于有界灰度、晋升与回滚；预报冻结所选版本，已生成预报不因后续治理动作而改变。模型内核代码版本仍随仓库发布与启动登记，不提供上传或热加载。",
-    "数字口径：17 app_writes 是应用层 POST/DELETE 操作数，不是数据库表数；26/27 分别是业务/治理表数与不可变触发器数；两者不可互换。",
-    "证据口径：第 7 章区分“已实现并实测”“专项验证”和“冻结基线”三类证据。103 项测试、86% 分支覆盖率、契约校验、参数集版本治理演示、调度控件与两项无头 Edge 实测、企业微信真实送达、本机负载读数及 GitHub Actions 双作业结果共同构成当前交付证据；生产 SLA 与未实现能力另行明确标注。")
+    "数字口径：18 app_writes 是应用层 POST/DELETE 操作数，不是数据库表数；27/28 分别是业务/治理表数与不可变触发器数；两者不可互换。",
+    "证据口径：第 7 章区分“已实现并实测”“专项验证”和“冻结基线”三类证据。109 项测试、86% 分支覆盖率、契约校验、参数集版本治理演示、调度控件与两项无头 Edge 实测、企业微信真实送达、本机负载读数及 GitHub Actions 双作业结果共同构成当前交付证据；生产 SLA 与未实现能力另行明确标注。")
 
 
 def toc(doc, page_map):
@@ -492,21 +492,21 @@ def chapter1(doc):
   p.paragraph_format.space_before = Pt(3)
   add_run(p, "范围外（未实现或明确裁剪）", size=10.3, bold=True, color=GOLD)
   BL(doc,
-    "O1 实时滚动校正、O2 超警自动判别与预警发布、O3 集合预报；O2 只覆盖业务事件消息通知；O4 基础 Web 工作台已交付。",
-    "真实遥测/整点自动入库、消息队列、微服务网关、DLQ 与人工重放界面；企业微信群机器人仅验证质控P1单次真实送达，不包含超警阈值自动判别或站群管理。",
+    "O1 实时滚动校正、O3 集合预报未实现；O2 已基于模拟流量与 YAML 阈值实现超警自动判别、不可变预警记录、确认与消息通知；O4 基础 Web 工作台已交付。",
+    "真实遥测/整点自动入库、水位与多指标预警、短信/邮件/水情平台联动、消息队列、微服务网关、DLQ 与人工重放界面；企业微信群机器人已验证质控 P1 真实送达（约 0.4 秒），超警通知文案与 outbox 由测试覆盖，但不包含站群管理或外部回执闭环。",
     "模型代码运行期上传/热加载、自动训练/模型发布流水线；参数集仍为 Git 管理的 YAML，新版本经校验后登记，灰度只切换已登记的冻结参数集。",
     "长稳、容量、高可用与渗透测试/安全认证；99.9% 可用率与审计强制保留五年移出验收范围，系统不宣称生产 SLA；定时异地备份。")
   H2("s13", "1.3 交付成果总览")
-  P(doc, "v4.0 的交付物由“系统实现 + 契约 + 证据 + 文档”四部分组成。系统实现为模块化单体应用与独立模型服务；契约为 OpenAPI 3.1（info.version 0.2.0）与 SQLite 26 张业务/治理表；证据为 103 项 pytest、86% 分支综合覆盖率、契约校验与两项无头 Edge 实测；文档为代码内工具脚本、本报告及其附录。")
-  T(doc, "表 1-1 v4.0 交付成果与当前核验口径", [
-    "维度", "交付内容", "当前核验结果（2026-12-30 本地）", "证据位置",
+  P(doc, "v4.1 的交付物由“系统实现 + 契约 + 证据 + 文档”四部分组成。系统实现为模块化单体应用与独立模型服务；契约为 OpenAPI 3.1（info.version 0.2.0）与 SQLite 27 张业务/治理表；证据为 109 项 pytest、86% 分支综合覆盖率、契约校验与两项无头 Edge 实测；文档为代码内工具脚本、本报告及其附录。")
+  T(doc, "表 1-1 v4.1 交付成果与当前核验口径", [
+    "维度", "交付内容", "当前核验结果（2026-12-31 本地）", "证据位置",
   ], [
     ("数值基础", "三水源新安江模型、16 参数、四场冻结资料与一期参数集", "16 参数冻结；pytest 运行四场回归 4/4，与冻结基线 JSON 一致", "data/golden、configs/params、第 2 章"),
-    ("业务系统", "资料质控、方案治理、起报回放、异步预报、调度与校正、签发更正、通知、监控、审计", "四角色工作台、26 张表、27 个不可变触发器", "src/qinghe、web/、第 5–6 章"),
-    ("接口契约", "OpenAPI 3.1，42 个操作、17 个应用写操作，RBAC 与信任边界", "42 operations / 17 app_writes / 84 schemas / 348 refs", "openapi.yaml、report/build/uc4-contract.log"),
-    ("自动化测试", "后端单元/集成测试、课程 UC3 验收测试", "103 passed / 60 subtests / 0 failed / 0 skipped；覆盖率 86%", "tests/、report/build/uc4-pytest.log、uc4-coverage.log"),
+    ("业务系统", "资料质控、方案治理、起报回放、异步预报、调度与校正、签发更正、通知、监控、审计", "四角色工作台、27 张表、28 个不可变触发器", "src/qinghe、web/、第 5–6 章"),
+    ("接口契约", "OpenAPI 3.1，44 个操作、18 个应用写操作，RBAC 与信任边界", "44 operations / 18 app_writes / 88 schemas / 365 refs", "openapi.yaml、report/build/v41-contract.log"),
+    ("自动化测试", "后端单元/集成测试、课程 UC3 验收测试", "109 passed / 60 subtests / 0 failed / 0 skipped；覆盖率 86%", "tests/、report/build/v41-pytest.log、v41-coverage.log"),
     ("界面实测", "无头 Edge 真实浏览器路径", "UC3 23 checks / 1 screenshot；基础回归 42 checks / 9 screenshots；控件专项 24 checks / 3 screenshots", "_evidence/forecast-review/、_evidence/forecast-review/regression-ui/、_evidence/r6-browser-controls/"),
-    ("文档与报告", "v4.0 DOCX/PDF、构建与核验脚本、附录 A–G", "DOCX/PDF 均由工具生成并核验，核验日志 report/build/v40-report-check.log", "tools/build_report_v4.py、tools/check_report_v4.py"),
+    ("文档与报告", "v4.1 DOCX/PDF、构建与核验脚本、附录 A–G", "DOCX/PDF 均由工具生成并核验，核验日志 report/build/v41-report-check.log", "tools/build_report_v4.py、tools/check_report_v4.py"),
   ], [1.9, 5.0, 6.2, 3.4], font_size=8.1)
   P(doc, "需要强调，交付成果并不是“功能清单的堆砌”。系统在数据层用不可变触发器保护快照、过程线、指标、审计与产品；在服务层用同一事务把状态、审计、幂等键与通知 outbox 绑定；在接口层用角色白名单拒绝越权写操作；在前端只做同源渲染与交互。三层共同支撑了“谁在何时基于哪一版输入做了什么”的主问题。")
   H2("s14", "1.4 统一编号与阅读规则")
@@ -518,14 +518,14 @@ def chapter1(doc):
     ("FR-01–FR-32", "本项目功能需求，按认证、资料、方案、预报、调度、结果、产品、治理八个域组织", "FR 不是课件用例，也不是接口 operationId"),
     ("NFR-01–NFR-13", "按课件第 14 页性能、时效、可用、安全、审计、可维护六类映射的非功能需求", "每项写明实测或裁剪，不把目标写成已达成"),
     ("M1–M5", "仅课件第 44 页必做功能：M1 数据入库与质控、M2 预报流水线、M3 结果管理、M4 方案管理、M5 留痕", "四周阶段一律称“里程碑 1–4”，不用 M 指代时间"),
-    ("O1–O4", "课件选做原义：O1 实时校正、O2 预警推送（超警自动判别 + 消息通知）、O3 集合预报、O4 Web 界面（基础工作台）", "O2 只实现消息通知，不等同于预警判别；O1/O3 未实现；O4 已交付"),
-    ("E-01–E-04", "项目扩展：E-01 自动调度与游标/排队初态校正、E-02 监控健康检查审计与通知、E-03 受控删除未使用方案、E-04 认证会话与四角色最小权限", "扩展不等于课件选做；O2 的业务事件通知与 E-02 的投递机制共用 outbox，但不构成预警"),
+    ("O1–O4", "课件选做原义：O1 实时校正、O2 预警推送（超警自动判别 + 消息通知）、O3 集合预报、O4 Web 界面（基础工作台）", "O2 已实现模拟流量阈值自动判别、预警确认与消息通知；O1/O3 未实现；O4 已交付"),
+    ("E-01–E-04", "项目扩展：E-01 自动调度与游标/排队初态校正、E-02 监控健康检查审计与通知、E-03 受控删除未使用方案、E-04 认证会话与四角色最小权限", "扩展不等于课件选做；E-02 的监控通知与 O2 的超警通知共用 outbox，O2 的判别逻辑独立在 warnings.py"),
     ("角色", "admin、forecaster、chief、inspector", "只使用这四个英文标识；不出现历史角色别名"),
     ("参数", "K/WUM/WLM/WDM/C/B/IM/SM/EX/KI/KG/CS/CI/CG/KE/X", "不出现历史错误写法；KE 为马斯京根传播时间(h)，X 为楔蓄权重(0–0.5)"),
     ("参数集", "param_sets：已登记记录为冻结 YAML 快照，记录级不可改删", " 允许登记新版本并经灰度方案绑定；同一 name+version 冲突 409、载荷幂等；不可原地热改 YAML；预报/产品/方案修订照常有状态"),
     ("导出", "逐时段 CSV（/export）与误差分析 CSV（/error-analysis）；对比接口只读", "不把对比接口误称为第三种导出；两类导出均不写业务表"),
-    ("契约计数", "42 operations / 17 app_writes / 84 schemas / 348 refs", "17 app_writes 是应用层写操作数；26/27 是表数/触发器数，二者不互换"),
-    ("版本与证据", "v4.0 最终交付版；验证证据时点为 2026-12-30", "冻结基线证据明确标注；GitHub Actions 双作业通过；所有数字与当前交付版本一致"),
+    ("契约计数", "44 operations / 18 app_writes / 88 schemas / 365 refs", "18 app_writes 是应用层写操作数；27/28 是表数/触发器数，二者不互换"),
+    ("版本与证据", "v4.1 最终交付版；验证证据时点为 2026-12-31", "冻结基线证据明确标注；GitHub Actions 双作业通过；所有数字与当前交付版本一致"),
   ], [1.9, 8.3, 6.3], font_size=8.0)
 
 
@@ -587,7 +587,7 @@ def chapter2(doc):
     "实现位置：src/xaj/model.py 的产流/汇流过程与 tests/test_water_balance.py 的守恒测试；测试覆盖所有场次及极端边界。",
     "验收含义：二期数值回归 4/4 通过且水量闭合；该结论只说明记账修正没有破坏既有拟合与守恒，不构成对新资料外推能力的证明。")
   H2("s24", "2.4 二期回归与数值证据")
-  P(doc, "四场冻结回归按“当前 DC 相对基线 DC 的降幅不超过 0.01”判定。pytest 的 tests/test_regression_gate.py::test_real_four_event_regression 调用 regression.run_regression()，四场逐项断言与单场 subTest 均通过，最大 DC 降幅出现在 event3，为 1.48×10⁻⁵，远小于 0.01 阈值；event1 DC 为 0.99973309，event4 DC 为 0.99906088，与冻结基线 JSON 完全一致。独立回归结果以 report/build/v40-regression.json 保存，便于复核。")
+  P(doc, "四场冻结回归按“当前 DC 相对基线 DC 的降幅不超过 0.01”判定。pytest 的 tests/test_regression_gate.py::test_real_four_event_regression 调用 regression.run_regression()，四场逐项断言与单场 subTest 均通过，最大 DC 降幅出现在 event3，为 1.48×10⁻⁵，远小于 0.01 阈值；event1 DC 为 0.99973309，event4 DC 为 0.99906088，与冻结基线 JSON 完全一致。独立回归结果以 report/build/v41-regression.json 保存，便于复核。")
   T(doc, "表 2-4 四场冻结回归的门禁结果（交付版本运行）", [
     "场次", "角色", "基线 DC", "当前 DC（运行）", "DC 降幅", "当前 RMSE(m³/s)", "门禁", "证据属性",
   ], [
@@ -596,7 +596,7 @@ def chapter2(doc):
     ("event3", "率定 3", "0.999730", "0.999715", "0.0000148", "3.0939", "PASS", "pytest 运行"),
     ("event4", "独立检验", "0.999056", "0.999061", "-0.0000045", "3.4884", "PASS", "pytest 运行"),
   ], [1.25, 1.45, 1.95, 2.35, 2.05, 2.4, 1.2, 1.8], align=["center", "center", "right", "right", "right", "right", "center", "center"], font_size=7.9)
-  N(doc, "数据来源：tests/test_regression_gate.py（交付版本运行）、report/build/v40-regression.json 与 data/golden/baseline.json。门禁规则：fail if reference_dc − current_dc > 0.01，每场独立判定。")
+  N(doc, "数据来源：tests/test_regression_gate.py（交付版本运行）、report/build/v41-regression.json 与 data/golden/baseline.json。门禁规则：fail if reference_dc − current_dc > 0.01，每场独立判定。")
   P(doc, "数值证据的边界需要单独说明：第一，全部四场为合成资料，长度固定为 40 时段、步长 6 小时，模型没有接入实时遥测，也没有滚动修正；第二，精度高是因为冻结基线与率定参数来自同一批资料，独立检验场只有一场；第三，水量平衡与异步业务系统通过输入快照与参数版本解耦；系统允许在运行期登记新参数集版本并按方案做有界灰度/晋升/回滚，但每条预报冻结提交时选中的版本，已生成预报不会因后续治理动作而改变；不存在原地热改 YAML 或在线自动调优，模型内核代码仍随仓库发布。第 3 章将说明，工程上用“冻结记录 + 版本化方案 + 不可变快照 + 显式灰度”守住这些边界。")
 
 
@@ -627,19 +627,19 @@ def chapter3(doc):
         ("参数集版本治理", "版本登记、灰度分桶、晋升、回滚、版本冻结与审计", "tests/test_r4_rollout.py（4 项）", "4 passed"),
         ("课程 UC3 复盘", "两条成功预报对比、逐时段 CSV、误差分析 CSV 与下载内容", "tests/test_uc3_review.py（5 项）", "5 passed"),
         ("契约、部署与文档资产", "OpenAPI 路径与角色、部署文件、脚本、文档链接与报告结构", "tests/test_backend.py、tests/test_deploy_assets.py 与 tools/validate_contract.py", "全部通过"),
-        ("合计", "全部测试函数与子测试", "103 个测试函数、60 个 subtests", "0 failed / 0 skipped"),
+        ("合计", "全部测试函数与子测试", "109 个测试函数、60 个 subtests", "0 failed / 0 skipped"),
     ], [2.4, 6.0, 4.5, 1.7], font_size=8.0)
-    N(doc, "说明：103 是 pytest 测试函数数，60 subtest 指子测试数，两者不相加折算。分支综合覆盖率为 86%，其余指标由覆盖率日志、契约日志与界面实测记录分别保存。")
+    N(doc, "说明：109 是 pytest 测试函数数，60 subtest 指子测试数，两者不相加折算。分支综合覆盖率为 86%，其余指标由覆盖率日志、契约日志与界面实测记录分别保存。")
     H2("s33", "3.3 关键质量属性验证")
     P(doc, "质量属性不能只靠“功能可用”推断，需要针对正确性、一致性、可靠性、不可变性、可用性、运维性与可维护性分别给出可检查证据。下列七项验证覆盖系统的关键风险面。")
     H3(doc, "3.3.1 数值正确性")
     P(doc, "模型采用冻结的三水源新安江参数集与四场洪水资料，四场冻结回归按“当前 DC 相对基线 DC 的降幅不超过 0.01”判定，结果 4/4 通过，最大降幅为 1.48×10⁻⁵（event3），event4 降幅为负值并保持独立检验意义。水量平衡测试验证产流、汇流与蒸散发在长序列与极端边界下的守恒关系；率定与冻结基线只读，运行期只允许登记新的参数集版本，不修改既有版本。")
     H3(doc, "3.3.2 契约与权限一致性")
-    P(doc, "OpenAPI 3.1 契约以 info.version 0.2.0 固定，validate_contract.py 校验路径、方法、operationId、schema 与角色矩阵。交付结果为 42 operations、17 app_writes、84 schemas、348 refs；其中 17 app_writes 是非登录、非健康检查、非模型服务的应用层 POST/DELETE 操作数，不是数据库表数。契约测试保证每个受保护操作的角色白名单与路由一致，越权访问返回 403，用户、方案与产品的数据归属在服务端判定。")
+    P(doc, "OpenAPI 3.1 契约以 info.version 0.2.0 固定，validate_contract.py 校验路径、方法、operationId、schema 与角色矩阵。交付结果为 44 operations、18 app_writes、88 schemas、365 refs；其中 18 app_writes 是非登录、非健康检查、非模型服务的应用层 POST/DELETE 操作数，不是数据库表数。契约测试保证每个受保护操作的角色白名单与路由一致，越权访问返回 403，用户、方案与产品的数据归属在服务端判定。")
     H3(doc, "3.3.3 异步可靠性与幂等")
     P(doc, "预报提交采用幂等键与持久化任务状态，同一幂等键重放返回原结果；任务认领通过条件更新保证 queued→running 只发生一次，attempt_count 与 next_retry_at 随事务持久化，默认最多 3 次总尝试（首次加 2 次重试），退避有界。成功预报在同一事务写入快照、过程线、指标与产品引用；不可重试错误直接 failed，重试耗尽同样 failed，均不产生产品。调度游标持久化、到期触发、连续成功窗口以及 blocked/exhausted 分支均有测试。")
     H3(doc, "3.3.4 数据不可变与可追溯")
-    P(doc, "SQLite 共 26 张业务与治理表，27 个触发器保护 14 张关键表中的快照、过程线、指标、审计、产品与幂等记录，除质控告警的部分更新外禁止改写或删除。方案以修订递增、激活与回滚写审计；预报提交时冻结参数集与模型版本，已生成预报不会因后续升级或治理变化而改变；产品签发与更正保留前序产品链，更正不覆盖原记录。审计日志按哈希链串联，admin 可校验链完整性，关键写操作与幂等键在同一事务内落库。")
+    P(doc, "SQLite 共 27 张业务与治理表，28 个触发器保护 14 张关键表中的快照、过程线、指标、审计、产品与幂等记录，除质控告警的部分更新外禁止改写或删除。方案以修订递增、激活与回滚写审计；预报提交时冻结参数集与模型版本，已生成预报不会因后续升级或治理变化而改变；产品签发与更正保留前序产品链，更正不覆盖原记录。审计日志按哈希链串联，admin 可校验链完整性，关键写操作与幂等键在同一事务内落库。")
     H3(doc, "3.3.5 界面可用性")
     P(doc, "界面采用同源 HTML/CSS/JavaScript 与 ECharts，浏览器不直连数据库或模型服务，角色菜单与操作按钮由服务端权限决定。真实无头 Edge 端到端验证覆盖三类场景：课程 UC3 历史场次对比、逐时段 CSV 与误差分析 CSV 导出共 23 项检查；调度游标、排队初态校正与受控删除控件共 24 项检查；基础工作台 42 项检查与 9 张截图。页面覆盖规则说明、错误分支、只读与权限限制；输入框、下拉框、日期与数字格式均校验后提交。验证截图与 JSON 记录保存于 _evidence/forecast-review/、_evidence/r6-browser-controls/。")
     H3(doc, "3.3.6 部署与运维")
@@ -649,42 +649,42 @@ def chapter3(doc):
     H2("s34", "3.4 质量门禁与验证结果")
     P(doc, "质量门禁按“门禁—判定规则—交付结果—证据”四列管理，只有全部通过才允许发布。表 3-3 给出当前交付版本各门禁的最终结果；门禁不依赖人工目测，任何一项失败都会阻止报告或镜像作为交付版本发布。")
     T(doc, "表 3-3 质量门禁、判定规则与交付结果", [
-        "门禁", "判定规则", "交付结果（2026-12-30）", "证据",
+        "门禁", "判定规则", "交付结果（2026-12-31）", "证据",
     ], [
-        ("测试与覆盖率", "pytest 全通过且无跳过；覆盖率 --fail-under=80", "103 passed / 60 subtests / 0 failed / 0 skipped；综合覆盖率 86%", "report/build/uc4-pytest.log、uc4-coverage.log"),
-        ("接口契约", "validate_contract 成功且 operations/schemas/refs 与报告一致", "42 operations / 17 app_writes / 84 schemas / 348 refs；info.version 0.2.0", "report/build/uc4-contract.log"),
-        ("数值回归", "四场 current_dc ≥ reference_dc − 0.01；水量闭合", "4/4 PASS，最大 DC 降幅 1.48×10⁻⁵；水量平衡测试通过", "report/build/v40-regression.json、tests/test_regression_gate.py"),
+        ("测试与覆盖率", "pytest 全通过且无跳过；覆盖率 --fail-under=80", "109 passed / 60 subtests / 0 failed / 0 skipped；综合覆盖率 86%", "report/build/v41-pytest.log、v41-coverage.log"),
+        ("接口契约", "validate_contract 成功且 operations/schemas/refs 与报告一致", "44 operations / 18 app_writes / 88 schemas / 365 refs；info.version 0.2.0", "report/build/v41-contract.log"),
+        ("数值回归", "四场 current_dc ≥ reference_dc − 0.01；水量闭合", "4/4 PASS，最大 DC 降幅 1.48×10⁻⁵；水量平衡测试通过", "report/build/v41-regression.json、tests/test_regression_gate.py"),
         ("界面路径", "无头 Edge 按真实操作脚本执行，失败即非零退出", "课程 UC3 23 项、控件 24 项、基础工作台 42 项检查全部通过", "_evidence/forecast-review/、_evidence/r6-browser-controls/"),
-        ("静态检查", "Ruff 对全部源码、测试与脚本无告警", "All checks passed!", "report/build/uc4-ruff.log"),
-        ("文档与报告", "本地链接、数字口径、DOCX/PDF 结构与字体全部通过", "DOCS_CHECK_OK；报告检查 50/50 PASS；PDF 字体全部嵌入", "report/build/r4-docs.log、report/build/v40-report-check.log"),
+        ("静态检查", "Ruff 对全部源码、测试与脚本无告警", "All checks passed!", "report/build/v41-ruff.log"),
+        ("文档与报告", "本地链接、数字口径、DOCX/PDF 结构与字体全部通过", "DOCS_CHECK_OK；报告检查全部 PASS；PDF 字体全部嵌入", "report/build/v41-docs.log、report/build/v41-report-check.log"),
         ("持续集成与封版", "托管 CI 的 verify 与 container-build-and-http 均成功", "两个作业 success；封版标签 m4-final 指向通过验证的提交", "GitHub Actions 记录"),
     ], [1.9, 3.6, 5.6, 3.5], font_size=7.9)
-    P(doc, "门禁联动保证统计数字可对账：103 个测试函数与 60 个 subtests 分别计数，42 个 OpenAPI 操作、84 个 schema、348 个引用与契约日志一致；数据库对象为 26 张表与 27 个触发器，不与应用写操作数混用。数值回归在每次全量 pytest 中运行，且另存 v40-regression.json 作为机器可读证据。")
+    P(doc, "门禁联动保证统计数字可对账：109 个测试函数与 60 个 subtests 分别计数，44 个 OpenAPI 操作、88 个 schema、365 个引用与契约日志一致；数据库对象为 27 张表与 28 个触发器，不与应用写操作数混用。数值回归在每次全量 pytest 中运行，且另存 v41-regression.json 作为机器可读证据。")
     H2("s35", "3.5 验证证据与可复现性")
-    P(doc, "证据分为当前实测、专项验证与冻结基线三类，正文中的关键数字均能追溯到稳定日志、JSON 结果、界面截图或代码测试。当前实测指自动化测试、覆盖率、契约、静态检查、界面与托管 CI 的直接结果；专项验证指参数集版本治理演示、企业微信真实送达与本机负载观测；冻结基线指一期正式报告的本地 HTTP、容器、备份恢复、早期回归 JSON 与截图，仅用于说明数值与部署基线，不作为 v4.0 当前测试结果。")
+    P(doc, "证据分为当前实测、专项验证与冻结基线三类，正文中的关键数字均能追溯到稳定日志、JSON 结果、界面截图或代码测试。当前实测指自动化测试、覆盖率、契约、静态检查、界面与托管 CI 的直接结果；专项验证指参数集版本治理演示、企业微信真实送达与本机负载观测；冻结基线指一期正式报告的本地 HTTP、容器、备份恢复、早期回归 JSON 与截图，仅用于说明数值与部署基线，不作为 v4.1 当前测试结果。")
     T(doc, "表 3-4 验证证据类别与来源", [
         "证据类别", "存放位置或来源", "内容",
     ], [
-        ("自动化测试", "report/build/uc4-pytest.log、uc4-coverage.log", "103 passed / 60 subtests；分支综合覆盖率 86%；未覆盖分支清单"),
-        ("契约与静态检查", "report/build/uc4-contract.log、uc4-ruff.log", "42/17/84/348 契约计数、角色矩阵、Ruff 无告警"),
-        ("数值回归", "report/build/v40-regression.json", "四场 DC 与 RMSE、门禁判定、水量平衡结果"),
+        ("自动化测试", "report/build/v41-pytest.log、v41-coverage.log", "109 passed / 60 subtests；分支综合覆盖率 86%；未覆盖分支清单"),
+        ("契约与静态检查", "report/build/v41-contract.log、v41-ruff.log", "44/18/88/365 契约计数、角色矩阵、Ruff 无告警"),
+        ("数值回归", "report/build/v41-regression.json", "四场 DC 与 RMSE、门禁判定、水量平衡结果"),
         ("界面与专项验证", "_evidence/forecast-review/、_evidence/r6-browser-controls/、_evidence/r8-wecom-latency/、_evidence/r9-nfr/", "无头 Edge 操作日志与截图、通知真实送达时延记录、本机负载读数"),
-        ("文档与报告核验", "report/build/r4-docs.log、v40-report-check.log、report/", "DOCS_CHECK_OK、报告 50/50 PASS、PDF/DOCX 与嵌入字体"),
+    ("文档与报告核验", "report/build/v41-docs.log、v41-report-check.log、report/", "DOCS_CHECK_OK、报告 52/52 PASS、PDF/DOCX 与嵌入字体"),
         ("持续集成", "GitHub Actions 记录、封版标签 m4-final", "verify 与 container-build-and-http 两个作业结果、提交与标签对应关系"),
     ], [2.6, 5.4, 6.6], font_size=8.0)
-    N(doc, "证据时点：2026-12-30（Asia/Shanghai）。报告、测试与契约的数字以交付版本日志为准；一期冻结基线 data/golden/baseline.json 与一期图表只作对照，不参与当前结论。")
+    N(doc, "证据时点：2026-12-31（Asia/Shanghai）；界面截图与真实送达专项证据保留于 2026-12-30。报告、测试与契约的数字以交付版本日志为准；一期冻结基线 data/golden/baseline.json 与一期图表只作对照，不参与当前结论。")
     H2("s36", "3.6 交付状态与能力边界")
     P(doc, "当前交付版本覆盖课程五类用例、四类角色工作台、异步预报、复核签发与更正、历史场次复盘、对比与两类 CSV 导出、参数集版本治理、自动调度、排队初态校正、受控删除、监控审计、通知与部署运维。表 3-5 按能力域给出交付状态与验证边界，区分“已实现并验证”“已实现但有范围限制”“部分实现”和“未实现”。")
     T(doc, "表 3-5 交付状态与能力边界", [
         "能力域", "状态", "验证结果与边界",
     ], [
-        ("UC1 制作洪水预报", "已实现并验证", "起报/回放、输入快照、异步 worker、重试与幂等；103 项测试整体覆盖，基础工作台 42 项 UI 检查覆盖操作路径"),
+        ("UC1 制作洪水预报", "已实现并验证", "起报/回放、输入快照、异步 worker、重试与幂等；109 项测试整体覆盖，基础工作台 42 项 UI 检查覆盖操作路径"),
         ("UC2 签发预报产品", "已实现并验证", "复核退回、首次签发、更正 supersedes、产品冻结与只读；UI 回归覆盖签发/更正/审计"),
         ("UC3 历史场次复盘", "已实现并验证", "对比、误差分析与两类 CSV 后端 5 项测试；无头 Edge 覆盖对比区、过程线与下载内容"),
         ("UC4 管理模型与参数", "已实现（模型内核不热加载）", "方案治理、受控删除、审计；参数集版本登记、灰度、晋升、回滚与预报冻结版本；模型内核启动登记"),
         ("UC5 数据质量巡检", "已实现并验证", "规则识别、隔离、告警确认与阻断；整点自动入库、上卷与人工补录未实现"),
         ("O1/O3 实时校正与集合预报", "未实现", "无滚动误差校正、无集合成员；排队初态校正是人工修正 queued 任务，不是 O1"),
-        ("O2 预警推送", "部分实现", "三类业务事件 outbox、本地 JSONL 与可选 webhook；企业微信群机器人可送达质控 P1 告警（约 0.4 s）；超警自动判别与预警分级未实现"),
+        ("O2 预警推送", "已实现（模拟流量阈值）", "预报成功同事务按 YAML 阈值自动判别模拟流量峰值，写入 flood_warnings 与四类业务事件 outbox；inspector 可确认并留审计；企业微信群机器人已验证质控 P1 送达（约 0.4 s），超警文案由测试覆盖"),
         ("O4 Web 基础工作台", "已实现并验证", "四角色同源工作台；UC3 23 项、控件 24 项、基础回归 42 项检查通过，截图与操作日志留存"),
         ("E-01 自动调度与初态校正", "已实现并验证", "调度模式、游标、等待/阻断/耗尽与排队初态校正；长时间稳定运行与生产时钟验证未做"),
         ("E-02 监控、健康、审计与通知", "已实现并验证", "运行监控、/health、请求日志、审计哈希链、通知重试；未接外部告警网关"),
@@ -713,18 +713,18 @@ def chapter4(doc):
   P(doc, "会话采用服务端不透明令牌，浏览器只保存 HttpOnly、SameSite=Strict 的会话 Cookie；数据库只存令牌的 SHA-256，不存明文。密码使用 PBKDF2-HMAC-SHA256 与随机盐，默认 210,000 次迭代，登录失败对不存在用户也执行一次伪哈希以减小时序差异。会话默认 30 分钟过期，可显式 logout 撤销，过期/撤销/越权均有测试。前端静态页与 API 由同一应用源提供，不直连数据库或模型服务。")
   P(doc, "这条边界也解释了项目为何不做“多租户/多流域/组织架构”：课程与当前数据模型只有一个流域 qinghe、一个活动方案域和一个值班长角色；增加组织层会带来大量与当前验收目标无关的权限分支。系统用“每流域至多一个 active 方案”和“产品唯一签发”两个不变量约束协作，而不是靠更复杂的角色继承。")
   H2("s42", "4.2 用例模型")
-  P(doc, "图 4-1 只把课件第 11 页的五项用例画作用例；E-01–E-04 作为项目扩展列出，不与 UC 混号。O1–O4 的裁剪对照放在图右侧，明确区分“未实现”“仅部分实现”“已交付”。系统边界内不画消息队列或独立网关；通知由本地 outbox + 可选 webhook（企业微信群机器人）承担，作为通用消息渠道而非独立的超警预警引擎。")
+  P(doc, "图 4-1 只把课件第 11 页的五项用例画作用例；E-01–E-04 作为项目扩展列出，不与 UC 混号。O1–O4 的裁剪对照放在图右侧，明确区分“未实现”“部分实现”“已交付”。系统边界内不画消息队列或独立网关；通知由本地 outbox + 可选 webhook（企业微信群机器人）承担，超警判别由服务层 warnings.py 完成。")
   F(doc, "fig4-1-use-cases-v3.png", 15.2, "图 4-1 课件 UC1–UC5 用例视图与项目扩展", "来源：依据 docs/SRS.md、课件事项与现行实现绘制（report/assets/fig4-1-use-cases-v3.png）。")
   T(doc, "表 4-2 用例清单与追踪", [
     "编号", "名称", "主参与者", "目标与成功条件", "主要 FR", "状态/证据",
   ], [
-    ("UC1", "制作洪水预报", "forecaster", "以活动方案和冻结场次/输入窗提交起报或回放，返回 queued；最终得到 succeeded 预报、过程线、指标与状态", "FR-13–FR-17、FR-21–FR-24", "已实现；103 项 pytest；UC1 主流程在 UI 回归与 tests/test_day27.py（预报）覆盖"),
+    ("UC1", "制作洪水预报", "forecaster", "以活动方案和冻结场次/输入窗提交起报或回放，返回 queued；最终得到 succeeded 预报、过程线、指标与状态", "FR-13–FR-17、FR-21–FR-24", "已实现；109 项 pytest；UC1 主流程在 UI 回归与 tests/test_day27.py（预报）覆盖"),
     ("UC2", "签发预报产品", "chief", "复核 succeeded 草稿：退回或签发；签发生成不可变产品 JSON 与 SHA-256，可更正为新版本", "FR-25–FR-28", "已实现；tests/test_day28.py（产品）、tests/test_day28.py 与 tests/test_phase2.py（更正/初态）；UI 签发/更正截图"),
     ("UC3", "历史场次复盘", "forecaster", "对同一输入快照、均已成功且观测基线一致的两条预报做指标与过程线对比；导出误差分析 CSV", "FR-21、FR-23、FR-24", "已实现；test_uc3_review 5 项；UI_E2E_OK checks=23 screenshots=1"),
     ("UC4", "管理模型与参数", "admin", "启动只读登记模型，运行期登记经真实模型服务校验的参数集版本；灰度/晋升/回滚与方案草稿/激活/停用/受控删除治理；不热改模型内核", "FR-09–FR-12", "已实现；tests/test_r4_rollout.py 4 项；tests/test_day27.py（方案治理）、tests/test_day28.py 与 tests/test_phase2.py（更正/初态）"),
     ("UC5", "数据质量巡检", "系统自动；inspector 确认", "导入时每行校验并生成质控告警；未澄清 P1 阻断关联场次签发；巡检员确认并留痕，不改观测", "FR-05–FR-08、FR-29", "已实现；tests/test_validator.py 与 tests/test_day28.py（质控）、test_qc_alerts；覆盖率 86%"),
     ("E-01", "自动调度与游标/排队初态校正", "schedule worker；chief", "到期槽位只生成 queued 预报；游标持久推进；blocked/exhausted 显式；chief 可校正 queued 任务初态", "FR-18–FR-20", "已实现；tests/test_phase2.py（调度）、tests/test_day28.py 与 tests/test_phase2.py（更正/初态）"),
-    ("E-02", "监控、健康检查、审计与通知", "admin、inspector、系统", "日监控、/health、请求日志、哈希链审计、三事件本地 outbox 与可选 webhook", "FR-29–FR-32", "已实现；tests/test_day27.py 与 tests/test_day29.py（审计/可观测）、tests/test_day28.py（通知）、tests/test_day28.py 与 tests/test_day29.py（监控/健康）"),
+    ("E-02", "监控、健康检查、审计与通知", "admin、inspector、系统", "日监控、/health、请求日志、哈希链审计、四类业务事件本地 outbox 与可选 webhook", "FR-29–FR-32", "已实现；tests/test_day27.py 与 tests/test_day29.py（审计/可观测）、tests/test_day28.py（通知）、tests/test_day28.py 与 tests/test_day29.py（监控/健康）"),
     ("E-03", "受控删除未使用方案", "admin", "仅非活动且无预报/回放/调度/初态校正历史的方案可删除，写墓碑与审计，不物理清除", "FR-11", "已实现；tests/test_day27.py（方案治理）、tests/test_day28.py 与 tests/test_phase2.py（更正/初态）"),
     ("E-04", "认证会话与四角色最小权限", "全部用户", "登录、会话、logout 撤销，服务端 RBAC 白名单，前端不承担授权责任", "FR-01–FR-04", "已实现；tests/test_backend.py（认证/RBAC）、UI 回归四角色 42 checks"),
   ], [1.0, 2.5, 2.1, 5.4, 2.0, 3.2], font_size=7.6)
@@ -742,16 +742,16 @@ def chapter4(doc):
     ("M5", "留痕", "audit_logs、idempotency_keys、request logs、产品/快照/过程线不可变触发器", "关键写命令同事务追加审计；哈希链校验；异常留痕可查；tests/test_day27.py 与 tests/test_day29.py（审计/可观测）与 verify_audit_chain.py", "已实现"),
   ], [1.1, 1.8, 4.3, 5.7, 3.6], font_size=7.8)
   H3(doc, "4.3.2 选做功能 O1–O4 的原义与裁剪")
-  P(doc, "O1–O4 一律保留课件原义与原文名称。项目没有用“实时校正”去包装手工初态调整，也没有用“消息通知”去冒充“超警预警”。表 4-4 同时列出 O1–O4 与扩展 E-01–E-04，便于评审区分课件要求与工程自选。")
+  P(doc, "O1–O4 一律保留课件原义与原文名称。项目没有用“实时校正”去包装手工初态调整，也没有用“消息通知”去冒充“超警预警”；O2 已实现基于模拟流量阈值的超警自动判别、预警记录与通知，覆盖范围仍以模拟资料为限。表 4-4 同时列出 O1–O4 与扩展 E-01–E-04，便于评审区分课件要求与工程自选。")
   T(doc, "表 4-4 课件选做 O1–O4 与扩展 E-01–E-04 对照", [
     "编号", "原义/名称", "本项目实现", "裁剪、边界与未实现", "证据/要求",
   ], [
     ("O1", "实时校正", "未实现", "无滚动校正、无滚动误差外推、无修正后过程线；E-01 的初态校正只针对尚未计算（queued）的任务，由人发起且不改模型结构", "第 7 章 NFR/未覆盖风险；UC1 不宣称实时校正"),
-    ("O2", "预警推送：超警自动判别 + 消息通知", "仅消息通知已实现", "超警阈值配置、自动判别与预警等级未实现；outbox 覆盖 product_issued/qc_alert/forecast_failed 三类事件，本地 JSONL 必投，可选 webhook；已通过企业微信群机器人真实送达质控 P1 告警，单次端到端约 0.4 秒", "FR-31、FR-32；tests/test_day28.py（通知）；_evidence/r8-wecom-latency/；第 6.6 节与附录 G"),
+    ("O2", "预警推送：超警自动判别 + 消息通知", "已实现（模拟流量阈值）", "预报成功落库时在 warnings.py 中按 YAML 阈值自动判别，写入不可删除 flood_warnings 与 outbox（四类业务事件含 flood_warning），可由 inspector 确认并留审计；仅 flow_m3s 模拟峰值与最高层级单条预警，不依赖真实遥测或外部报警平台，无短信/邮件/外部应急联动与渠道回执", "FR-31；tests/test_o2_warning.py；src/qinghe/warnings.py；第 6.2.9/6.6 节与附录 G"),
     ("O3", "集合预报", "未实现", "仅单成员确定性运行；无集合成员、概率/分位数产品", "第 7.6、9.2 节"),
     ("O4", "Web 界面（基础工作台）", "已实现", "四角色同源工作台：概览、场次、质控、监控、方案、起报/回放、详情/对比、产品、审计；无独立移动端，截图为无头 Edge 回归", "6.4 节；UI_E2E_OK checks=42 / 23"),
     ("E-01", "自动调度与游标/排队初态校正", "已实现", "mode=manual/daily/flood_season；到期槽位只创建 queued 预报；blocked/exhausted 显式；不自动重试已 failed 的预报；不是 O1", "FR-18–FR-20；图 5-5；tests/test_phase2.py（调度）"),
-    ("E-02", "监控、健康检查、审计与通知", "已实现", "日监控、/health、请求日志、哈希链审计、通知重试；不接 Prometheus/外部告警平台，无 DLQ/人工重放 UI；不是 O2 的预警判别", "FR-29–FR-32；tests/test_day28.py 与 tests/test_day29.py（监控/健康）、tests/test_day28.py（通知）、tests/test_day27.py 与 tests/test_day29.py（审计/可观测）"),
+    ("E-02", "监控、健康检查、审计与通知", "已实现", "日监控、/health、请求日志、哈希链审计、通知重试；不接 Prometheus/外部告警平台，无 DLQ/人工重放 UI；通知通道与 O2 超警通知复用", "FR-29–FR-32；tests/test_day28.py 与 tests/test_day29.py（监控/健康）、tests/test_day28.py（通知）、tests/test_day27.py 与 tests/test_day29.py（审计/可观测）"),
     ("E-03", "受控删除未使用方案", "已实现", "仅 admin；删除前校验非活动、无预报/回放/调度/初态校正，写墓碑与审计；不物理清除", "FR-11；5.6.7；tests/test_day27.py（方案治理）"),
     ("E-04", "认证会话与四角色最小权限", "已实现", "无 SSO/MFA/组织架构；服务端白名单与密码/会话策略满足课程基线", "FR-01–FR-04；tests/test_backend.py（认证/RBAC）"),
   ], [1.0, 2.9, 1.7, 6.2, 4.5], font_size=7.6)
@@ -767,7 +767,7 @@ def chapter4(doc):
     ("FR-05", "资料质控", "批次导入与幂等", "CSV 批次按来源/文件哈希幂等；表头/编码/行数/未知列校验；重复导入不重复入库", "UC5；M1", "tests/test_validator.py 与 tests/test_day28.py（质控）；ingestions"),
     ("FR-06", "资料质控", "观测入库与隔离", "有效观测写 observations；缺测/负值/乱序/间隔/范围等异常保留在隔离区，不覆盖原始数据", "UC5；M1", "tests/test_validator.py 与 tests/test_day28.py（质控）；1 个有效 + 2 个隔离批次"),
     ("FR-07", "资料质控", "质控规则识别与告警", "按 rules.yaml 识别缺失、负值、范围、时间回退、间隔异常；逐行生成告警并记 P1/P2", "UC5；M1", "tests/test_validator.py 与 tests/test_day28.py（质控）；5 条 P1 告警"),
-    ("FR-08", "资料质控", "巡检确认与阻断", "inspector 可确认告警并附说明；确认只改告警状态/备注；未澄清 P1 阻断关联场次签发", "UC5；M1；O2 仅告警通知", "tests/test_validator.py 与 tests/test_day28.py（质控）；qc_alerts/{id}/acknowledge"),
+    ("FR-08", "资料质控", "巡检确认与阻断", "inspector 可确认告警并附说明；确认只改告警状态/备注；未澄清 P1 阻断关联场次签发", "UC5；M1；O2 通知通道复用", "tests/test_validator.py 与 tests/test_day28.py（质控）；qc_alerts/{id}/acknowledge"),
     ("FR-09", "方案治理", "参数集版本登记与只读校验", "启动时读取 Git 中模型版本与冻结 YAML 并登记；允许 admin 运行期登记经真实模型服务校验的新参数集版本（幂等/冲突 409），已登记记录不可改删，不原地热改参数", "UC4；M4", "tests/test_day27.py（方案治理）；param_sets、model_versions"),
     ("FR-10", "方案治理", "方案草稿与版本", "admin 创建方案草稿并修订；模型/参数集/流域/调度定义绑定版本；只有 active 方案可起报", "UC4；M4", "tests/test_day27.py（方案治理）；schemes、scheme_revisions"),
     ("FR-11", "方案治理", "激活、停用、回滚与受控删除", "每流域至多一个 active；激活/停用/回滚写修订与审计；仅非活动且无使用历史的方案可删除并写墓碑", "UC4；M4；E-03", "tests/test_day27.py（方案治理）、tests/test_day28.py 与 tests/test_phase2.py（更正/初态）"),
@@ -789,8 +789,8 @@ def chapter4(doc):
     ("FR-27", "产品", "更正签发与链式追溯", "对已签发预报，chief 用另一 succeeded 新草稿再次签发；新产品的 supersedes_product_id 指向旧产品；旧产品保持只读", "UC2；M3/M5", "tests/test_day28.py 与 tests/test_phase2.py（更正/初态）；UI 更正截图"),
     ("FR-28", "产品", "产品只读查询与 JSON 下载", "四角色可读产品 JSON 与元数据；下载内容与 content_sha256 一致；产品表只允许 INSERT", "UC2；M3", "tests/test_day28.py（产品）；products/{id}/download"),
     ("FR-29", "治理", "审计追加与哈希链", "关键写命令在业务事务内追加 audit_logs；entry_hash 链式校验；审计接口按动作/实体/操作者过滤", "M5；E-02；UC5", "tests/test_day27.py 与 tests/test_day29.py（审计/可观测）；verify_audit_chain.py"),
-    ("FR-30", "治理", "日运行监控", "按 Asia/Shanghai 自然日统计数据到达、缺测、预报成功、平均耗时、7 日滚动 DC；无样本返回空值而非虚构指标", "E-02；O2 消息通知的数据基础", "tests/test_day28.py 与 tests/test_day29.py（监控/健康）；monitoring/daily"),
-    ("FR-31", "治理", "通知 outbox 与重试", "product_issued/qc_alert/forecast_failed 在同事务写 notifications(pending)；本地 JSONL 始终投递，配置 webhook 再投；逐渠道成功记录，失败重试且不回滚业务", "E-02；O2 仅消息通知", "tests/test_day28.py（通知）；notifications"),
+    ("FR-30", "治理", "日运行监控", "按 Asia/Shanghai 自然日统计数据到达、缺测、预报成功、平均耗时、7 日滚动 DC；无样本返回空值而非虚构指标", "E-02；O2 监控与通知共用观测数据", "tests/test_day28.py 与 tests/test_day29.py（监控/健康）；monitoring/daily"),
+    ("FR-31", "治理", "通知 outbox 与重试", "product_issued/qc_alert/forecast_failed/flood_warning 在同事务写 notifications(pending)；本地 JSONL 始终投递，配置 webhook/企业微信群机器人再投；逐渠道成功记录，失败重试且不回滚业务", "E-02；O2 超警通知", "tests/test_day28.py（通知）、tests/test_o2_warning.py（flood_warning）；notifications"),
     ("FR-32", "治理", "健康检查与请求日志", "GET /health 返回 database、param_registry、model_service 三项依赖检查，并附 notification_delivery、runtime、http_requests；请求带 request_id 并写 JSONL 日志", "E-02", "tests/test_day28.py 与 tests/test_day29.py（监控/健康）、tests/test_day28.py（通知）；health"),
   ])
   T(doc, "表 4-5 功能需求总表 FR-01–FR-32", [
@@ -843,7 +843,7 @@ def chapter4(doc):
   BL(doc,
     "FR-29 审计追加与哈希链。前置：任意写命令。主流程：服务层在业务事务内追加 audit_logs：actor、动作、实体类型/ID、from_state→to_state、reason、details、request_id、occurred_at、prev_hash、entry_hash；entry_hash 链式生成，可按顺序校验。后置：审计只追加，不可修改/删除；GET /api/v1/audit-logs 支持过滤与分页，仅 admin。验收：tests/test_day27.py 与 tests/test_day29.py（审计/可观测）覆盖链校验与篡改检测；verify_audit_chain.py 成功；系统/worker 事件也有审计。",
     "FR-30 日运行监控。前置：admin/inspector；查询日期可指定。主流程：按 Asia/Shanghai 自然日统计数据到达率（已观测且非拒绝 ÷ 应入库观测单元）、缺测数（value_status=missing 的入库观测单元）、预报成功率、平均任务耗时、7 日滚动 DC（非空日平均）；无样本返回空而非 0 或虚构。后置：只读。验收：tests/test_day28.py 与 tests/test_day29.py（监控/健康）覆盖空数据与有数据两种；UI 监控页显示“无样本返回空值”与通知健康；统计口径在界面可见。",
-    "FR-31 通知 outbox 与重试。前置：业务事件产生（product_issued/qc_alert/forecast_failed）；同一事件幂等唯一。主流程：在业务事务内写 notifications(pending)；OperationsWorker 轮询 dispatch；本地 JSONL 始终投递，若配置 QINGHE_NOTIFICATION_WEBHOOK_URL 则再 POST webhook；每渠道成功记入 delivered_channels_json，全部成功→delivered；失败→failed 并设置 next_attempt_at=now+retry_seconds；按固定间隔重试，无最大次数硬上限。后置：投递失败不改变业务状态、不回滚已签发产品；不接第三方网关/值班群。验收：tests/test_day28.py（通知）覆盖本地成功、webhook 成功、失败重试与幂等唯一；UI 监控显示已送达/待投递/待重试失败/最早未送达；/health 暴露健康。",
+    "FR-31 通知 outbox 与重试。前置：业务事件产生（product_issued/qc_alert/forecast_failed/flood_warning）；同一事件幂等唯一。主流程：在业务事务内写 notifications(pending)；OperationsWorker 轮询 dispatch；本地 JSONL 始终投递，若配置 QINGHE_NOTIFICATION_WEBHOOK_URL 或 QINGHE_NOTIFICATION_WECOM_WEBHOOK_URL 则再 POST 相应 webhook；每渠道成功记入 delivered_channels_json，全部成功→delivered；失败→failed 并设置 next_attempt_at=now+retry_seconds；按固定间隔重试，无最大次数硬上限。后置：投递失败不改变业务状态、不回滚已签发产品；不接短信/邮件等第三方网关，企业微信群机器人只作通知出口、无接收端回执确认。验收：tests/test_day28.py（通知）与 tests/test_o2_warning.py（flood_warning）覆盖本地成功、webhook 成功、企业微信文案、失败重试与幂等唯一；UI 监控显示已送达/待投递/待重试失败/最早未送达；/health 暴露健康。",
     "FR-32 健康检查与请求日志。前置：无认证要求（仅返回摘要，不泄露敏感信息）。主流程：GET /health 返回 database、param_registry（参数登记及校验和）、model_service（模型依赖）三项依赖检查，并附 notification_delivery、runtime、http_requests 的概要；任一检查非 ok 时整体为 degraded。每个请求中间件写入 request_id、方法、路径、状态码、耗时。后置：日志可按 request_id 关联审计；错误有明确 4xx/5xx 与结构化 detail。验收：tests/test_day28.py 与 tests/test_day29.py（监控/健康）、tests/test_day28.py（通知）与 UI 回归通过；日志位于 QINGHE_LOG_DIR（默认 <业务库目录>/logs）下 access.jsonl 与 model-calls.jsonl；不记录密码与 Cookie 明文。")
   H2("s45", "4.5 数据流模型")
   P(doc, "图 4-2 为 0 层数据流图（上下文图），只展示系统边界、外部实体与跨边界数据流；图 4-3 为 1 层数据流图，把系统分解为 P1–P8 八个处理过程，并在每个过程下方标注其直接写入/读取的主要数据存储 D1–D6。为避免把审计链、幂等键和通知 outbox 画成难以阅读的“每命令一箭头”，这两个图只画主要业务流，完整事务边界见 5.6 与表 5-6。")
@@ -854,7 +854,7 @@ def chapter4(doc):
   H2("s46", "4.6 非功能需求与裁剪")
   P(doc, "非功能需求按课件第 14 页六类映射为 NFR-01–NFR-13。每项写“目标—实现/实测—裁剪与验证”，不把规划值写成已完成值。性能与时效的测量环境为本地开发机（Windows、SQLite、独立模型进程）；可用率、容量与长稳没有做生产级验收，均明确裁剪。")
   T(doc, "表 4-6 非功能需求（课件六类）与实测/裁剪", [
-    "编号", "类别", "目标", "实现与实测（2026-12-30 本地）", "裁剪/验证状态",
+    "编号", "类别", "目标", "实现与实测（2026-12-31 本地）", "裁剪/验证状态",
   ], [
     ("NFR-01", "性能", "单次 40 时段预报 ≤5 min", "模型小规模数值计算；本机全链路 126–139 ms（UI 回归任务耗时字段，含历史回放）；异步不阻塞请求", "已满足并有界面/日志证据；本机结果不代表生产容量"),
     ("NFR-02", "性能", "事件循环不被长计算阻塞", "起报返回 202，计算在独立 worker/模型进程；快照冻结与事务写入在短事务完成", "已实现；并发压测未做"),
@@ -867,8 +867,8 @@ def chapter4(doc):
     ("NFR-09", "安全", "模型服务隔离与内部令牌", "独立进程 :8001；X-Internal-Token；App 不共享模型数据库连接；浏览器不直连模型", "已实现；宿主机网络隔离/密钥轮换未做"),
     ("NFR-10", "审计", "关键操作可追溯、不可抵赖", "同事务 audit_logs 哈希链、幂等键、产品/快照/过程线不可变触发器、请求 ID", "已实现并测试；审计仅 admin 可读"),
     ("NFR-11", "审计", "审计留痕 ≥5 年", "审计只追加、无 TTL/保留期任务、无强制冻结基线/清理策略；备份可保留", "移出验收范围（见附录 G）；审计只追加，无强制 5 年保留策略"),
-    ("NFR-12", "可维护", "改配置不改代码", "参数/规则/模型版本 YAML；32 个 QINGHE_* 环境变量（Settings 27 项 + 启动/模型服务 5 项）；17 项逐项映射", "部分：参数集可运行期登记并经灰度生效；模型内核与部分规则仍需启动加载，非全面热更新"),
-    ("NFR-13", "可维护", "结构清晰、可测试、可部署", "分层模块、103 测试/60 subtests、86% 覆盖率、OpenAPI/README/Compose/脚本、结构化日志", "已实现；部分异常/并发分支未覆盖；远端托管 CI 双作业通过"),
+    ("NFR-12", "可维护", "改配置不改代码", "参数/规则/模型版本 YAML；33 个 QINGHE_* 环境变量（Settings 27 项 + 预警阈值路径 1 项 + 启动/模型服务 5 项）；各配置项逐项映射", "部分：参数集可运行期登记并经灰度生效；模型内核与部分规则仍需启动加载，非全面热更新"),
+    ("NFR-13", "可维护", "结构清晰、可测试、可部署", "分层模块、109 测试/60 subtests、86% 覆盖率、OpenAPI/README/Compose/脚本、结构化日志", "已实现；部分异常/并发分支未覆盖；远端托管 CI 双作业通过"),
   ], [1.15, 1.0, 3.0, 6.1, 4.3], font_size=7.5)
   P(doc, "六类 NFR 的结论并不都是“达标”。性能（NFR-01/02）与安全（NFR-07–09）有直接测试或实现证据；时效（NFR-03/04）只实现了手工导入与轮询调度，尚未完成整点自动入库；可用（NFR-05/06）具备单机恢复，但 99.9% 可用率移出验收范围；审计（NFR-10/11）具备不可变链，五年保留期同步移出验收范围；可维护（NFR-12/13）环境变量可调多数运行参数，参数集版本可运行期登记并经灰度生效，但模型内核与部分规则仍非热更新。报告把这些裁剪写进正文，而不是只在附录里脚注，是为了让评审能够准确判断系统成熟度。")
   H2("s47", "4.7 架构约束")
@@ -880,10 +880,10 @@ def chapter4(doc):
     ("C2", "应用库与模型服务不共享数据库连接", "防止模型代码绕过业务状态机与审计", "模型服务只收版本引用与输入数组；App 通过 HTTP 单向调用；表 5-4"),
     ("C3", "参数集版本化与冻结引用", "避免结果无法追溯到参数；防止评审期间数值漂移", "param_sets/model_versions 无更新/删除触发器；只允许登记新版本，规则/历史预报冻结；6.6 明确不热加载模型内核"),
     ("C4", "同一事务写业务状态、审计、幂等键与 outbox", "避免成功了一半、失败无痕", "5.6.1–5.6.4；tests/test_day27.py 与 tests/test_day29.py（审计/可观测）/tests/test_day28.py（通知）"),
-    ("C5", "产品、快照、过程线、指标、审计只追加；可更正不可覆盖", "签发必须不可变；更正必须保留链", "SQLite triggers（27 个）；products 自关联 supersedes；tests/test_day28.py（产品）"),
+    ("C5", "产品、快照、过程线、指标、审计只追加；可更正不可覆盖", "签发必须不可变；更正必须保留链", "SQLite triggers（28 个）；products 自关联 supersedes；tests/test_day28.py（产品）"),
     ("C6", "服务端授权，前端不承担权限判定", "避免隐藏按钮被绕过", "x-required-roles 与依赖注入；FR-03；表 4-1"),
     ("C7", "对比与两类导出只读", "统计/复盘不应改变业务状态", "compareForecasts/getForecastErrorAnalysis/export 为只读；标注 no-store；UI 说明"),
-    ("C8", "通知不改变业务成功条件；只覆盖三类业务事件", "通知失败不能回滚已签发产品；不能冒充 O2 预警", "outbox 异步；本地 JSONL+可选 webhook；FR-31；6.6"),
+    ("C8", "通知不改变业务成功条件；覆盖四类业务事件", "通知失败不能回滚已签发产品；超警通知由业务主事务同事务入 outbox", "outbox 异步；本地 JSONL+可选 webhook/企业微信群机器人；FR-31；6.6"),
     ("C9", "数值内核保持固定输出契约，不因业务需求改算法", "模型精度必须以一期基线为准；业务改动不能引入数值回归", "src/xaj 与 src/qinghe/model_service.py；表 2-3/2-4；第 2 章"),
     ("C10", "单流域、四角色、小规模数据，不做多租户/高可用/长稳验收", "课程与部署范围；避免把有限时间花在与验收无关的复杂度", "数据模型与 Compose；99.9% 与 5 年保留在 7.6/9.2 裁剪说明"),
   ], [0.9, 4.3, 5.2, 5.6], font_size=7.7)
@@ -914,13 +914,13 @@ def chapter4(doc):
     ("FR-18–FR-20 调度初态", "E-01；M4", "5.6.5；ADR-04", "scheduler.py、scheme_schedules、schedule_runs、initial_state_adjustments", "tests/test_phase2.py 的 ScheduleTests（3）与 AdjustmentTests（2）；游标 0→4 冻结环境容器实测；图 5-5"),
     ("FR-21–FR-24 复盘与导出", "UC3；M3", "5.6.9；ADR-08", "forecasting.py compare/error-analysis、导出、前端对比", "tests/test_uc3_review.py（5）；UI 23 checks；图 6-3/6-6"),
     ("FR-25–FR-28 产品签发更正", "UC2；M3/M5", "5.6.4；ADR-07", "products.py、products 表、supersedes 链、审计", "tests/test_day28.py 的 ProductWorkflowTests（5）；UI 签发/更正；图 6-7"),
-    ("FR-29–FR-32 治理", "M5；E-02；O2 仅通知", "5.6.5–5.6.6；ADR-09", "audit.py、monitoring.py、notifications.py、request logging、health", "tests/test_day27.py 审计、tests/test_day29.py ObservabilityTests（2）、tests/test_day28.py AlertAndMonitoringTests（3）/InboxAndNotificationTests（2）、tests/test_backend.py health；图 6-9/6-10；verify_audit_chain"),
+    ("FR-29–FR-32 治理", "M5；E-02；O2 自动判别与通知", "5.6.5–5.6.6；ADR-09", "audit.py、monitoring.py、notifications.py、warnings.py、request logging、health", "tests/test_day27.py 审计、tests/test_day29.py ObservabilityTests（2）、tests/test_day28.py AlertAndMonitoringTests（3）/InboxAndNotificationTests（2）、tests/test_o2_warning.py（6）、tests/test_backend.py health；图 6-9/6-10；verify_audit_chain"),
   ], [2.6, 1.8, 2.2, 4.3, 5.3], font_size=7.6)
 
 
 def chapter5(doc):
   H1("ch5", "第5章 系统设计")
-  P(doc, "本章回答“系统如何被设计成可审计、可恢复、可验证的形状”。与需求章不同，设计章不只说做什么，还要说明为什么选择这些机制、放弃了哪些常见但当前范围不需要的机制。全部设计以现行代码、26 张表/27 个触发器、42 个 OpenAPI 操作和 Compose 两服务拓扑为准；图中的每个箭头都能在实现中找到对应代码或事务。")
+  P(doc, "本章回答“系统如何被设计成可审计、可恢复、可验证的形状”。与需求章不同，设计章不只说做什么，还要说明为什么选择这些机制、放弃了哪些常见但当前范围不需要的机制。全部设计以现行代码、27 张表/28 个触发器、44 个 OpenAPI 操作和 Compose 两服务拓扑为准；图中的每个箭头都能在实现中找到对应代码或事务。")
   H2("s51", "5.1 架构决策与总体结构")
   P(doc, "设计遵循一条总原则：用数据库事务、状态机和不可变记录承载业务不变量，不引入与课程规模不匹配的中间件。表 5-1 汇总 9 项架构决策；其中 ADR-02、ADR-04、ADR-07 是后段质量加固的核心，分别对应冻结输入、调度/通知可靠性和产品不可变。")
   T(doc, "表 5-1 架构决策记录（ADR）", ["编号", "决策", "理由", "代价与边界"], [
@@ -932,15 +932,15 @@ def chapter5(doc):
     ("ADR-06", "异步预报 + 有界重试 + 显式状态机", "HTTP 202 先落任务的 queued 状态，worker 再调模型；瞬态失败按次数上限重试，避免阻塞请求与静默丢失。", "无自动扩缩容；failed 不自动回 queued，需人工重新起报/回放；轮询式进展。"),
     ("ADR-07", "不可变产品 + 更正链", "产品只在首次/更正签发时插入，带内容 SHA-256 与 supersedes_product_id；旧产品不覆盖、不撤回。", "没有产品草稿/作废/撤回；更正须先有同场次新 succeeded 草稿，再以新产品形成线性链。"),
     ("ADR-08", "只读复盘（对比 + 两类导出）", "UC3 是观察与审计消费者，不是新的计算任务；对比与导出不创建预报、不改业务状态、不追加审计。", "只比较同一输入快照、均已成功且观测基线一致的两条预报；无任意跨快照比较。"),
-    ("ADR-09", "哈希链审计 + 三类事件 outbox", "关键写操作在同一事务写 audit_logs（含 prev_hash/entry_hash）与幂等键；通知只由业务事件触发。", "审计无保留期强制；通知仅 product_issued / qc_alert / forecast_failed，不等同超警预警。"),
+    ("ADR-09", "哈希链审计 + 四类事件 outbox", "关键写操作在同一事务写 audit_logs（含 prev_hash/entry_hash）与幂等键；通知只由业务事件触发。", "审计无保留期强制；通知覆盖 product_issued / qc_alert / forecast_failed / flood_warning；超警判别与预警记录由预报成功事务内的 warnings.evaluate_forecast_warnings 完成。"),
   ], [0.85, 2.45, 6.25, 5.55], font_size=7.6)
   F(doc, "fig5-1-architecture-v3.png", 15.6, "图 5-1 五层逻辑架构（模块化单体 + 独立模型服务）", "来源：依据 src/qinghe、src/qinghe/model_service.py 与 compose.yaml 绘制；不含消息队列或微服务网关；参数集登记/灰度由应用服务与数据库实现。")
   P(doc, "图 5-1 的调用方向自上而下。展示层只做渲染、交互与同源 HTTP 调用；应用层负责路由、认证、契约校验、错误映射与依赖装配（认证/会话与基础引用查询直接在 api.py 中执行 SQL）；服务层编排状态机、快照/版本绑定、幂等、审计与对比；数据层由 storage.py 提供连接、DDL/迁移/触发器与显式 SQL 事务，没有 Repository/UnitOfWork 抽象或 ORM；接入层适配 CSV、文件、时钟、日志与模型 HTTP。反向依赖（数据层引用路由、模型直接写业务库）在设计上禁止。")
   T(doc, "表 5-2 分层职责与实现落点", ["层次", "主要模块/文件", "职责", "不承担"], [
     ("L1 展示层", "web/index.html（原生 HTML/CSS/JS 单文件；ECharts 本地资源）", "登录、总览、场次/序列、方案、预报起报/回放/详情、对比/导出、产品、告警、监控、审计；ECharts 过程线；同源 fetch。", "不直连 SQLite/模型；不计算指标；不自行判定签发权限；不暴露参数真值。"),
     ("L2 应用层", "src/qinghe/api.py、models.py、security.py、errors.py", "FastAPI 路由、Pydantic 校验、会话与 RBAC、幂等头、request_id、异常映射 400/401/403/404/409/422。", "认证/会话与基础引用查询直接在 api.py 中执行 SQL；不实现数值步骤；不以路由绕过服务层状态机。"),
-    ("L3 服务层", "forecasting.py、forecast_worker.py、products.py、governance.py、scheduler.py、qc.py、notifications.py、monitoring.py、audit.py、compare 逻辑（forecasting）", "用例编排：受理、队列、重试、签发、更正、方案迁移、调度游标、告警确认、通知 outbox、只读对比/导出。", "不依赖 HTTP 框架；不直接调用模型进程内函数。"),
-    ("L4 数据层", "src/qinghe/storage.py（连接、DDL、迁移、触发器、事务辅助函数）", "26 张应用表；服务层在显式事务中直接写 SQL，并把业务状态/审计/幂等/outbox 一并提交；不可变触发器兜底。", "不决定角色权限；不实现业务状态机；不清理历史；无 Repository/UnitOfWork 类。"),
+    ("L3 服务层", "forecasting.py、forecast_worker.py、products.py、governance.py、scheduler.py、qc.py、warnings.py、notifications.py、monitoring.py、audit.py、compare 逻辑（forecasting）", "用例编排：受理、队列、重试、签发、更正、方案迁移、调度游标、告警确认、超警判别与确认、通知 outbox、只读对比/导出。", "不依赖 HTTP 框架；不直接调用模型进程内函数。"),
+    ("L4 数据层", "src/qinghe/storage.py（连接、DDL、迁移、触发器、事务辅助函数）", "27 张应用表；服务层在显式事务中直接写 SQL，并把业务状态/审计/幂等/outbox 一并提交；不可变触发器兜底。", "不决定角色权限；不实现业务状态机；不清理历史；无 Repository/UnitOfWork 类。"),
     ("L5 接入层", "providers（HTTP 模型适配）、forecast_worker、operations_worker、settings、logging", "CSV/文件读写、时钟与 ID、结构化 JSONL 日志、轮询 worker、受控 HTTP 调模型（内部令牌）；通知本地 JSONL + 可选 webhook。", "不共享模型数据库；失败显式上报，不把渠道失败当作业务失败。"),
   ], [1.35, 4.4, 6.15, 3.25], font_size=7.4)
   T(doc, "表 5-3 架构依赖与调用约束", ["规则", "允许的依赖", "禁止/反例", "校验方式"], [
@@ -962,8 +962,8 @@ def chapter5(doc):
   ], [1.35, 3.3, 4.1, 4.15, 3.4], font_size=7.4)
   P(doc, "该拓扑的可用性边界很明确：它是单机、单实例、两个进程的课程部署，不提供多副本、负载均衡、自动故障转移或跨主机复制。NFR-05 的 99.9% 可用率移出验收范围，部署图不画出不存在的高可用组件。Docker Compose 的价值在于把端口、独立卷、启动顺序、健康检查和非 root 运行固化成可复现环境；本地开发与无头 Edge 证据则直接使用源码 + 临时端口/临时数据库。")
   H2("s53", "5.3 领域模型与物理持久化")
-  P(doc, "领域模型以“资料—方案—预报—产品—治理”为主线：事件场次与测站提供时间/空间框架；批次/观测/告警承载原始资料与质控；模型版本与参数集是只读参考数据；方案通过修订形成配置版本；预报绑定输入快照并按状态机执行；产品签发后不可变并以 supersedes 形成更正链；审计、幂等、通知支撑治理与可追溯。图 5-3 给出 26 张表的实体关系，表 5-5 归纳聚合与不变量。")
-  F(doc, "fig5-3-er-v3.png", 15.7, "图 5-3 领域实体关系图（26 张业务表）", "来源：src/qinghe/storage.py 的 DDL/迁移与触发器；仅展示主要字段，完整 DDL 为准。")
+  P(doc, "领域模型以“资料—方案—预报—产品—治理”为主线：事件场次与测站提供时间/空间框架；批次/观测/告警承载原始资料与质控；模型版本与参数集是只读参考数据；方案通过修订形成配置版本；预报绑定输入快照并按状态机执行；产品签发后不可变并以 supersedes 形成更正链；审计、幂等、通知支撑治理与可追溯。图 5-3 给出核心业务/治理实体的关系，表 5-5 归纳聚合与不变量，表 5-6 列出全部 27 张表。")
+  F(doc, "fig5-3-er-v3.png", 15.7, "图 5-3 领域实体关系图（核心业务表）", "来源：src/qinghe/storage.py 的 DDL/迁移与触发器；仅展示主要字段，完整 DDL 为准。")
   T(doc, "表 5-5 聚合、不变量的设计落点", ["聚合/概念", "核心实体", "不变量", "落点"], [
     ("资料与质控", "events、stations、data_batches、observations、qc_alerts", "原始批次/观测不改写；异常行隔离不改原始；告警只追加确认信息；未澄清 P1 阻断同场次签发", "批次状态与行校验；告警确认 action；FR-28；表 5-6"),
     ("参考数据", "param_sets、model_versions", "登记后只读；参数集以 (name,version) 定位并记录 YAML SHA-256；模型版本记录代码 SHA/基线路径", "param_sets/model_versions 的 no_update/no_delete 触发器；仅追加新参数集版本并走灰度/晋升/回滚；模型内核不热加载"),
@@ -972,24 +972,28 @@ def chapter5(doc):
     ("产品", "products", "只在签发事务创建；同预报唯一；内容 JSON 的 SHA-256 冻结；退回不产生产品；更正链通过 supersedes_product_id 线性指向旧产品；旧产品不可改删", "products.py；products 唯一/外键/触发器；FR-25–FR-28"),
     ("治理", "audit_logs、notifications、idempotency_keys、用户/会话", "关键写操作审计与业务同事务；审计哈希链顺序；通知按 event_type+entity_id 唯一且不阻塞业务；幂等键记录请求哈希与原响应", "audit.py、notifications.py、storage.py；FR-01–FR-04、FR-29–FR-32"),
   ], [1.35, 4.2, 6.35, 3.4], font_size=7.5)
-  T(doc, "表 5-6 物理表清单、用途与保护机制（26 张表）", ["分组", "表名", "主键/关键列", "用途", "写入/保护"], [
+  T(doc, "表 5-6 物理表清单、用途与保护机制（27 张表）", ["分组", "表名", "主键/关键列", "用途", "写入/保护"], [
     ("身份/治理", "users", "user_id；username UNIQUE；role", "四角色账号、口令哈希、启用状态", "管理员管理/引导初始化；口令不落日志"),
     ("身份/治理", "sessions", "token_hash；user_id；expires_at；revoked_at", "服务端登录会话", "登录创建、登出/过期撤销；仅存令牌哈希"),
     ("身份/治理", "idempotency_keys", "actor_user_id+scope+idem_key；request_sha256；status/body", "幂等重放", "写入后由触发器禁止更新/删除"),
     ("身份/治理", "audit_logs", "seq；prev_hash；entry_hash；action；entity；actor；request_id", "哈希链审计", "仅追加；触发器禁改禁删；verify 脚本逐链校验"),
     ("身份/治理", "notifications", "notification_id；event_type+entity_id UNIQUE；status/attempts/channels", "本地 outbox 与投递状态", "业务事务写 pending；OperationsWorker 更新为 delivered/failed"),
+    ("预警/治理", "flood_warnings", "warning_id；source_kind/source_id；forecast_id；event_id；station_code；metric；level_code/level_name；severity；threshold/peak_value；status", "超警预警记录（模拟流量峰值）", "预报成功事务插入；同一来源仅一条；触发器 no_delete；仅确认字段可更新并写审计"),
     ("资料/质控", "events", "event_id；start_time/end_time/n_periods", "历史/率定/检验场次时间轴", "种子/管理员数据；只读参考"),
     ("资料/质控", "stations", "station_code；station_type/unit", "雨量/蒸发/流量测站字典", "种子数据；只读参考"),
     ("资料/质控", "data_batches", "batch_id；source_name+raw_sha256 UNIQUE；status；counts", "CSV 来报批次与结果计数", "触发器禁改禁删；导入摘要可追溯"),
     ("资料/质控", "observations", "batch_id+row_no+station_code；obs_time；value；value_status；qc_status；raw_token", "有效观测与行级结果", "触发器禁改禁删；原始摘录保留"),
     ("资料/质控", "qc_alerts", "alert_id；batch_id；column_name；rule_code；severity；status", "P1/P2 质控告警", "仅追加告警确认字段；no_delete 触发器；原始观测不改"),
     ("参考数据", "param_sets", "name+version；file_name；yaml_sha256；parameters_json", "冻结的参数集 YAML 快照", "启动只读登记，参数集/模型记录不可改删；可追加参数集版本"),
+    ("参考数据", "param_set_artifacts", "name+version PK/FK；yaml_text；yaml_sha256；source；registered_by；request_id", "参数集 YAML 不可变制品与登记来源", "触发器禁改禁删；与 param_sets 主表配套"),
     ("参考数据", "model_versions", "name+version；code_sha256；baseline_path", "模型内核版本登记", "启动只读登记，参数集/模型记录不可改删；可追加参数集版本"),
     ("方案", "schemes", "scheme_id；basin_id；name；status(draft/active/inactive)；revision", "方案当前头与状态", "仅命令迁移；每流域至多一个 active（唯一索引）；受控删除写墓碑"),
     ("方案", "scheme_revisions", "scheme_id+revision；status；source_action；snapshot_json", "方案修订快照", "触发器禁改禁删；回滚/激活/停用追加新修订"),
     ("方案", "scheme_deletions", "scheme_id PK/FK；deleted_by；reason；deleted_at", "受控删除墓碑", "触发器禁改禁删；不物理清除方案修订/历史"),
     ("方案", "scheme_schedules", "scheme_id PK/FK；mode；next_offset；next_due_at；state；terminal_reason", "调度定义与游标", "admin 方案操作初始化；worker 成功时推进游标"),
     ("方案", "schedule_runs", "run_id；scheme_id；scheduled_for；input_offset；status；forecast_id", "每个调度槽位的受理记录", "唯一约束防重复槽位；worker 与预报同事务创建"),
+    ("方案", "version_rollouts", "rollout_id PK；scheme_id；status(canary/promoted/rolled_back)；canary_percent；基线/候选模型与参数版本；reason/ended_by", "参数集灰度发布、晋升与回滚记录", "admin 命令更新状态；每方案至多一个开放灰度（唯一索引）；方案/目标变更时自动终止并审计"),
+    ("预报", "forecast_rollout_assignments", "forecast_id PK/FK；rollout_id；cohort(canary/control)；bucket(0–99)；assigned_at", "预报在受理时冻结的灰度 cohort 与分桶", "触发器禁改禁删；保证历史预报版本解释不被后续晋升/回滚改写"),
     ("预报", "input_snapshots", "snapshot_id；event_id；snapshot_kind；payload_json；payload_sha256 UNIQUE", "不可变输入快照（降雨/蒸发/初始状态等）", "创建后触发器禁改禁删；预报/对比引用"),
     ("预报", "forecasts", "forecast_id；scheme_id/revision；snapshot_id；task_status；publish_status；attempt_count", "预报任务与发布状态", "状态机命令更新；queued 初态可校正；结果成功冻结"),
     ("预报", "forecast_points", "forecast_id+period_index；timestamp；obs/sim/state 值", "逐时段 40 点过程线与状态量", "成功事务一次性写入；触发器禁改禁删"),
@@ -997,9 +1001,9 @@ def chapter5(doc):
     ("预报", "initial_state_adjustments", "adjustment_id；forecast_id；before/after_json；approved_by；reason", "排队任务初态人工校正留痕", "chief 仅对 queued 写；与审计同事务；不可改"),
     ("产品", "products", "product_id；forecast_id UNIQUE；supersedes_product_id；content_json；content_sha256；issued_by/at", "不可变签发产品与更正链", "仅签发插入；触发器禁改禁删；同预报唯一；链式自关联"),
   ], [1.15, 2.35, 3.75, 3.8, 4.0], font_size=7.0)
-  K(doc, "触发器口径（27 个）", [
-    "27 个触发器保护 14 张表：param_sets、param_set_artifacts、data_batches、observations、scheme_revisions、scheme_deletions、input_snapshots、forecast_points、forecast_metrics、forecast_rollout_assignments、idempotency_keys、audit_logs、products 各有 no_update + no_delete（13×2=26），qc_alerts 仅有 no_delete（1 个），合计 27 个。",
-    "因此“26 张表/27 个触发器”不是每表一个触发器。schemes、forecasts、notifications、scheme_schedules 等仍需按命令更新，保护它们的是状态机、权限、审计与部分唯一索引，而不是不可变触发器。",
+  K(doc, "触发器口径（28 个）", [
+    "28 个触发器保护 15 张表：param_sets、param_set_artifacts、forecast_rollout_assignments、data_batches、observations、scheme_revisions、scheme_deletions、input_snapshots、forecast_points、forecast_metrics、idempotency_keys、audit_logs、products 各有 no_update + no_delete（13×2=26），flood_warnings 与 qc_alerts 各有 no_delete（2 个，状态/确认字段可更新），合计 28 个。",
+    "因此“27 张表/28 个触发器”不是每表一个触发器。schemes、forecasts、notifications、scheme_schedules、version_rollouts 等仍需按命令更新，保护它们的是状态机、权限、审计与部分唯一索引，而不是不可变触发器。",
   ])
   H2("s54", "5.4 事务边界与状态机")
   P(doc, "每个写用例对应一个由服务层显式开启的 BEGIN IMMEDIATE 事务边界（没有单独的 UnitOfWork 类）：事务内完成鉴权后的业务校验、业务表变更、审计追加、幂等键落库以及需要时的 outbox 写入，提交后 HTTP 才返回成功。读取用例（列表、详情、对比、两类导出）不开启写事务，也不追加审计。这样的边界让“202 已受理”“签发已成功”“告警已确认”都具有明确持久化语义，而不是前端乐观显示。")
@@ -1032,7 +1036,7 @@ def chapter5(doc):
   H3(doc, "5.6.5 自动调度游标与通知 outbox")
   P(doc, "调度定义挂在方案上：mode 为 manual（无调度定义，不推进游标）、daily 或 flood_season；激活方案时初始化 waiting 游标，next_due_at 与 next_offset 持久保存。每次到期且前序成功后才创建下一个槽位；前序 queued/running 时等待，前序终态失败时 blocked 并把 next_due_at 置空，输入偏移越过末端时 exhausted。槽位状态在 schedule_runs 中记录，只有成功事务才推进游标。")
   F(doc, "fig5-5-schedule-outbox-v3.png", 15.6, "图 5-5 自动调度游标与通知 outbox 的运行机理", "来源：scheduler.py、notifications.py、operations_worker.py、settings.py；冻结环境容器实测 next_offset 0→4、next_due_at 顺延一天。")
-  P(doc, "通知采用数据库 outbox：业务事件（product_issued、qc_alert、forecast_failed）与业务写入同事务写 notifications(pending)，唯一键 event_type+entity_id 防重；OperationsWorker 轮询后始终写本地 notifications.jsonl，并可选投递通用 webhook 与企业微信群机器人。已把质控 P1 告警真实送达值班群，发送到确认约 0.417 秒；企业微信返回 errcode 非零时记为失败且不泄露 webhook key。失败按 QINGHE_NOTIFICATION_RETRY_SECONDS 重试，没有 DLQ/人工重放界面或最大重试硬上限。通知失败不影响业务提交，也不等同于超警自动判别或预警发布。")
+  P(doc, "通知采用数据库 outbox：业务事件（product_issued、qc_alert、forecast_failed、flood_warning）与业务写入同事务写 notifications(pending)，唯一键 event_type+entity_id 防重；OperationsWorker 轮询后始终写本地 notifications.jsonl，并可选投递通用 webhook 与企业微信群机器人。已把质控 P1 告警真实送达值班群，发送到确认约 0.417 秒；企业微信返回 errcode 非零时记为失败且不泄露 webhook key。失败按 QINGHE_NOTIFICATION_RETRY_SECONDS 重试，没有 DLQ/人工重放界面或最大重试硬上限。通知失败不影响业务提交；O2 超警判别独立在 warnings.py 中，由预报成功事务调用并在同事务写入 flood_warnings 与 flood_warning outbox，不能把两者混为同一机制。")
   H3(doc, "5.6.6 审计哈希链与请求追踪")
   P(doc, "audit_logs 每行记录 actor（可为系统/worker）、动作、实体类型与 ID、前后状态、原因/详情、request_id、prev_hash 与 entry_hash。entry_hash 由规范化字段与 prev_hash 计算，写入与业务事务同提交；审计触发器禁止更新/删除，链校验可发现中间缺失或篡改。请求日志与审计共享 request_id，便于从一次 HTTP 调用追到预报表与产品表。审计只对 admin 开放；本报告不把“无保留期强制”包装成五年合规——系统没有 TTL/清理/冻结基线任务，数据库与备份可长期保留，但未做五年保留策略与合规演练。")
   H3(doc, "5.6.7 方案治理、版本切换与受控删除")
@@ -1040,12 +1044,12 @@ def chapter5(doc):
   H3(doc, "5.6.8 资料质控、告警与监控")
   P(doc, "资料入口校验表头/编码/行数/重复来报，逐行按规则检测缺测、负值、范围、时间回退、间隔异常等并记录 raw_token；有效数据写 observations，异常行隔离并保留在隔离收件箱/收件箱中，同时生成 qc_alerts。规则文件声明 6 个规则，当前检测路径实际触发 5 类（range_violation 已登记但运行期未触发）；所有告警为 P1，is_open 的 P1 会阻断关联场次签发，inspector 仅可确认并填写说明，确认不改原始观测/不删除告警。监控按 Asia/Shanghai 自然日统计数据到达率、缺测数、预报成功率、平均耗时、7 日滚动 DC；健康检查报告数据库与模型依赖状态，通知投递健康统计 delivered/pending/failed 与最早未送达时间。")
   H3(doc, "5.6.9 课程 UC3：只读复盘、对比与两类导出")
-  P(doc, "课程 UC3“历史场次复盘”在 v4.0 中落地为只读对比与导出。compare 接口仅接受两条 succeeded、snapshot_id 相同、关联场次与观测基线一致的预报，返回基准/对比两侧元信息与指标、指标差值 Δ（对比−基准）和 40 点差值；identical replay 会产生合法对比页（差值全零）。误差分析 CSV 与逐时段 CSV 都只读：前者包含 40 行逐时段 observed_q/sim_q/error_q/abs_error/rel_err 与 10 项指标 + na_reason 汇总段；后者按 period_index 升序导出 40 行。两者均不创建任务、不写业务表、不追加审计。")
+  P(doc, "课程 UC3“历史场次复盘”在 v4.1 中落地为只读对比与导出。compare 接口仅接受两条 succeeded、snapshot_id 相同、关联场次与观测基线一致的预报，返回基准/对比两侧元信息与指标、指标差值 Δ（对比−基准）和 40 点差值；identical replay 会产生合法对比页（差值全零）。误差分析 CSV 与逐时段 CSV 都只读：前者包含 40 行逐时段 observed_q/sim_q/error_q/abs_error/rel_err 与 10 项指标 + na_reason 汇总段；后者按 period_index 升序导出 40 行。两者均不创建任务、不写业务表、不追加审计。")
   F(doc, "fig5-8-sequence-uc3-v3.png", 15.5, "图 5-8 课程 UC3 只读复盘（对比与误差分析导出）时序", "来源：api.py compare/error-analysis 路由、forecasting.py 与测试 test_uc3_review.py；不含新的计算或写事务。")
   P(doc, "边界说明：UC3 不提供自动重算、滚动更新、改参数后重评分或跨快照任意对比；用户若要比较两种方案，必须分别通过 UC1 生成两条已成功预报且共享输入快照，再进入 UC3 只读对比。这样既满足“复盘”语义，也保持审计与输入冻结的一致性。")
   H2("s57", "5.7 接口契约设计")
-  P(doc, "接口契约以 openapi.yaml 为准，当前为 OpenAPI 3.1.0、info.version 0.2.0。契约校验工具实测 42 operations / 17 app_writes / 84 schemas / 348 refs；其中 app_writes 标注写类应用操作，不能与 26 张数据库表或 27 个触发器混为一谈。表 5-7 列出全部 42 个操作及角色边界；模型服务两个操作只允许内部令牌访问，浏览器与应用用户的会话不能直接调用。")
-  T(doc, "表 5-7 OpenAPI 42 个操作与角色", ["#", "方法", "路径", "operationId", "角色", "用途"], [
+  P(doc, "接口契约以 openapi.yaml 为准，当前为 OpenAPI 3.1.0、info.version 0.2.0。契约校验工具实测 44 operations / 18 app_writes / 88 schemas / 365 refs；其中 app_writes 标注写类应用操作，不能与 27 张数据库表或 28 个触发器混为一谈。表 5-7 列出全部 44 个操作及角色边界；模型服务两个操作只允许内部令牌访问，浏览器与应用用户的会话不能直接调用。")
+  T(doc, "表 5-7 OpenAPI 44 个操作与角色", ["#", "方法", "路径", "operationId", "角色", "用途"], [
     ("1", "GET", "/health", "getHealth", "公开", "应用/模型健康检查；报告依赖状态"),
     ("2", "POST", "/api/v1/auth/login", "login", "公开", "本地账号登录，创建服务端会话"),
     ("3", "GET", "/api/v1/auth/me", "getCurrentUser", "四角色", "当前用户、角色与会话信息"),
@@ -1080,8 +1084,10 @@ def chapter5(doc):
     ("32", "GET", "/api/v1/monitoring/daily", "getDailyMonitoring", "inspector、admin", "按自然日运行监控与通知健康"),
     ("33", "POST", "/api/v1/models/xaj/run", "submitModelRun", "内部令牌", "模型服务提交计算作业（应用→模型）"),
     ("34", "GET", "/api/v1/models/xaj/jobs/{job_id}", "getModelJob", "内部令牌", "模型服务作业/结果轮询"),
+    ("35", "GET", "/api/v1/warnings", "listWarnings", "四角色", "超警预警列表与状态/场次/来源过滤"),
+    ("36", "POST", "/api/v1/warnings/{warning_id}/acknowledge", "acknowledgeWarning", "inspector", "确认超警预警并留痕；仅 open→acknowledged"),
   ], [0.45, 0.8, 5.0, 3.25, 1.55, 4.75], font_size=6.8)
-  P(doc, "契约与实现相互约束：tests/test_backend.py 的 BackendContractTests 校验 42 个操作/幂等头/统一错误结构；validate_contract.py 对 84 个 schema、348 个 $ref 做可解析与闭环校验。契约覆盖 compareForecasts、getForecastErrorAnalysis 与 ForecastComparison、ForecastComparisonSide、ForecastComparisonPoint、MetricDeltas 4 个 schema；版本号为 0.2.0，其他操作保持兼容。")
+  P(doc, "契约与实现相互约束：tests/test_backend.py 的 BackendContractTests 校验 44 个操作/幂等头/统一错误结构；validate_contract.py 对 88 个 schema、365 个 $ref 做可解析与闭环校验。契约覆盖 compareForecasts、getForecastErrorAnalysis 与 ForecastComparison、ForecastComparisonSide、ForecastComparisonPoint、MetricDeltas 4 个 schema；版本号为 0.2.0，其他操作保持兼容。")
   H2("s58", "5.8 安全设计")
   P(doc, "安全设计以“浏览器不可信、服务端做最终判定”为前提，覆盖认证、会话、授权、输入与进程间通信五个层面，但不夸大为生产级安全体系。")
   BL(doc,
@@ -1106,23 +1112,24 @@ def chapter6(doc):
   H1("ch6", "第6章 系统实现")
   P(doc, "实现章以“代码在哪里、按什么顺序执行、如何被证据证明”为线索。当前交付是一个模块化单体的业务应用（src/qinghe）、一个独立新安江模型服务（src/qinghe/model_service.py + src/xaj 数值内核）和一个原生前端页面（web/index.html）。本章只描述仓库里真实存在的实现；未实现或裁剪的能力集中列在 6.6，不在正文里用将来时冒充现状。")
   H2("s61", "6.1 代码组织与模块实现")
-  P(doc, "业务代码约 5,000 行 Python（src/qinghe 20 个模块），数值内核与模型服务约 900 行，前端为单文件 index.html（内联样式与脚本、原生 JS + 本地 ECharts），测试约 3,500 行。表 6-1 给出主要模块与职责；行数只作规模参考，不作为质量指标。")
+  P(doc, "业务代码约 6,400 行 Python（src/qinghe 23 个模块，含 __init__.py），数值内核与模型服务约 940 行，前端为单文件 index.html（914 行，内联样式与脚本、原生 JS + 本地 ECharts），测试约 4,100 行。表 6-1 给出主要模块与职责；行数只作规模参考，不作为质量指标。")
   T(doc, "表 6-1 代码组织与模块职责", ["模块/文件", "规模", "职责", "关键入口/证据"], [
-    ("src/qinghe/api.py", "691 行", "FastAPI 应用工厂、42 个操作、鉴权依赖、幂等、错误映射、/health、启动 worker", "create_app(settings)；tests/test_backend.py；tests/test_day27.py"),
-    ("src/qinghe/forecasting.py", "875 行", "预报受理、回放、初态校正辅助、详情/导出、UC3 compare/error-analysis、列表", "create_forecast/replay/compare_forecasts/error_analysis_csv；test_uc3_review.py"),
-    ("src/qinghe/forecast_worker.py", "337 行", "认领、调用模型、有界重试、结果冻结、失败事件", "claim/execute；test_day29.py RetryForecastTests"),
-    ("src/qinghe/governance.py", "653 行", "方案创建/激活/停用/回滚/受控删除、修订与游标初始化、审计链校验", "SchemeGovernance、verify_audit_chain；test_day27.py、test_scheme_delete.py"),
+    ("src/qinghe/api.py", "841 行", "FastAPI 应用工厂、44 个操作、鉴权依赖、幂等、错误映射、/health、启动 worker", "create_app(settings)；tests/test_backend.py；tests/test_day27.py"),
+    ("src/qinghe/forecasting.py", "910 行", "预报受理、回放、初态校正辅助、详情/导出、UC3 compare/error-analysis、列表", "create_forecast/replay/compare_forecasts/error_analysis_csv；test_uc3_review.py"),
+    ("src/qinghe/forecast_worker.py", "340 行", "认领、调用模型、有界重试、结果冻结、失败事件", "claim/execute；test_day29.py RetryForecastTests"),
+    ("src/qinghe/governance.py", "672 行", "方案创建/激活/停用/回滚/受控删除、修订与游标初始化、审计链校验", "SchemeGovernance、verify_audit_chain；test_day27.py、test_scheme_delete.py"),
     ("src/qinghe/products.py", "275 行", "首次/更正签发、退回、产品读取、不可变内容哈希", "issue_product/return_forecast；test_day28.py ProductWorkflowTests"),
-    ("src/qinghe/scheduler.py", "248 行", "调度轮询、槽位创建、前序依赖、游标推进/blocked/exhausted", "ScheduleWorker；test_phase2.py ScheduleTests"),
-    ("src/qinghe/notifications.py", "190 行", "outbox 入队、投递（本地 JSONL + 可选 webhook）、重试与渠道状态", "dispatch_notifications；test_day28.py InboxAndNotificationTests"),
-    ("src/qinghe/operations_worker.py", "116 行", "通知投递与可选收件箱轮询的后台线程", "OperationsWorker；compose/健康日志"),
-    ("src/qinghe/qc.py", "151 行", "批次/观测校验、隔离、告警生成与确认", "validate_batch/ack_alert；test_validator.py、test_day28.py AlertAndMonitoringTests"),
-    ("src/qinghe/adjustments.py", "144 行", "排队任务初态校正（state0）与留痕", "adjust_initial_state；test_phase2.py AdjustmentTests"),
-    ("src/qinghe/storage.py", "751 行", "26 表 DDL/索引/23 触发器、迁移、连接与 WAL/外键、幂等键/审计等存储辅助", "connect/init_db；tests/test_phase2.py LegacyMigrationTests"),
-    ("src/qinghe/model_service.py", "377 行", "独立模型服务工厂、内部令牌、作业表、提交/轮询", "create_app；tests/test_backend.py ModelServiceContractTests"),
-    ("src/qinghe/security.py、settings.py、observability.py、config.py、errors.py、timeutil.py", "约 630 行", "口令/会话、环境配置与登记、JSONL 日志与健康、数据/契约加载、错误模型、UTC 时间", "各模块测试与启动日志"),
-    ("src/xaj/model.py、metrics.py、validator.py", "564 行", "新安江产汇流内核、指标（DC/RMSE/KGE 等）、水量平衡/守恒校验", "tests/test_engine.py、test_water_balance.py、test_golden.py"),
-    ("web/index.html", "858 行", "四角色单页工作台：登录、总览、方案、预报/回放/详情/对比、产品、告警、监控、审计", "scripts/ui_smoke_uc3_review.mjs、ui_smoke_day28.mjs；图 6-1–6-10"),
+    ("src/qinghe/scheduler.py", "263 行", "调度轮询、槽位创建、前序依赖、游标推进/blocked/exhausted", "ScheduleWorker；test_phase2.py ScheduleTests"),
+    ("src/qinghe/notifications.py", "315 行", "outbox 入队、投递（本地 JSONL + 可选 webhook）、重试与渠道状态", "dispatch_notifications；test_day28.py InboxAndNotificationTests"),
+    ("src/qinghe/operations_worker.py", "113 行", "通知投递与可选收件箱轮询的后台线程", "OperationsWorker；compose/健康日志"),
+    ("src/qinghe/qc.py", "153 行", "批次/观测校验、隔离、告警生成与确认", "validate_batch/ack_alert；test_validator.py、test_day28.py AlertAndMonitoringTests"),
+    ("src/qinghe/warnings.py", "310 行", "超警阈值配置校验、模拟流量峰值判别、flood_warnings 写入与确认、flood_warning outbox 入队与文案格式化", "evaluate_forecast_warnings/acknowledge_warning；test_o2_warning.py"),
+    ("src/qinghe/adjustments.py", "141 行", "排队任务初态校正（state0）与留痕", "adjust_initial_state；test_phase2.py AdjustmentTests"),
+    ("src/qinghe/storage.py", "951 行", "27 表 DDL/索引/28 触发器、迁移、连接与 WAL/外键、幂等键/审计等存储辅助", "connect/init_db；tests/test_phase2.py LegacyMigrationTests"),
+    ("src/qinghe/model_service.py", "404 行", "独立模型服务工厂、内部令牌、作业表、提交/轮询", "create_app；tests/test_backend.py ModelServiceContractTests"),
+    ("golden.py、registry.py、rollout.py、security.py、settings.py、observability.py、config.py、errors.py、timeutil.py", "1,461 行", "资料导入与校验、参数集登记、灰度分桶/晋升/回滚、口令/会话、环境配置、JSONL 日志与健康、错误模型、UTC 时间", "各模块测试与启动日志"),
+    ("src/xaj/model.py、metrics.py、validator.py（含 __init__.py）", "535 行", "新安江产汇流内核、指标（DC/RMSE/KGE 等）、水量平衡/守恒校验", "tests/test_engine.py、test_water_balance.py、test_golden.py"),
+    ("web/index.html", "914 行", "四角色单页工作台：登录、总览、方案、预报/回放/详情/对比、产品、告警、监控、审计", "scripts/ui_smoke_uc3_review.mjs、ui_smoke_day28.mjs；图 6-1–6-10"),
   ], [3.05, 0.8, 6.05, 5.45], font_size=7.2)
   H2("s62", "6.2 核心业务实现")
   H3(doc, "6.2.1 认证、会话与角色授权")
@@ -1132,21 +1139,24 @@ def chapter6(doc):
   H3(doc, "6.2.3 方案治理与版本切换")
   P(doc, "governance.py 把方案状态迁移封装为事务命令：创建（draft）→激活（active，校验同流域唯一 active并初始化游标）→停用（inactive）→重新激活/回滚（新修订）。每次迁移追加 scheme_revisions 并写审计，schemes.revision 单调递增；回滚指向非活动方案并要求原因。受控删除只允许 admin 对无预报/调度引用的非 active 方案执行，写 scheme_deletions 墓碑，不物理清除修订/审计。模型版本启动时只读登记，参数集支持启动登记与经校验的运行期新版本登记；新版本通过灰度流量、晋升、回滚绑定到方案修订，模型内核不提供上传、热加载或自动训练流量。")
   H3(doc, "6.2.4 预报受理、异步执行与回放")
-  P(doc, "forecasting.create_forecast 负责校验角色、活动方案、场次、冻结 Golden 输入与版本，写 input_snapshots、forecasts(queued)、审计/幂等并返回 202；replay_forecast 复制原预报的快照、版本与参数引用创建新任务，不共享结果行。ForecastWorker 用事务 claim 把 queued 改为 running 并持久 attempt_count，经 providers 以内部令牌调用模型服务，轮询作业到终态；成功时一次性写 40 条 forecast_points、forecast_metrics、state_end，失败按配置重试并在终态落 error_code/message 与失败通知事件。任务耗时在 UI 详情中直接展示（例如交付版本实测样例约 133 ms、139 ms、126 ms，均为本机回环小样本），不是容量/压测结论。")
+  P(doc, "forecasting.create_forecast 负责校验角色、活动方案、场次、冻结 Golden 输入与版本，写 input_snapshots、forecasts(queued)、审计/幂等并返回 202；replay_forecast 复制原预报的快照、版本与参数引用创建新任务，不共享结果行。ForecastWorker 用事务 claim 把 queued 改为 running 并持久 attempt_count，经 providers 以内部令牌调用模型服务，轮询作业到终态；成功时一次性写 40 条 forecast_points、forecast_metrics、state_end，并在同一事务中调用 warnings.evaluate_forecast_warnings 对模拟流量峰值做超警判别、写预警与 flood_warning outbox；失败按配置重试并在终态落 error_code/message 与失败通知事件。任务耗时在 UI 详情中直接展示（例如交付版本实测样例约 133 ms、139 ms、126 ms，均为本机回环小样本），不是容量/压测结论。")
   H3(doc, "6.2.5 产品签发、退回与更正")
   P(doc, "products.py 将签发实现为单事务：校验 chief、succeeded+draft、无未澄清 P1、同场次已有产品时走更正规则；计算内容 JSON 与 SHA-256，生成 product_id，插入 products，置发布状态 issued，写 PRODUCT_ISSUED 审计。更正签发需要另一条同场次 succeeded 草稿，并在 products.supersedes_product_id 指向旧产品；旧产品行不动。退回只把 draft 改为 returned 并写意见/审计，不创建产品，之后对该预报再次签发返回 409。产品接口只读，UI 显示 immutable 标签、内容 SHA、签发意见与被更正前序产品（图 6-7）。")
   H3(doc, "6.2.6 自动调度与通知")
-  P(doc, "scheduler.py 的 ScheduleWorker 按 QINGHE_SCHEDULE_POLL_INTERVAL_SECONDS 轮询；对到期且 waiting 的调度，按 mode 生成下一个槽位：先检查前序槽位/预报，若 queued/running 则等待，若终态失败则 blocked（next_due_at=NULL），若输入偏移超出则 exhausted；否则冻结输入并创建 queued 预报与 schedule_runs(created) 记录。游标推进只在对应预报成功事务中发生（next_offset += lead_periods，next_due_at 顺延）。通知侧由业务事务写 notifications(pending)，OperationsWorker 轮询投递；本地 JSONL 是必须成功的渠道，webhook 仅当 QINGHE_NOTIFICATION_WEBHOOK_URL 配置时追加；每次投递更新 attempts、last_attempt_at、last_error、delivered_channels_json，最终状态由配置渠道是否全部成功决定。")
+  P(doc, "scheduler.py 的 ScheduleWorker 按 QINGHE_SCHEDULE_POLL_INTERVAL_SECONDS 轮询；对到期且 waiting 的调度，按 mode 生成下一个槽位：先检查前序槽位/预报，若 queued/running 则等待，若终态失败则 blocked（next_due_at=NULL），若输入偏移超出则 exhausted；否则冻结输入并创建 queued 预报与 schedule_runs(created) 记录。游标推进只在对应预报成功事务中发生（next_offset += lead_periods，next_due_at 顺延）。通知侧由业务事务写 notifications(pending)，覆盖 product_issued、qc_alert、forecast_failed、flood_warning 四类事件；OperationsWorker 轮询投递，本地 JSONL 是必须成功的渠道，通用 webhook 与企业微信群机器人分别在 QINGHE_NOTIFICATION_WEBHOOK_URL 与 QINGHE_NOTIFICATION_WECOM_WEBHOOK_URL 配置时追加；每次投递更新 attempts、last_attempt_at、last_error、delivered_channels_json，最终状态由配置渠道是否全部成功决定。")
   H3(doc, "6.2.7 幂等、审计与统一错误处理")
   P(doc, "写操作使用 Idempotency-Key 与 request_sha256 防重复；同键同载荷返回原响应，同键异载荷 409。审计在同一显式写事务内追加，包含 actor_role/actor_label、entity_type/entity_id、from/to、reason、details_json、request_id、prev_hash 与 entry_hash；governance.verify_audit_chain 可逐条重算校验。错误处理把领域异常映射为统一结构：认证失败 401、角色不匹配或会话无效 403、资源不存在 404、状态冲突 409、请求体与参数校验 422；业务错误不会以 200 静默返回。请求 ID 贯穿响应、访问日志、模型调用日志与审计。")
   H3(doc, "6.2.8 课程 UC3 复盘、对比与导出")
   P(doc, "compare_forecasts 读取两条预报及其指标，验证 succeeded、同一 snapshot_id、同一关联场次与观测基线后，按 40 个 period_index 对齐计算模拟/观测/差值，并给出指标差值 Δ=对比−基准；不一致或非法 other_id 用 409/422 拒绝。error_analysis_csv 生成带 UTF-8 BOM、CRLF 的 CSV：逐时段段含 observed_q/sim_q/error_q/abs_error/rel_err，随后是指标段（10 项 + na_reason）。export_forecast 输出逐时段模型结果。三者均为只读：不写 forecasts/audit_logs、不建任务、不同步触发模型；证据与 UI 流程见 6.4 图 6-5/6-6 与 7.4。")
+  H3(doc, "6.2.9 超警自动判别、预警确认与通知")
+  P(doc, "超警判别由 src/qinghe/warnings.py 实现，阈值配置位于 configs/warning/thresholds.yaml，并可由 QINGHE_WARNING_THRESHOLDS_PATH 指向替换文件。配置按 schema_version、name、station_code、metric（当前仅 flow_m3s）、unit 与 levels 校验，阈值必须严格升序，severity 取 P1/P2；默认青河出口 QH-OUTLET 的警戒流量为 500 m3/s、保证流量为 900 m3/s（均为 P1）。判别不单纯依赖人工触发：ForecastWorker 在预报成功落库的同一事务中调用 evaluate_forecast_warnings，对 40 时段模拟流量取峰值并与阈值比较；达到最高层级则写入不可删除的 flood_warnings，以确定性 warning_id 防重，并通过 enqueue_flood_warning_notification 写 notifications(pending)。预警记录、outbox 与业务结果同事务提交，唯一键命中时不重复生成或重复入队。")
+  P(doc, "查询与确认通过 GET /api/v1/warnings（listWarnings，四角色可读，支持状态、场次、来源与分页过滤）和 POST /api/v1/warnings/{warning_id}/acknowledge（acknowledgeWarning，仅 inspector 可调用，需 Idempotency-Key 与可选说明）暴露；确认只允许 open→acknowledged 并写 FLOOD_WARNING_ACKNOWLEDGED 审计，不修改原预报、过程线或通知记录。通知侧继续由 OperationsWorker 轮询 outbox 并投递 notifications.jsonl，flood_warning 与 product_issued、qc_alert、forecast_failed 四类事件复用本地日志、通用 webhook 与企业微信群机器人；format_wecom_message 生成含“超警预警”、等级、阈值、峰值与场次的文案。tests/test_o2_warning.py 的 6 项测试覆盖阈值上下界、最高层级、自定义与非法配置、确认权限/幂等及消息格式；全量 pytest 为 109 passed、60 subtests passed。")
   H2("s63", "6.3 接口与数据实现")
-  P(doc, "接口实现以 Pydantic 模型 + FastAPI 依赖为主，OpenAPI 3.1 契约是唯一事实源，validate_contract.py 当前校验 42 operations / 17 app_writes / 84 schemas / 348 refs，info.version 0.2.0。契约测试 tests/test_backend.py 逐项核对操作集合、幂等与错误结构；模型服务的两个内部操作使用独立令牌依赖，不接受用户会话。数据实现使用 sqlite3 标准库、显式 SQL 与参数绑定；启动/迁移时执行 DDL、外键与触发器创建，写事务用 BEGIN IMMEDIATE 风格串行化并结合 WAL 读并发；批次、快照、过程线、指标、审计、幂等与产品由 27 个触发器保护（14 张表，其中 qc_alerts 仅禁删）。")
+  P(doc, "接口实现以 Pydantic 模型 + FastAPI 依赖为主，OpenAPI 3.1 契约是唯一事实源，validate_contract.py 当前校验 44 operations / 18 app_writes / 88 schemas / 365 refs，info.version 0.2.0。契约测试 tests/test_backend.py 逐项核对操作集合、幂等与错误结构；模型服务的两个内部操作使用独立令牌依赖，不接受用户会话。数据实现使用 sqlite3 标准库、显式 SQL 与参数绑定；启动/迁移时执行 DDL、外键与触发器创建，写事务用 BEGIN IMMEDIATE 风格串行化并结合 WAL 读并发；参数集、快照、过程线、指标、审计、幂等、产品与预警等由 28 个触发器保护（15 张表，其中 flood_warnings 与 qc_alerts 仅禁删，其余 13 张表禁改禁删）。")
   P(doc, "持久层没有 ORM 或 Repository 抽象；查询与写入都是服务模块中的显式 SQL，写事务由 BEGIN IMMEDIATE 开启并在成功时 commit、异常时 rollback。迁移对旧库执行增量建表/补列/重建约束，并用 LegacyMigrationTests 验证旧 v1/v2 数据可升级。金额类/浮点类指标按冻结 JSON 保存原文，读取与导出一致，避免“界面看到的 DC”和导出的 DC 来自不同舍入。数据表清单与保护见 5.3 表 5-6。")
   H2("s64", "6.4 前端工作台与界面证据")
   P(doc, "前端是 web/index.html 的单页工作台：原生 HTML/CSS/JS，同源 fetch，ECharts 绘制过程线；按角色显示菜单（管理员：总览、场次与观测、质控告警、运行监控、参数登记、预报工作台、方案管理、审计留痕；预报员/值班长侧重预报与方案；巡检员侧重质控与监控）。所有业务写操作都由后端再次鉴权，前端提示与隐藏按钮不构成权限。")
-  P(doc, "以下 10 组图来自 2026-12-30 无头 Edge 实测证据：课程 UC3 专项 1 张截图（checks=23）、基础工作台回归 9 张截图（checks=42）。组图 6-1 为 4 张回归截图侧栏与身份标识的裁切拼接；图 6-6 的组合上半部分是 ui-forecast-detail-top.png 的导出操作区裁切，下半部分是交付版本实测下载的误差分析 CSV 原样摘录（由脚本读取文件渲染，未改写数值）；图 6-7 由首次签发与更正签发两幅真实截图的同一区域裁切组成。")
+  P(doc, "以下 10 组图来自 2026-12-30 无头 Edge 实测证据（界面专项证据保留该时点）：课程 UC3 专项 1 张截图（checks=23）、基础工作台回归 9 张截图（checks=42）。组图 6-1 为 4 张回归截图侧栏与身份标识的裁切拼接；图 6-6 的组合上半部分是 ui-forecast-detail-top.png 的导出操作区裁切，下半部分是交付版本实测下载的误差分析 CSV 原样摘录（由脚本读取文件渲染，未改写数值）；图 6-7 由首次签发与更正签发两幅真实截图的同一区域裁切组成。")
   F(doc, "fig6-1-role-workbench-v3.png", 15.4, "图 6-1 四类角色登录后的工作台身份标识（回归截图裁切拼接）", "来源：_evidence/forecast-review/regression-ui/ 的 ui-forecast-detail-top.png、ui-product-issued.png、ui-schemes.png、ui-alerts-acknowledged.png 的侧栏/角色区域；登录表单本身未单独截图。")
   F(doc, "fig6-2-schemes-v3.png", 14.6, "图 6-2 方案管理：激活、回滚、受控删除与修订留痕", "来源：_evidence/forecast-review/regression-ui/ui-schemes.png（admin，2026-12-30 01:05）。画面显示一次回滚审计提示与“删除未使用方案”入口。")
   F(doc, "fig6-3-forecast-list-v3.png", 14.6, "图 6-3 预报工作台：起报/回放入口与预报列表（含快照回放草稿）", "来源：_evidence/forecast-review/regression-ui/ui-replay-draft.png（forecaster）。列表显示成功/已签发/已退回等发布状态与“查看详情”；回放生成新草稿，不改原预报。")
@@ -1157,10 +1167,10 @@ def chapter6(doc):
   F(doc, "fig6-8-alerts-v3.png", 14.6, "图 6-8 质控告警：缺测、负值、乱序与 inspector 确认留痕", "来源：_evidence/forecast-review/regression-ui/ui-alerts-acknowledged.png（inspector）。5 条告警展示 P1、open/已确认、通知 local_log 与确认说明；原始观测不改。")
   F(doc, "fig6-9-monitoring-v3.png", 14.6, "图 6-9 运行监控与通知投递健康", "来源：_evidence/forecast-review/regression-ui/ui-monitoring.png（admin）。2026-12-30 样本：预报成功率 100.0%（3/3）、平均耗时 132 ms、通知已送达 7、待投递/待重试失败 0。")
   F(doc, "fig6-10-audit-v3.png", 14.6, "图 6-10 审计留痕：动作筛选、哈希链与请求 ID", "来源：_evidence/forecast-review/regression-ui/ui-audit.png（admin）。筛选 PRODUCT_CORRECTION 后显示 PRODUCT_CORRECTION_ISSUED、状态 draft→issued、原因与前/后哈希。")
-  P(doc, "截图覆盖的缺口也需如实说明：第一，登录表单页没有单独截图，图 6-1 用登录后的真实侧栏与角色标识裁切证明四个身份与菜单差异，登录流程本身由 UI 回归 checks 与测试覆盖；第二，起报列表没有单独全页图，图 6-3 使用“预报工作台”截图，它同时包含起报/回放表单与预报列表；第三，误差分析下载文件没有单独的“文件管理器”截图，图 6-6 用真实操作区裁切 + 实际 CSV 原文摘录代替；第四，首次/更正产品为同一区域的上下拼接图。以上均为真实界面截图或实际下载文件摘录，登录与起报操作区已在本节图中展示。")
+  P(doc, "截图覆盖的缺口也需如实说明：第一，登录表单页没有单独截图，图 6-1 用登录后的真实侧栏与角色标识裁切证明四个身份与菜单差异，登录流程本身由 UI 回归 checks 与测试覆盖；第二，起报列表没有单独全页图，图 6-3 使用“预报工作台”截图，它同时包含起报/回放表单与预报列表；第三，误差分析下载文件没有单独的“文件管理器”截图，图 6-6 用真实操作区裁切 + 实际 CSV 原文摘录代替；第四，首次/更正产品为同一区域的上下拼接图。以上均为真实界面截图或实际下载文件摘录，登录与起报操作区已在本节图中展示。第五，O2 预警当前没有独立前端面板与截图，其判别、确认与通知由 API、服务测试和 outbox 日志验证。")
   H2("s65", "6.5 配置与环境变量")
-  P(doc, "配置遵循“代码不变、环境可换”的方向，但参数/模型版本属于冻结参考数据，不是运行期配置。Settings.from_env 读取 27 个 QINGHE_* 变量，另有 5 个启动/部署变量（QINGHE_BIND_HOST、QINGHE_PORT、QINGHE_LOG_LEVEL、QINGHE_MODEL_BASELINE、QINGHE_HTTP_PORT），合计 32 个。表 6-2 给出名称、默认值、作用与边界；默认值以 settings.py、api.py、model_service.py、observability.py、notifications.py、security.py 为准。")
-  T(doc, "表 6-2 环境变量与配置项（32 个）", ["变量", "默认值", "作用", "边界/说明"], [
+  P(doc, "配置遵循“代码不变、环境可换”的方向，但参数/模型版本属于冻结参考数据，不是运行期配置。Settings.from_env 读取 27 个 QINGHE_* 变量；QINGHE_WARNING_THRESHOLDS_PATH 由 warnings.py 读取，另有 5 个启动/部署变量（QINGHE_BIND_HOST、QINGHE_PORT、QINGHE_LOG_LEVEL、QINGHE_MODEL_BASELINE、QINGHE_HTTP_PORT），合计 33 个。表 6-2 给出名称、默认值、作用与边界；默认值以 settings.py、api.py、model_service.py、observability.py、notifications.py、security.py 为准。")
+  T(doc, "表 6-2 环境变量与配置项（33 个）", ["变量", "默认值", "作用", "边界/说明"], [
     ("QINGHE_APP_DB_PATH", "var/qinghe-app.sqlite3", "业务 SQLite 路径", "目录即数据卷；默认与模型库分开"),
     ("QINGHE_MODEL_DB_PATH", "var/qinghe-model.sqlite3", "模型作业库路径", "仅模型服务使用；应用不连接"),
     ("QINGHE_MODEL_URL", "http://127.0.0.1:8001", "应用调用模型服务地址", "Compose 内为服务名；不可指向公网第三方"),
@@ -1175,8 +1185,13 @@ def chapter6(doc):
     ("QINGHE_OPERATIONS_WORKER_ENABLED", "true", "启用通知/收件箱 worker", "false 时 outbox 留在 pending"),
     ("QINGHE_OPERATIONS_POLL_INTERVAL_SECONDS", "5.0", "OperationsWorker 轮询间隔", "决定通知投递延迟量级"),
     ("QINGHE_QC_INBOX_DIR", "空（可选）", "可选质控收件箱目录", "预留给 CSV 收件箱导入；不是整点自动调度器"),
+    ("QINGHE_WARNING_THRESHOLDS_PATH", "configs/warning/thresholds.yaml", "O2 超警阈值 YAML 路径", "由 warnings.py 读取；修改文件调整阈值，不改代码"),
+    ("QINGHE_ACCURACY_GRADE_THRESHOLDS", "0.90,0.70,0.50", "预报精度等级阈值", "逗号分隔的三个递减阈值；仅影响等级展示"),
+    ("QINGHE_MODEL_REQUEST_TIMEOUT_SECONDS", "1.5", "应用访问模型服务单次请求超时", "与应用侧总作业超时分离"),
+    ("QINGHE_MONITORING_ROLLING_DAYS", "7", "日监控滚动 DC 天数", "缺样本返回空值"),
+    ("QINGHE_NOTIFICATION_WECOM_WEBHOOK_URL", "空", "企业微信群机器人 webhook", "可选；与通用 webhook 独立，errcode 非零记失败且不回显 key"),
     ("QINGHE_NOTIFICATION_LOG_PATH", "<业务库目录>/notifications.jsonl", "本地通知 JSONL 路径", "本地渠道始终启用"),
-    ("QINGHE_NOTIFICATION_WEBHOOK_URL", "空", "可选 webhook 出口", "仅作为通知渠道；不保证接收方、不是超警推送"),
+    ("QINGHE_NOTIFICATION_WEBHOOK_URL", "空", "可选 webhook 出口", "仅作为通知渠道；不保证接收方；O2 超警事件经同一 outbox 投递"),
     ("QINGHE_NOTIFICATION_WEBHOOK_TIMEOUT_SECONDS", "3.0", "webhook 单次超时", "超时/非 2xx 记为该渠道失败"),
     ("QINGHE_NOTIFICATION_RETRY_SECONDS", "30.0", "失败通知重试间隔", "固定间隔、无最大次数硬上限、无 DLQ"),
     ("QINGHE_SCHEDULE_WORKER_ENABLED", "true", "启用调度 worker", "manual 方案不进入调度"),
@@ -1191,10 +1206,10 @@ def chapter6(doc):
     ("QINGHE_HTTP_PORT", "8000", "Compose 宿主映射端口", "仅 compose 端口映射使用；不改变容器内 :8000"),
   ], [4.45, 2.2, 4.0, 4.6], font_size=7.0)
   H2("s66", "6.6 实现边界与未实现项")
-  P(doc, "表 6-3 区分“已实现且验证”“部分实现/裁剪”“未实现”三类。评审若关心课程选做 O1–O4，请对照表 6-3 与 8.3：O4 Web 基础工作台已交付；O1/O3 未实现；O2 仅实现通用业务事件通知（本地 outbox + 可选通用/企业微信 webhook；已验证企业微信群机器人真实送达质控 P1 告警），超警自动判别不存在，因此不能宣称完成 O2。")
+  P(doc, "表 6-3 区分“已实现且验证”“部分实现/裁剪”“未实现”三类。评审若关心课程选做 O1–O4，请对照表 6-3 与 8.3：O4 Web 基础工作台已交付；O1/O3 未实现；O2 已实现基于模拟流量阈值的超警自动判别、预警记录与通知（本地 outbox + 可选通用/企业微信 webhook；企业微信群机器人已验证质控 P1 真实送达，超警文案由测试覆盖）。")
   T(doc, "表 6-3 实现边界与未实现项", ["编号", "事项", "状态", "当前实现边界", "未实现/裁剪说明", "证据/替代"], [
     ("B-01", "O1 实时校正", "未实现", "只能在受理前对 queued 预报做初态人工校正（E-01）；UC3 只读复盘", "无实时滚动校正、无同化、无运行中改参数/状态", "FR-20；6.6 本表；7.6 风险"),
-    ("B-02", "O2 超警自动判别与预警推送", "部分实现（通知）", "三类业务事件写 outbox，本地 JSONL + 可选 webhook；已实测企业微信群机器人送达质控 P1 告警（端到端约 0.4 秒）；监控页显示投递健康", "无水位/流量阈值判别、无超警规则引擎、无短信/邮件网关、无通知确认回执闭环", "FR-31；图 6-9；7.6 R-01"),
+    ("B-02", "O2 超警自动判别与预警推送", "已实现（模拟流量阈值）", "预报成功同事务按 YAML 阈值判别模拟流量峰值，写入 flood_warnings 与 flood_warning outbox；仅 inspector 可确认并留审计；企业微信群机器人已验证质控 P1 送达，超警文案由测试覆盖", "仅支持 flow_m3s 模拟峰值与单站单条最高层级预警；无真实遥测、水位/多指标判别、短信/邮件/水情平台联动、外部应急回执闭环", "FR-31；tests/test_o2_warning.py；6.2.9；7.6 R-02"),
     ("B-03", "O3 集合预报", "未实现", "单模型单次确定性运行；单一 xaj 内核", "无成员生成、集合统计、概率预报、情景加权；data/golden/集合预报情景.csv 仅静态资料", "src/xaj/model.py；7.6 R-02"),
     ("B-04", "O4 Web 基础工作台", "已实现", "四角色登录、方案、预报/回放、详情、对比导出、产品、告警、监控、审计", "无移动端/无障碍专项、无国际化、无 WebSocket 实时推送", "图 6-1–6-10；UI 23+42 checks"),
     ("B-05", "整点数据自动入库", "未实现/裁剪", "CSV 手工导入与可选 QC_INBOX_DIR 收件箱能力", "无整点调度、无 FTP/API 采集、无 10 min 入库 SLA 证明", "NFR-03；7.6 R-03"),
@@ -1203,20 +1218,20 @@ def chapter6(doc):
     ("B-08", "审计留痕 ≥5 年", "移出验收范围", "审计哈希链、触发器禁改删；数据库/备份可长期保留", "无 TTL/保留期强制、无冻结基线清理/合规审计演练", "NFR-11；7.6 R-05"),
     ("B-09", "质控规则 range_violation", "配置已登记、运行未触发", "rules.yaml 声明 6 个规则；导入路径实际触发 5 类", "范围异常检测未接入告警生成；告警级别当前均为 P1", "qc.py；5.6.8；7.6 R-06"),
     ("B-10", "多流域/多租户/大文件", "未实现", "单一青河流域、4 个黄金事件；SQLite 单机；CSV 小样本", "无多租户隔离、无分库分表、无大文件流式/断点续传压测", "7.6 R-07；9.2"),
-    ("B-11", "外部系统集成", "部分入口", "本地通知日志 + 可选 webhook；企业微信群机器人已完成真实送达（）", "无短信/邮件/水情平台对接；企业微信以外的渠道与接收端回执闭环未做", "FR-31；5.6.5；6.6 本表"),
+    ("B-11", "外部系统集成", "部分入口", "本地通知日志 + 可选 webhook；企业微信群机器人已完成质控 P1 真实送达（约 0.4 秒）；O2 flood_warning 复用同一通道与文案格式化", "无短信/邮件/水情平台对接；企业微信以外的渠道与接收端回执闭环未做；flood_warning 尚无真实群送达记录", "FR-31；5.6.5；6.6 本表"),
     ("B-12", "模型服务高可用/多实例", "未实现", "单模型服务进程 + 独立作业库；应用侧超时/重试", "无模型多副本调度、无跨进程作业迁移、无队列积压治理", "Compose；7.6 R-08"),
   ], [0.55, 2.05, 1.7, 4.45, 4.35, 2.7], font_size=6.9)
   P(doc, "追踪矩阵还暴露了两个“非需求”但必须记录的空白：一是 O1 实时校正与 O3 集合预报不在任何 FR 中，因此不会被误测为已实现；二是 NFR-05 可用率 99.9% 与 NFR-11 五年保留期移出验收，仍不映射到具体测试，也未被报告表述为已完成。相关边界保留在矩阵与第 7 章风险表中。")
 
 
 # -*- coding: utf-8 -*-
-# Appended to tools/build_report_v4.py by the report owner (v4.0).
+# Appended to tools/build_report_v4.py by the report owner (v4.1).
 # Contains chapters 7-9, references, appendices A-F and the DOCX/PDF build driver.
 
 
 def chapter7(doc):
   H1("ch7", "第7章 测试与验证")
-  P(doc, "本章回答三个问题：证据是否可复现，测试是否覆盖了课程要求的关键路径，以及哪些结论仍只是冻结基线或未验证。全部结果来自 2026-12-30 的本地 main 工作树；pytest 与覆盖率日志、OpenAPI 校验、四场回归与无头 Edge 实测结果均已落盘。远端托管 CI 的 verify 与 container-build-and-http 双作业已通过，交付记录见附录 G。")
+  P(doc, "本章回答三个问题：证据是否可复现，测试是否覆盖了课程要求的关键路径，以及哪些结论仍只是冻结基线或未验证。全部结果来自 2026-12-31 的本地 main 工作树；pytest 与覆盖率日志、OpenAPI 校验、四场回归与无头 Edge 实测结果均已落盘（无头 Edge 界面专项证据保留 2026-12-30 时点）。远端托管 CI 的 verify 与 container-build-and-http 双作业已通过，交付记录见附录 G。")
   H2("s71", "7.1 测试策略与环境")
   P(doc, "测试按“数值内核—领域服务—接口与契约—页面证据”分层：内核用固定黄金场次做确定性断言；后端用临时 SQLite 库与 FastAPI TestClient 覆盖事务、状态机和权限；契约用轻量校验器检查结构、RBAC 与信任边界；页面用无头 Edge 通过真实 HTTP 驱动，检查 DOM、交互结果、下载文件与截图。测试不访问仓库外路径，不改变 openapi.yaml、黄金资料和冻结参数。")
   T(doc, "表 7-1 测试分层、文件与验证结果", ["层次", "范围与代表文件", "验证结果", "口径说明"], [
@@ -1230,30 +1245,32 @@ def chapter7(doc):
     ("回归门禁", "阈值与四场冻结回归：tests/test_regression_gate.py", "4 passed", "含 test_real_four_event_regression"),
     ("参数集版本治理", "运行期参数集登记、灰度分桶、晋升、回滚与冻结：tests/test_r4_rollout.py", "4 passed", "真实模型校验；历史预报冻结"),
     ("课程 UC3 专项", "对比、误差分析、只读与权限：tests/test_uc3_review.py", "5 passed", "覆盖服务端与下载内容"),
-    ("合计", "tests/ 全量", "103 passed、60 subtests passed、0 failed、0 skipped", "pytest 9.2.0；73.01 s；EXIT=0"),
+    ("超警预警专项", "阈值、流量峰值判别、最高层级、确认权限/幂等与通知文案：tests/test_o2_warning.py", "6 passed", "O2 模拟流量阈值；不依赖真实遥测"),
+    ("合计", "tests/ 全量", "109 passed、60 subtests passed、0 failed、0 skipped", "pytest 9.2.0；75.04 s；EXIT=0"),
   ], [1.7, 7.4, 3.0, 3.7], font_size=7.8)
-  N(doc, "分组由 tests/ 收集结果归并；每项测试只计入一个文件组，避免重复计数。命令见 7.7 与附录 D；原始日志 report/build/uc4-pytest.log。")
+  N(doc, "分组由 tests/ 收集结果归并；每项测试只计入一个文件组，避免重复计数。命令见 7.7 与附录 D；原始日志 report/build/v41-pytest.log。")
   H2("s72", "7.2 自动化测试与覆盖率")
-  P(doc, "pytest 共收集并执行 103 个测试，输出 60 个 subtests，全部通过，无 failed、无 skipped，耗时 73.01 s。tests/test_r4_rollout.py 的 4 项测试覆盖参数集运行期登记与 semver/范围校验、幂等重放与载荷冲突 409、灰度稳定分桶与晋升/回滚、真实模型服务校验后冻结版本且历史预报不被后续治理改写；tests/test_uc3_review.py 的 5 项测试覆盖只读对比、误差分析 CSV、基线不一致拒绝与非法查询拒绝；tests/test_day28.py 与 tests/test_day30_increments.py 还覆盖企业微信 errcode 失败、webhook 部分失败不误记送达及重试不产生本地重复。")
-  P(doc, "覆盖率通过 coverage run --branch --source=src -m pytest tests 统计，再以 coverage report -m --fail-under=80 检查：3916 条语句、465 条未覆盖、1058 个分支、213 个部分覆盖分支，TOTAL 86%，门禁退出码 0。该结果高于一期冻结基线的 84%。未覆盖部分主要在模型边界分支与页面脚本的主路径之外；UI 行为由无头浏览器证据补充，未计入语句覆盖率。")
+  P(doc, "pytest 共收集并执行 109 个测试，输出 60 个 subtests，全部通过，无 failed、无 skipped，耗时 75.04 s。tests/test_r4_rollout.py 的 4 项测试覆盖参数集运行期登记与 semver/范围校验、幂等重放与载荷冲突 409、灰度稳定分桶与晋升/回滚、真实模型服务校验后冻结版本且历史预报不被后续治理改写；tests/test_uc3_review.py 的 5 项测试覆盖只读对比、误差分析 CSV、基线不一致拒绝与非法查询拒绝；tests/test_day28.py 与 tests/test_day30_increments.py 还覆盖企业微信 errcode 失败、webhook 部分失败不误记送达及重试不产生本地重复；tests/test_o2_warning.py 的 6 项测试覆盖阈值上下界、最高层级、自定义与非法配置、确认权限/幂等及企业微信超警文案。")
+  P(doc, "覆盖率通过 coverage run --branch --source=src -m pytest tests 统计，再以 coverage report -m --fail-under=80 检查：4121 条语句、485 条未覆盖、1130 个分支、229 个部分覆盖分支，TOTAL 86%，门禁退出码 0。该结果高于一期冻结基线的 84%。未覆盖部分主要在模型边界分支与页面脚本的主路径之外；UI 行为由无头浏览器证据补充，未计入语句覆盖率。")
   T(doc, "表 7-2 本地实测结果与判据", ["指标", "命令/依据", "验证结果", "判定"], [
-    ("测试通过", "python -m pytest tests", "103 passed、60 subtests passed、0 failed、0 skipped（73.01 s）", "通过"),
-    ("分支综合覆盖率", "coverage run --branch --source=src -m pytest tests；coverage report -m --fail-under=80", "TOTAL 86%；3916 stmts / 465 miss / 1058 branches / 213 partial", "通过（≥80%）"),
+    ("测试通过", "python -m pytest tests", "109 passed、60 subtests passed、0 failed、0 skipped（75.04 s）", "通过"),
+    ("分支综合覆盖率", "coverage run --branch --source=src -m pytest tests；coverage report -m --fail-under=80", "TOTAL 86%；4121 stmts / 485 miss / 1130 branches / 229 partial", "通过（≥80%）"),
     ("四场冻结回归", "tests/test_regression_gate.py::test_real_four_event_regression；另跑 tests/regression.py", "4/4 与一期冻结基线指标一致；报告指标门限通过", "通过"),
-    ("契约结构", "python tools/validate_contract.py", "operations=42、app_writes=17、schemas=84、refs=348", "通过"),
+    ("契约结构", "python tools/validate_contract.py", "operations=44、app_writes=18、schemas=88、refs=365", "通过"),
+    ("O2 超警预警专项", "python -m pytest tests/test_o2_warning.py", "6 passed；阈值/确认/文案；EXIT=0", "通过"),
     ("UC3 页面实测", "node scripts/ui_smoke_uc3_review.mjs", "UI_E2E_OK checks=23 screenshots=1", "通过"),
     ("基础工作台回归", "node scripts/ui_smoke_day28.mjs", "UI_E2E_OK checks=42 screenshots=9", "通过"),
     ("远端 CI", "托管流水线", "verify 与 container-build-and-http 双作业通过", "通过"),
   ], [2.6, 6.0, 5.4, 2.0], font_size=7.9)
   K(doc, "覆盖与证据边界", [
     "86% 是分支综合覆盖率，不是“全部路径已测”；UI 检查项是断言计数，不是覆盖率百分比。",
-    "43 是 pytest subtests 计数，不折算成测试函数；103 是测试函数收集数。",
-    "一期冻结基线覆盖率日志不再作为最新来源；交付版本报告只引用 report/build/uc4-coverage.log。",
+    "60 是 pytest subtests 计数，不折算成测试函数；109 是测试函数收集数。",
+    "一期冻结基线覆盖率日志不再作为最新来源；交付版本报告只引用 report/build/v41-coverage.log。",
   ])
   H2("s73", "7.3 契约与静态质量门禁")
-  P(doc, "OpenAPI 3.1 契约（info.version 0.2.0）包含 37 条路径、42 个操作、84 个 schema、348 处 $ref 与 17 个应用写操作。契约校验确认：每个应用 operation 声明 x-required-roles；公开的只有健康检查与登录等必要入口；模型服务的 /api/v1/models/xaj/* 使用内部令牌，不属于应用写操作；42 个操作中的 17 个 app_writes 指 POST/DELETE 写操作计数，不是 26 张数据库表。validate_contract.py 的 app_writes 统计纳入 logout、方案创建/删除/激活/停用/回滚、起报、初态校正、回放、退回、签发与告警确认，排除 login 与模型服务操作。")
+  P(doc, "OpenAPI 3.1 契约（info.version 0.2.0）包含 39 条路径、44 个操作、88 个 schema、365 处 $ref 与 18 个应用写操作。契约校验确认：每个应用 operation 声明 x-required-roles；公开的只有健康检查与登录等必要入口；模型服务的 /api/v1/models/xaj/* 使用内部令牌，不属于应用写操作；44 个操作中的 18 个 app_writes 指 POST/DELETE 写操作计数，不是 27 张数据库表。validate_contract.py 的 app_writes 统计纳入 logout、方案创建/删除/激活/停用/回滚、起报、初态校正、回放、退回、签发与告警确认，排除 login 与模型服务操作。")
   T(doc, "表 7-3 契约与静态门禁结果", ["门禁", "检查内容", "验证结果", "判定"], [
-    ("契约结构", "OpenAPI 3.1、路径/方法、operationId、schema/ref、RBAC 声明、内部令牌边界", "42 operations / 17 app_writes / 84 schemas / 348 refs；OK", "通过"),
+    ("契约结构", "OpenAPI 3.1、路径/方法、operationId、schema/ref、RBAC 声明、内部令牌边界", "44 operations / 18 app_writes / 88 schemas / 365 refs；OK", "通过"),
     ("角色矩阵", "x-required-roles 与实现权限使用同一角色枚举；签发仅 chief；告警确认仅 inspector；删除仅 admin", "校验器角色检查通过；负向测试见 test_backend", "通过"),
     ("模型服务隔离", "模型操作不在 app_writes；页面不直连模型；App/模型不共享业务库连接", "契约与部署静态检查通过", "通过"),
     ("测试覆盖门禁", "覆盖率不低于 80%", "86%；EXIT=0", "通过"),
@@ -1286,10 +1303,10 @@ def chapter7(doc):
     ("UC5 数据质量巡检（系统自动）", "导入校验与隔离；规则生成告警；inspector 确认；未澄清 P1 阻断签发", "FR-05–FR-08", "test_validator、test_backend、test_day28；图 6-8", "通过（range_violation 仅登记）"),
   ], [3.0, 4.8, 1.9, 4.2, 1.9], font_size=7.5)
   H2("s76", "7.6 未实现、部分实现与残余风险")
-  P(doc, "表 7-6 把范围缺口与工程风险分开陈述。范围缺口（O1、O3、O2 超警判别、整点自动入库）不是通过测试就能宣称完成的功能；工程风险（单机、无容量验收、无保留期强制）则应通过运行与治理补足。两者都没有“已解决”的证据。")
+  P(doc, "表 7-6 把范围缺口与工程风险分开陈述。范围缺口（O1、O3、整点自动入库，以及 O2 的真实遥测/多指标/外部联动与回执）不是通过测试就能宣称完成的功能；工程风险（单机、无容量验收、无保留期强制）则应通过运行与治理补足。两者都没有“已解决”的证据。")
   T(doc, "表 7-6 未实现、部分实现与残余风险", ["编号", "事项", "状态", "当前影响", "现有控制/证据", "缺口"], [
     ("R-01", "O1 实时校正、O3 集合预报", "未实现", "不能滚动同化，也不能给出概率/集合预报", "初态人工校正仅限 queued；单模型确定性运行；6.6 明示", "无同化算法、集合成员生成或概率产品"),
-    ("R-02", "O2 超警自动判别与预警", "仅通知", "不能按阈值自动判别超警或生成预警等级", "三类业务事件 outbox，本地 JSONL 必投、webhook 可选；企业微信群机器人已真实送达质控 P1 告警（）；监控页显示投递健康", "无阈值规则引擎、无预警等级/回执闭环"),
+    ("R-02", "O2 超警自动判别与预警", "已实现（模拟流量阈值）", "仅覆盖模拟流量峰值，不能覆盖真实遥测、水位/多指标与外部联动", "预报成功同事务按 YAML 阈值判别并写 flood_warnings 与 flood_warning outbox；inspector 可确认并留审计；企业微信群机器人已验证质控 P1 送达，超警文案由测试覆盖；监控页显示投递健康", "无真实遥测、水位/多指标判别、短信/邮件/水情平台联动与外部回执闭环；flood_warning 尚无真实群送达记录"),
     ("R-03", "整点数据自动入库 10 min", "未实现", "依赖人工 CSV 导入或可选收件目录，无自动采集 SLA", "导入可秒级完成；规则/校验完整", "无整点调度采集与 10 min 入库实测"),
     ("R-04", "可用率 ≥99.9%、容量", "移出验收范围", "单机进程故障即中断；无故障转移", "health、WAL、备份恢复与演练；不作 99.9% 可用率验收", "无长稳/容量/故障演练数据；报告不宣称生产 SLA"),
     ("R-05", "审计留痕 ≥5 年", "移出验收范围", "审计链无 TTL，但无强制保留期与冻结基线合规", "追加写、哈希链、不可改删触发器、可备份", "无保留期策略、冻结基线清理与恢复演练"),
@@ -1299,21 +1316,22 @@ def chapter7(doc):
     ("R-09", "远端托管 CI", "已通过", "verify 与 container-build-and-http 双作业均 success", "GitHub Actions 托管流水线；封版标签 m4-final 指向通过验证的提交", "流水线覆盖范围以工作流定义为准"),
     ("R-10", "单流域与小样本", "范围限制", "SQLite 单库、4 个事件、CSV 小文件；无多租户", "单流域建模、按事件导入", "无多流域/多租户/大文件压测"),
     ("R-11", "会话与秘密管理", "有基础控制", "默认口令/令牌若未替换存在部署风险", "PBKDF2 210000、30 min 会话、HttpOnly/Strict、启动校验", "无多因素认证、口令轮换与集中秘密管理"),
-    ("R-12", "页面覆盖", "证据缺口", "登录表单、起报顶部列表、误差导出示例未单独截图", "6.4 用真实截图/裁切及下载文件摘录补证", "未提供独立登录页/起报列表页截图"),
+    ("R-12", "页面覆盖", "证据缺口", "登录表单、起报顶部列表、误差导出示例与 O2 预警均无独立截图", "6.4 用真实截图/裁切及下载文件摘录补证；O2 由 API、服务测试与 outbox 日志验证", "未提供独立登录页/起报列表页截图；O2 预警无独立前端面板"),
   ], [0.7, 2.6, 1.5, 3.3, 4.0, 3.7], font_size=6.9)
   H2("s77", "7.7 未覆盖风险与运行命令")
   P(doc, "表 7-7 给出主要未覆盖风险、运行命令与判定标准。命令均在仓库根目录执行；PowerShell 下先设置 PYTHONUTF8=1 与 PYTHONPATH，长日志写 report/build/。UI 脚本会自行启动短生命周期本地服务并监听随机/私有端口，不属于长期服务；结束后自动清理，请不要在报告构建中自动运行。")
   T(doc, "表 7-7 运行命令与判定", ["风险/检查", "运行命令", "判定标准", "备注"], [
-    ("单元/集成测试回归", "$env:PYTHONUTF8='1'; $env:PYTHONPATH='src;_probe/pylibs'; python -X utf8 -m pytest tests", "103 passed、60 subtests、0 failed/skipped；EXIT=0", "约 68 s；日志 report/build/uc4-pytest.log"),
-    ("覆盖率门禁", "$env:PYTHONPATH='src;_probe/pylibs'; python -m coverage run --branch --source=src -m pytest tests; python -m coverage report -m --fail-under=80", "TOTAL ≥80%（交付版本 86%）；EXIT=0", "日志 report/build/uc4-coverage.log"),
-    ("契约结构", "python -X utf8 tools/validate_contract.py", "operations=42、app_writes=17、schemas=84、refs=348；OK 行结束", "不修改 openapi.yaml"),
-    ("四场冻结回归", "python -X utf8 tests/regression.py --json report/build/v40-regression.json", "4/4；指标与冻结基线门限一致", "pytest 内 test_real_four_event_regression 也会执行"),
+    ("单元/集成测试回归", "$env:PYTHONUTF8='1'; $env:PYTHONPATH=\"$PWD/src;$PWD/_probe/pylibs\"; python -X utf8 -m pytest tests", "109 passed、60 subtests、0 failed/skipped；EXIT=0", "约 75 s；日志 report/build/v41-pytest.log"),
+    ("覆盖率门禁", "$env:PYTHONPATH=\"$PWD/src;$PWD/_probe/pylibs\"; python -m coverage run --branch --source=src -m pytest tests; python -m coverage report -m --fail-under=80", "TOTAL ≥80%（交付版本 86%）；EXIT=0", "日志 report/build/v41-coverage.log"),
+    ("契约结构", "python -X utf8 tools/validate_contract.py", "operations=44、app_writes=18、schemas=88、refs=365；OK 行结束", "不修改 openapi.yaml"),
+    ("O2 超警预警专项", "$env:PYTHONPATH=\"$PWD/src;$PWD/_probe/pylibs\"; python -X utf8 -m pytest tests/test_o2_warning.py", "6 passed；EXIT=0", "日志 report/build/v41-o2.log"),
+    ("四场冻结回归", "python -X utf8 tests/regression.py --json report/build/v41-regression.json", "4/4；指标与冻结基线门限一致", "pytest 内 test_real_four_event_regression 也会执行"),
     ("UC3 无头 Edge", "node scripts/ui_smoke_uc3_review.mjs", "UI_E2E_OK checks=23 screenshots=1；无控制台/资源错误", "写入 _evidence/forecast-review；需已安装 Edge"),
     ("基础工作台回归", "node scripts/ui_smoke_day28.mjs", "UI_E2E_OK checks=42 screenshots=9", "写入 _evidence/forecast-review/regression-ui"),
     ("报告构建与核验", "python -X utf8 tools/build_report_v4.py；python -X utf8 tools/check_report_v4.py", "生成 DOCX+PDF；核验日志无 FAIL，退出码 0", "先构建后核验；PDF 字体/目录检查见核验日志"),
   ], [2.5, 6.5, 4.0, 3.0], font_size=7.0)
   P(doc, "未覆盖风险还包括：没有针对浏览器兼容性（仅 Edge 无头）的矩阵测试，没有无障碍与国际化验收，没有第三方渗透测试，没有真实水文遥测数据接入，没有 40 时段以外长序列的压力测试；webhook 接收端不在仓库内，无法验证外部系统消费与回执。这些均属验证范围边界。")
-  N(doc, "证据索引：report/build/uc4-pytest.log、uc4-coverage.log、uc4-contract.log、uc4-ruff.log、r4-docs.log、v40-regression.json；界面证据位于 _evidence/forecast-review/ui-e2e.json、_evidence/forecast-review/regression-ui/ui-e2e.json、_evidence/r6-browser-controls/ui-e2e.json；通知送达时延位于 _evidence/r8-wecom-latency/result.json；本机负载读数位于 _evidence/r9-nfr/load-result.json。远端 CI 与交付记录见附录 G。")
+  N(doc, "证据索引：report/build/v41-pytest.log、v41-coverage.log、v41-o2.log、v41-contract.log、v41-ruff.log、v41-docs.log、v41-regression.json；界面证据位于 _evidence/forecast-review/ui-e2e.json、_evidence/forecast-review/regression-ui/ui-e2e.json、_evidence/r6-browser-controls/ui-e2e.json；通知送达时延位于 _evidence/r8-wecom-latency/result.json；本机负载读数位于 _evidence/r9-nfr/load-result.json。远端 CI 与交付记录见附录 G。")
 
 
 def chapter8(doc):
@@ -1324,9 +1342,9 @@ def chapter8(doc):
     ("五项用例 UC1–UC5", "课件 p11：制作洪水预报、签发预报产品、历史场次复盘、管理模型与参数、数据质量巡检", "4.2 用例模型、4.4、7.5、附录 A.2", "图 4-1；表 7-5；附录 A", "五项均有实现与证据；边界见 6.6"),
     ("六类非功能需求", "课件 p14：性能、时效、可用、安全、审计、可维护", "4.6 表 4-6、4.9 追踪矩阵、8.5", "NFR-01–13；表 7-3", "关键类有控制；可用率/保留期等待实测裁剪"),
     ("必做 M1–M5", "课件 p44：数据入库与质控、预报流水线、结果管理、方案管理、留痕", "4.3、8.2", "表 8-2；表 7-1", "M1–M5 全部实现；M3 分期承载"),
-    ("选做 O1–O4", "课件 p44：O1、O2、O3、O4；其中 O4 为 Web 界面（基础工作台）", "4.3、8.3", "表 8-3；图 6-1–6-10", "O4 已实现；O2 仅通知；O1/O3 未实现"),
+    ("选做 O1–O4", "课件 p44：O1、O2、O3、O4；其中 O4 为 Web 界面（基础工作台）", "4.3、8.3", "表 8-3；图 6-1–6-10", "O2 已实现（模拟流量阈值）；O4 已实现；O1/O3 未实现"),
     ("统一编号报告", "本版提纲与编号冲突清单", "1.4、全文、附录 A", "表 1-2；核验脚本", "UC/FR/NFR/M/O/E 分列；无旧编号混用"),
-    ("可复现与证据", "课程总结与工程复核要求", "第 7 章、附录 D", "uc4-*.log；截图；备份演练", "本地可复现；远端 CI 双作业通过"),
+    ("可复现与证据", "课程总结与工程复核要求", "第 7 章、附录 D", "v41-*.log；截图；备份演练", "本地可复现；远端 CI 双作业通过"),
   ], [1.9, 4.8, 2.6, 3.3, 3.4], font_size=7.4)
   H2("s82", "8.2 必做M1–M5")
   P(doc, "M1–M5 只表示课件 p44 的五项必做功能，不表示里程碑。四周里程碑在本报告中统一称“里程碑 1–4”。")
@@ -1338,10 +1356,10 @@ def chapter8(doc):
     ("M5", "留痕", "FR-04、FR-29、FR-31", "同事务审计哈希链、幂等键、不可变触发器、请求 ID、通知 outbox；图 6-10", "已实现；五年保留期移出验收范围"),
   ], [0.8, 2.1, 2.2, 7.2, 3.5], font_size=7.6)
   H2("s83", "8.3 选做O1–O4")
-  P(doc, "O1 实时校正与 O3 集合预报未实现；O2 仅实现业务事件消息通知（含企业微信群机器人真实送达），不含超警自动判别；O4 四角色工作台已交付并通过无头 Edge 回归。O1/O3 未实现不等于 UC1 未实现，UC1 的制作预报采用确定性单模型。")
+  P(doc, "O1 实时校正与 O3 集合预报未实现；O2 已基于模拟流量与 YAML 阈值实现超警自动判别、不可变预警记录、确认与消息通知（预报成功同事务触发，无独立前端面板，不含真实遥测或外部应急联动）；O4 四角色工作台已交付并通过无头 Edge 回归。O1/O3 未实现不等于 UC1 未实现，UC1 的制作预报采用确定性单模型。")
   T(doc, "表 8-3 选做功能对照", ["选做", "课件原义（原文名称）", "裁剪/实现", "对应 FR", "结论"], [
     ("O1", "实时校正", "未实现。仅有 queued 预报的人工初态校正，不等同于实时滚动校正或同化", "无（FR-20 为人工校正）", "未实现"),
-    ("O2", "预警推送：超警自动判别 + 消息通知", "通用 outbox 消息通知（product_issued/qc_alert/forecast_failed），本地 JSONL + 可选 webhook；已通过企业微信群机器人真实送达质控 P1 告警；无超警阈值判别", "FR-31；FR-05–08 告警为数据质控告警", "部分实现（仅消息通知）"),
+    ("O2", "预警推送：超警自动判别 + 消息通知", "预报成功同事务按 configs/warning/thresholds.yaml 判别模拟流量峰值：warning 500 m3/s、guarantee 900 m3/s（均 P1），写入不可删除 flood_warnings 并追加 flood_warning outbox；GET /api/v1/warnings 列表与 inspector 确认；本地 JSONL + 可选 webhook/企业微信群机器人", "FR-31；tests/test_o2_warning.py；6.2.9", "已实现（模拟流量阈值）"),
     ("O3", "集合预报", "未实现。单模型单次确定性运行；集合预报情景 CSV 仅静态资料，不进入运行路径", "无", "未实现"),
     ("O4", "Web 界面（基础工作台）", "四角色登录与工作台、方案、起报/回放、详情、对比/导出、产品、告警、监控、审计", "FR-01–FR-32 的界面承载；表 5-7", "已实现"),
   ], [0.8, 3.8, 5.5, 2.9, 2.8], font_size=7.5)
@@ -1360,7 +1378,7 @@ def chapter8(doc):
     ("可用", "可用率 ≥99.9%", "NFR-05、NFR-06", "单机；health、WAL、备份恢复；无长稳/故障转移", "移出验收范围"),
     ("安全", "认证、授权、隔离、输入校验", "NFR-07–NFR-09", "RBAC、PBKDF2 210000、会话 30 min、参数化 SQL、模型内部令牌", "控制已实现；无渗透/多因素"),
     ("审计", "留痕 ≥5 年", "NFR-10、NFR-11", "哈希链、触发器、同事务审计；无 TTL/保留期强制", "可追溯；保留期移出验收范围"),
-    ("可维护", "改配置不改代码、结构清晰可测", "NFR-12、NFR-13", "YAML 参数/规则/模型版本；32 个环境变量；参数集版本可运行期登记并灰度生效；103 测试、86% 覆盖率", "已实现；模型内核/部分规则仍非热更新"),
+    ("可维护", "改配置不改代码、结构清晰可测", "NFR-12、NFR-13", "YAML 参数/规则/模型版本；33 个环境变量；参数集版本可运行期登记并灰度生效；109 测试、86% 覆盖率", "已实现；模型内核/部分规则仍非热更新"),
   ], [1.8, 3.4, 1.6, 5.9, 3.3], font_size=7.4)
   H2("s86", "8.6 知识点与能力映射")
   T(doc, "表 8-6 知识点—工程实践—证据", ["知识点/能力", "在本项目中的体现", "证据"], [
@@ -1368,7 +1386,7 @@ def chapter8(doc):
     ("需求与用例建模", "UC1–UC5 原义、FR-01–FR-32、NFR 六类、追踪矩阵、DFD 0/1 层", "第 4 章；附录 A"),
     ("软件架构与事务设计", "五层模块化单体 + 独立模型服务；SQLite WAL、显式 IMMEDIATE 事务、不可变触发器", "第 5 章；ADR-01–08"),
     ("API 契约与安全", "OpenAPI 3.1、Pydantic、RBAC、幂等键、内部令牌、错误映射", "表 5-7；第 7.3；openapi.yaml"),
-    ("数据库治理", "26 表、27 触发器、审计哈希链、方案墓碑、只读参数集", "5.3、5.6；storage.py；tests/test_day27.py、tests/test_day29.py"),
+    ("数据库治理", "27 表、28 触发器、审计哈希链、方案墓碑、只读参数集", "5.3、5.6；storage.py；tests/test_day27.py、tests/test_day29.py"),
     ("异步任务与可靠性", "queued/running 状态机、持久重试、调度游标、outbox 重试边界", "5.5、5.6.4/5.6.5；图 5-5；tests/test_day28.py、tests/test_day29.py"),
     ("测试与证据工程", "分层测试、黄金回归门禁、契约校验、无头 Edge、日志落盘、报告核验", "第 7 章；图 6-1–6-10；附录 D"),
     ("DevOps 与运维", "Compose、环境变量、健康检查、JSONL 日志、备份/恢复演练", "5.2、5.9、6.5；附录 C"),
@@ -1378,33 +1396,34 @@ def chapter8(doc):
   T(doc, "表 8-7 交付物与状态", ["交付物", "位置", "状态/说明", "复核入口"], [
     ("系统源码（模型内核+应用）", "src/xaj/、src/qinghe/", "已实现；当前交付版本", "README；附录 C"),
     ("Web 工作台", "web/index.html 及静态资产", "四角色基础工作台；无前端框架依赖", "6.4；node scripts/ui_smoke_*.mjs"),
-    ("OpenAPI 契约", "openapi.yaml（3.1，info 0.2.0）", "42 操作/84 schemas/348 refs；validate_contract 通过", "附录 B；表 5-7"),
-    ("自动化测试", "tests/", "103 tests、60 subtests，86% 分支覆盖率", "第 7 章；附录 D"),
+    ("OpenAPI 契约", "openapi.yaml（3.1，info 0.2.0）", "44 操作/88 schemas/365 refs；validate_contract 通过", "附录 B；表 5-7"),
+    ("自动化测试", "tests/", "109 tests、60 subtests，86% 分支覆盖率", "第 7 章；附录 D"),
     ("黄金数据/参数/规则", "data/golden/、configs/params/、configs/qc/", "冻结；运行期只读登记", "附录 E；第 2 章"),
     ("部署资产", "Dockerfile、compose.yaml、scripts/", "静态测试通过；容器运行属冻结基线证据", "附录 C；test_deploy_assets"),
-    ("报告 DOCX/PDF", "report/青河流域洪水预报系统（二期）总结报告_v4.0.docx/.pdf", "由 tools/build_report_v4.py 生成", "tools/check_report_v4.py；report/build/v40-report-check.log"),
-    ("证据日志与截图", "report/build/uc4-*.log、_evidence/forecast-review/、_evidence/r6-browser-controls/、_evidence/r8-wecom-latency/、_evidence/r9-nfr/", "交付版本实测记录与界面截图", "附录 D"),
+    ("报告 DOCX/PDF", "report/青河流域洪水预报系统（二期）总结报告_v4.1.docx/.pdf", "由 tools/build_report_v4.py 生成", "tools/check_report_v4.py；report/build/v41-report-check.log"),
+    ("证据日志与截图", "report/build/v41-*.log、_evidence/forecast-review/、_evidence/r6-browser-controls/、_evidence/r8-wecom-latency/、_evidence/r9-nfr/", "交付版本实测记录与界面截图", "附录 D"),
     ("项目文档", "README.md、docs/", "交付说明、需求、架构、测试、运行手册与交接记录", "本报告第 4–6 章；附录 A/C"),
   ], [2.8, 4.8, 4.9, 3.0], font_size=7.5)
 
 
 def chapter9(doc):
   H1("ch9", "第9章 总结与展望")
-  P(doc, "二期将一期的数值模型推进为可运行、可追溯、可复核的业务系统，在单机课程范围内实现了课程五项用例的主流程、必做 M1–M5 与 Web 基础工作台 O4。v4.0 将需求、交付结果、验证证据与能力边界统一在同一套编号和证据链中。")
+  P(doc, "二期将一期的数值模型推进为可运行、可追溯、可复核的业务系统，在单机课程范围内实现了课程五项用例的主流程、必做 M1–M5 与 Web 基础工作台 O4。v4.1 将需求、交付结果、验证证据与能力边界统一在同一套编号和证据链中。")
   H2("s91", "9.1 主要成果")
   BL(doc,
     "业务闭环：从 CSV 资料、质控告警、冻结输入快照、方案版本、queued 异步计算、有界重试，到 chief 复核签发、不可变产品、更正链与 only-read 复盘，形成可审计的完整路径。",
     "可追溯约束：输入快照 content_sha256、方案修订、产品 content_sha256 与线性 supersedes 链、同事务审计哈希链、幂等键与不可变触发器共同保证“谁在何时基于何版本做了什么”。",
     "课程 UC3：只读对比与误差分析 CSV 支撑历史复盘，5 项专项测试覆盖边界条件与只读性；无头 Edge 23 项检查验证页面与下载行为一致。",
-    "工程化交付：103 个测试/60 subtests、86% 分支覆盖率、契约 42 操作/17 写操作/84 schemas/348 refs、四场回归 4/4、Compose/健康检查/备份恢复/JSONL 日志；数字均有交付版本或冻结基线来源。",
-    "治理与表达：统一 UC/FR/NFR/M/O/E 编号，废弃旧 SRS UC1–UC8；将 O1/O3 未实现、O2 仅通知、可用率/保留期/整点入库未验证在正文中明确列出。")
+    "工程化交付：109 个测试/60 subtests、86% 分支覆盖率、契约 44 操作/18 写操作/88 schemas/365 refs、四场回归 4/4、Compose/健康检查/备份恢复/JSONL 日志；数字均有交付版本或冻结基线来源。",
+    "O2 超警预警：基于模拟流量与 YAML 阈值的自动判别、不可变预警记录、inspector 确认与 outbox 通知（四类业务事件）；6 项专项测试通过，全量 109 tests / 60 subtests。",
+    "治理与表达：统一 UC/FR/NFR/M/O/E 编号，废弃旧 SRS UC1–UC8；将 O1/O3 未实现、O2 的模拟流量单指标/无外部联动边界、可用率/保留期/整点入库未验证在正文中明确列出。")
   H2("s92", "9.2 不足与未实现")
-  P(doc, "课程选做中 O1 实时校正、O3 集合预报未实现，O2 只实现通用业务事件消息通知（含企业微信群机器人真实送达）而无超警自动判别；整点数据 10 min 内自动入库未实现，99.9% 可用率与五年审计保留期移出验收范围。模型内核上传/热加载、模型自动训练发布、消息队列/微服务网关、超警阈值判别与预警分级、企业微信以外的渠道闭环、DLQ 与人工重放、容量与长稳测试、多流域多租户均不存在；已实现的是参数集版本登记、灰度、晋升/回滚与预报冻结，不宣称未做的能力。")
-  P(doc, "工程层面仍有具体债务：模型服务单实例、通知失败无限重试、webhook 无接收端闭环、浏览器仅 Edge 无头覆盖、截图未单独覆盖登录页/起报列表页/导出文件示例。它们分别限制可靠性、运维闭环、页面证据与独立复现能力，不能以“本地通过”替代。")
+  P(doc, "课程选做中 O1 实时校正、O3 集合预报未实现；O2 已实现基于模拟流量与 YAML 阈值的超警自动判别、不可变预警记录、inspector 确认与消息通知（含企业微信群机器人质控 P1 真实送达，超警文案由测试覆盖），但不覆盖真实遥测、水位/多指标、短信/邮件/水情平台联动、外部应急回执或独立前端面板。整点数据 10 min 内自动入库未实现，99.9% 可用率与五年审计保留期移出验收范围。模型内核上传/热加载、模型自动训练发布、消息队列/微服务网关、真实遥测驱动的多指标预警与外部应急联动、企业微信以外的渠道闭环、DLQ 与人工重放、容量与长稳测试、多流域多租户均不存在；已实现的是参数集版本登记、灰度、晋升/回滚、预报冻结以及模拟流量阈值超警判别与通知，不宣称未做的能力。")
+  P(doc, "工程层面仍有具体债务：模型服务单实例、通知失败无限重试、webhook 无接收端闭环、浏览器仅 Edge 无头覆盖、截图未单独覆盖登录页/起报列表页/导出文件示例；O2 目前仅模拟流量单指标/最高层级单条预警，尚无真实群送达记录、外部回执或独立前端面板。它们分别限制可靠性、运维闭环、页面证据与独立复现能力，不能以“本地通过”替代。")
   H2("s93", "9.3 后续路线")
   P(doc, "近期：补登录页与起报列表的独立截图、保留导出文件样本；为通知增加最大重试次数/退避上限与死信查看，提供受控人工重放；为 webhook 建立接收端契约测试。")
   P(doc, "中期（生产化前）：接入真实遥测采集与数据时效监控，将 10 min 入库与 99.9% 可用率转为可测 SLO；补充模型服务多实例/队列治理与容量压测；为审计配置保留期、冻结基线与恢复演练；补充渗透测试、口令/秘密轮换、多因素认证与浏览器兼容矩阵。")
-  P(doc, "长期（选做与业务扩展）：在数据同化与滚动校正算法、超警阈值规则与预警闭环、集合成员与概率预报上分别立项，沿用本期“先契约、再实现、后证据”的路径，避免把未经验证的能力写入交付承诺。")
+  P(doc, "长期（选做与业务扩展）：在数据同化与滚动校正算法、外部预警联动与渠道回执、多指标阈值规则、集合成员与概率预报上分别立项，沿用本期“先契约、再实现、后证据”的路径，避免把未经验证的能力写入交付承诺。")
   K(doc, "结语", [
     "本期最重要的工程结论是：可追溯性必须由数据约束与事务保证，而不是依赖页面提示或人工记忆。",
     "报告遵循的结论口径是：统一编号、证据分层、边界清晰，所有结论以可复核证据为准。",
@@ -1416,8 +1435,8 @@ def references(doc):
   items = [
     "[1] 赵人俊. 流域水文模拟——新安江模型与陕北模型[M]. 北京: 水利电力出版社, 1984.",
     "[2] 青河流域洪水预报系统（二期）课程组. 课程要求与实验指导：用例 p11、非功能 p14、必做/选做 p44[Z]. 2026. 内部课程资料.",
-    "[3] 青河流域洪水预报系统（二期）项目组. 需求规格说明书 docs/SRS.md：现行编号 UC1–UC5、FR-01–FR-28、NFR-01–NFR-06；报告对照编号见附录 G.5[Z]. 2026-12-30 工作树.",
-    "[4] 青河流域洪水预报系统（二期）项目组. 测试报告 docs/测试报告.md 与冻结基线 data/golden/baseline.json[Z]. 2026-12-30 工作树.",
+    "[3] 青河流域洪水预报系统（二期）项目组. 需求规格说明书 docs/SRS.md：现行编号 UC1–UC5、FR-01–FR-28、NFR-01–NFR-06；报告对照编号见附录 G.6[Z]. 2026-12-31 工作树.",
+    "[4] 青河流域洪水预报系统（二期）项目组. 测试报告 docs/测试报告.md 与冻结基线 data/golden/baseline.json[Z]. 2026-12-31 工作树.",
     "[5] OpenAPI Initiative. OpenAPI Specification Version 3.1.0[EB/OL]. https://spec.openapis.org/oas/v3.1.0.",
     "[6] SQLite Consortium. SQLite Documentation: Write-Ahead Logging, Foreign Key Support, CREATE TRIGGER[EB/OL]. https://www.sqlite.org/docs.html.",
     "[7] FastAPI. FastAPI Documentation: Dependencies, Security, TestClient[EB/OL]. https://fastapi.tiangolo.com/.",
@@ -1425,7 +1444,7 @@ def references(doc):
     "[9] Microsoft. Microsoft Edge WebDriver / Headless mode Documentation[EB/OL]. https://learn.microsoft.com/microsoft-edge/webdriver-chromium/.",
     "[10] 青河流域洪水预报系统（二期）项目组. 一期率定冻结基线：data/golden/phase1/calibration_result.json、configs/params/qinghe/calib-2023A.yaml[Z]. 2026.",
     "[11] RFC 9110. HTTP Semantics[S]. IETF, 2022. https://www.rfc-editor.org/rfc/rfc9110.",
-    "[12] 青河流域洪水预报系统（二期）项目组. 报告 v4.0 数据事实与编号对照清单[Z]. 内部编写资料, 2026-12-30.",
+    "[12] 青河流域洪水预报系统（二期）项目组. 报告 v4.1 数据事实与编号对照清单[Z]. 内部编写资料, 2026-12-31.",
   ]
   for it in items:
     p = doc.add_paragraph()
@@ -1472,15 +1491,15 @@ def appendixA(doc):
     ("NFR-09", "安全", "模型服务隔离与内部令牌", "独立 :8001；X-Internal-Token；不共享业务库连接"),
     ("NFR-10", "审计", "关键操作可追溯、不可抵赖", "同事务哈希链、幂等键、产品/快照/过程线不可变触发器、请求 ID"),
     ("NFR-11", "审计", "留痕 ≥5 年", "审计只追加、无 TTL/保留期强制；备份可长期保留；移出验收范围"),
-    ("NFR-12", "可维护", "改配置不改代码", "参数/质控规则/模型版本 YAML；32 个 QINGHE_* 环境变量；参数集版本可运行期登记并灰度生效，模型内核/部分规则非热更新"),
-    ("NFR-13", "可维护", "结构清晰、可测、可部署", "分层模块、103 测试/60 subtests、86% 覆盖率、OpenAPI/Compose/日志"),
+    ("NFR-12", "可维护", "改配置不改代码", "参数/质控规则/模型版本 YAML；33 个 QINGHE_* 环境变量；参数集版本可运行期登记并灰度生效，模型内核/部分规则非热更新"),
+    ("NFR-13", "可维护", "结构清晰、可测、可部署", "分层模块、109 测试/60 subtests、86% 覆盖率、OpenAPI/Compose/日志"),
   ], [1.0, 1.4, 3.4, 9.2], font_size=7.3)
   N(doc, "需求编号与实现/测试映射详见正文表 4-9；本附录不替代完整 SRS 的接口细节与数据字典，但保留评审所需的角色、用例、FR 与 NFR 基线。E-01 自动调度与游标/排队初态校正、E-02 监控健康检查审计与通知、E-03 受控删除未使用方案、E-04 认证会话与四角色最小权限为项目扩展，分别由 FR-18–FR-20、FR-29–FR-32、FR-11、FR-01–FR-04 承载。")
 
 
 def appendixB(doc):
-  H1("appB", "附录B OpenAPI 42个操作与角色矩阵")
-  P(doc, "本附录由构建脚本读取仓库 openapi.yaml 动态生成，确保与当前契约逐项一致。列“角色”等价于 operation 的 x-required-roles；“公开”表示空数组（健康检查/登录）；“内部令牌”表示模型服务操作（不属于应用操作/写操作）。业务写列按 validate_contract.py 口径：POST 或 DELETE 且排除 login 与模型服务操作，恰为 17 个。契约 info.version 为 0.2.0，共 37 条路径、42 个 operation、84 个 schema、348 处 $ref。")
+  H1("appB", "附录B OpenAPI 44个操作与角色矩阵")
+  P(doc, "本附录由构建脚本读取仓库 openapi.yaml 动态生成，确保与当前契约逐项一致。列“角色”等价于 operation 的 x-required-roles；“公开”表示空数组（健康检查/登录）；“内部令牌”表示模型服务操作（不属于应用操作/写操作）。业务写列按 validate_contract.py 口径：POST 或 DELETE 且排除 login 与模型服务操作，恰为 18 个。契约 info.version 为 0.2.0，共 39 条路径、44 个 operation、88 个 schema、365 处 $ref。")
   try:
     import yaml # type: ignore
   except Exception:
@@ -1511,18 +1530,18 @@ def appendixB(doc):
         app_writes += 1
       rows.append((str(len(rows) + 1), f"{method.upper()} {path}", oid, role_txt,
              "是" if is_write else ("否（模型）" if path.startswith("/api/v1/models/") else "否")))
-  if len(rows) != 42 or app_writes != 17:
-    raise RuntimeError(f"OpenAPI drift: operations={len(rows)} app_writes={app_writes}; expected 42/17")
+  if len(rows) != 44 or app_writes != 18:
+    raise RuntimeError(f"OpenAPI drift: operations={len(rows)} app_writes={app_writes}; expected 44/18")
   T(doc, "表 B-1 OpenAPI 操作、角色与业务写标记", ["#", "方法与路径", "operationId", "允许角色", "业务写"], rows,
    [0.55, 5.1, 4.05, 4.05, 1.45], font_size=6.7)
-  N(doc, "生成口径：openapi.yaml；操作计数 42、app_writes 17。schemas=84、refs=348 由 tools/validate_contract.py 输出，写入 7.3。本表不把 26 张表/触发器与 app_writes 混用。")
+  N(doc, "生成口径：openapi.yaml；操作计数 44、app_writes 18。schemas=88、refs=365 由 tools/validate_contract.py 输出，写入 7.3。本表不把 27 张表/28 个触发器与 app_writes 混用。")
   H3(doc, "B.1 契约关键约定摘要")
   BL(doc,
     "认证：应用操作使用 bearerAuth 会话 Cookie；模型服务 /api/v1/models/xaj/run 与 /jobs/{job_id} 使用 X-Internal-Token 与内部 job_id，不返回给浏览器。",
     "幂等：业务写接口要求 Idempotency-Key；相同 actor+key+payload 返回首次结果，相同 key 不同 payload 返回 409 IDEMPOTENCY_KEY_REUSED。",
     "错误：统一 ErrorEnvelope；至少覆盖 400/401/403/404/409/422/500 的明确语义。",
-    "只读复盘：compare 与 error-analysis 不在 17 个 app_writes 内，不写业务表、不产生新产品、不追加审计。",
-    "边界：契约只描述当前实现；运行期参数集版本登记/灰度与质控告警企业微信送达已纳入实现，但没有超警阈值判别、集合预报、模型内核上传/热加载、DLQ/人工重放、产品撤回/作废接口。")
+    "只读复盘：compare 与 error-analysis 不在 18 个 app_writes 内，不写业务表、不产生新产品、不追加审计。",
+    "边界：契约只描述当前实现；运行期参数集版本登记/灰度已纳入实现，O2 基于模拟流量的超警判别、预警列表与 inspector 确认已纳入契约；没有集合预报、真实遥测多指标预警、外部应急联动、模型内核上传/热加载、DLQ/人工重放、产品撤回/作废接口。")
 
 
 def appendixC(doc):
@@ -1554,7 +1573,7 @@ def appendixC(doc):
     "GET /health 返回 database、param_registry、model_service 三项依赖检查，并附 notification_delivery、runtime、http_requests 状态；任一检查非 ok 时整体为 degraded，页面/脚本应显式处理。",
     "应用与模型的请求日志为 <QINGHE_LOG_DIR>/access.jsonl 与 model-calls.jsonl（默认 <业务库目录>/logs），每行 JSON，带 request_id/耗时/状态；不写敏感信息。",
     "运行监控：GET /api/v1/monitoring/daily 按 Asia/Shanghai 自然日统计；无样本返回空值；通知投递健康读取 /health 的 notification_delivery（pending/delivered/failed 与最早未送达时间），页面同时展示日监控与通知健康。",
-    "通知本地渠道写 <业务库目录>/notifications.jsonl；设置 QINGHE_NOTIFICATION_WEBHOOK_URL 后并行投递；失败按 QINGHE_NOTIFICATION_RETRY_SECONDS 固定间隔重试，无最大次数上限、无 DLQ/人工重放。")
+    "通知本地渠道写 <业务库目录>/notifications.jsonl；设置 QINGHE_NOTIFICATION_WEBHOOK_URL 或 QINGHE_NOTIFICATION_WECOM_WEBHOOK_URL 后并行投递；覆盖 product_issued、qc_alert、forecast_failed、flood_warning 四类事件；失败按 QINGHE_NOTIFICATION_RETRY_SECONDS 固定间隔重试，无最大次数上限、无 DLQ/人工重放。O2 超警阈值位于 configs/warning/thresholds.yaml，可由 QINGHE_WARNING_THRESHOLDS_PATH 覆盖，判别在预报成功事务内完成。")
   H3(doc, "C.4 备份、恢复与审计核验")
   BL(doc,
     "备份/恢复演练脚本：scripts/backup_restore_drill.py；审计链校验为 governance.verify_audit_chain(conn)，脚本与测试均可调用。具体命令以脚本 --help 与 README 为准。",
@@ -1567,11 +1586,12 @@ def appendixC(doc):
     "容器化证据包括冻结环境验证与 GitHub Actions 的 container-build-and-http 作业通过；交付版本本地数字来自真实工具链，本地 Docker 未重新启动。")
   H3(doc, "C.6 测试与证据运行")
   for line in [
-    "$env:PYTHONPATH='src;_probe/pylibs'; python -X utf8 -m pytest tests",
-    "$env:PYTHONPATH='src;_probe/pylibs'; python -m coverage run --branch --source=src -m pytest tests",
-    "$env:PYTHONPATH='src;_probe/pylibs'; python -m coverage report -m --fail-under=80",
+    "$env:PYTHONPATH=\"$PWD/src;$PWD/_probe/pylibs\"; python -X utf8 -m pytest tests",
+    "$env:PYTHONPATH=\"$PWD/src;$PWD/_probe/pylibs\"; python -X utf8 -m pytest tests/test_o2_warning.py",
+    "$env:PYTHONPATH=\"$PWD/src;$PWD/_probe/pylibs\"; python -m coverage run --branch --source=src -m pytest tests",
+    "$env:PYTHONPATH=\"$PWD/src;$PWD/_probe/pylibs\"; python -m coverage report -m --fail-under=80",
     "python -X utf8 tools/validate_contract.py",
-    "python -X utf8 tests/regression.py --json report/build/v40-regression.json",
+    "python -X utf8 tests/regression.py --json report/build/v41-regression.json",
     "node scripts/ui_smoke_uc3_review.mjs",
     "node scripts/ui_smoke_day28.mjs",
   ]:
@@ -1582,27 +1602,28 @@ def appendixC(doc):
   P(doc, "UI 脚本自行拉起私有端口服务并写 _evidence/forecast-review，可覆盖输出目录；它们不是长期服务，也不应由报告构建自动触发。命令运行前确认没有被占用的端口/证据目录，运行后检查控制台错误、失败资源与截图数量。")
   H3(doc, "C.7 报告构建与停止服务")
   BL(doc,
-    "报告：python -X utf8 tools/build_report_v4.py；核验：python -X utf8 tools/check_report_v4.py；构建日志在 report/build/v40-build.log，核验日志在 report/build/v40-report-check.log。",
+    "报告：python -X utf8 tools/build_report_v4.py；核验：python -X utf8 tools/check_report_v4.py；构建日志在 report/build/v41-build.log，核验日志在 report/build/v41-report-check.log。",
     "构建脚本调用 LibreOffice（Windows 默认 C:\\Program Files\\LibreOffice\\program\\soffice.exe）转 PDF，并依据 PDF 书签回填目录页码；如 LibreOffice 不可用会显式失败，不伪称生成 PDF。",
     "停止本地服务：在对应终端 Ctrl+C；确认 8000/8001 端口释放。数据可用 --db/工作目录参数隔离；演示环境可删除临时工作目录，但保留 _evidence 与 report/build 证据。")
 
 
 def appendixD(doc):
   H1("appD", "附录D 测试用例与证据索引")
-  P(doc, "本附录的路径均相对仓库根目录。验证证据快照时间为 2026-12-30（Asia/Shanghai）；截图与界面证据来自同一时点的无头 Edge 实测。一期冻结基线 data/golden/baseline.json 与一期图表仅作为一期对照，不参与当前结论。")
+  P(doc, "本附录的路径均相对仓库根目录。验证证据快照时间为 2026-12-31（Asia/Shanghai）；无头 Edge 截图与真实送达界面专项证据保留 2026-12-30 时点。一期冻结基线 data/golden/baseline.json 与一期图表仅作为一期对照，不参与当前结论。")
   H3(doc, "D.1 稳定日志与结果快照")
   T(doc, "表 D-1 验证证据文件与结果", ["文件", "命令/来源", "结果摘要", "用途"], [
-    ("report/build/uc4-pytest.log", "python -m pytest tests", "103 passed、60 subtests、0 failed/skipped；73.01 s；EXIT=0", "自动化测试主证据"),
-    ("report/build/uc4-coverage.log", "coverage run --branch --source=src -m pytest tests；coverage report -m --fail-under=80", "TOTAL 86%（3916 statements / 465 missed / 1058 branches / 213 partial）；EXIT=0", "覆盖率门禁证据"),
-    ("report/build/uc4-contract.log", "python tools/validate_contract.py", "operations=42、app_writes=17、schemas=84、refs=348；OK；EXIT=0", "契约结构与 RBAC 证据"),
-    ("report/build/uc4-ruff.log", "python -m ruff check src tests tools scripts", "All checks passed!；EXIT=0", "静态代码质量门禁证据"),
+    ("report/build/v41-pytest.log", "python -m pytest tests", "109 passed、60 subtests、0 failed/skipped；75.04 s；EXIT=0", "自动化测试主证据"),
+    ("report/build/v41-coverage.log", "coverage run --branch --source=src -m pytest tests；coverage report -m --fail-under=80", "TOTAL 86%（4121 statements / 485 missed / 1130 branches / 229 partial）；EXIT=0", "覆盖率门禁证据"),
+    ("report/build/v41-o2.log", "python -m pytest tests/test_o2_warning.py", "6 passed、EXIT=0", "O2 超警预警专项证据"),
+    ("report/build/v41-contract.log", "python tools/validate_contract.py", "operations=44、app_writes=18、schemas=88、refs=365；OK；EXIT=0", "契约结构与 RBAC 证据"),
+    ("report/build/v41-ruff.log", "python -m ruff check src tests tools scripts", "All checks passed!；EXIT=0", "静态代码质量门禁证据"),
     ("_evidence/forecast-review/ui-e2e.json", "node scripts/ui_smoke_uc3_review.mjs", "UI_E2E_OK checks=23 screenshots=1", "UC3 页面/下载证据"),
     ("_evidence/forecast-review/regression-ui/ui-e2e.json", "node scripts/ui_smoke_day28.mjs", "UI_E2E_OK checks=42 screenshots=9", "基础工作台回归证据"),
     ("_evidence/r6-browser-controls/ui-e2e.json", "node scripts/ui_smoke_r6.mjs", "控件专项 checks=24 screenshots=3", "调度、初态校正与受控删除控件证据"),
-    ("report/build/v40-regression.json", "python -X utf8 tests/regression.py --json report/build/v40-regression.json", "4/4 与一期冻结基线指标一致；门限通过", "四场数值回归"),
-    ("report/build/v40-report-check.log", "python tools/check_report_v4.py", "由本报告核验生成；见文末核验摘要", "报告结构/数字/PDF 证据"),
+    ("report/build/v41-regression.json", "python -X utf8 tests/regression.py --json report/build/v41-regression.json", "4/4 与一期冻结基线指标一致；门限通过", "四场数值回归"),
+    ("report/build/v41-report-check.log", "python tools/check_report_v4.py", "由本报告核验生成；见文末核验摘要", "报告结构/数字/PDF 证据"),
   ], [3.5, 4.2, 5.4, 2.5], font_size=7.2)
-  N(doc, "覆盖率命令需将 _probe/pylibs 加入 PYTHONPATH（本机全局 python 未安装 coverage）。uc4-contract.log 由交付版本 validate_contract.py 运行捕获，未修改 openapi.yaml；契约数字以该日志为准。")
+  N(doc, "覆盖率命令需将 _probe/pylibs 加入 PYTHONPATH（本机全局 python 未安装 coverage）。v41-contract.log 由交付版本 validate_contract.py 运行捕获，未修改 openapi.yaml；契约数字以该日志为准。")
   H3(doc, "D.2 测试文件与需求覆盖")
   T(doc, "表 D-2 测试文件、数量与主要覆盖", ["测试文件", "收集数", "主要覆盖 FR/主题", "分层"], [
     ("tests/test_engine.py", "4", "模型算子/数值内核（NFR-13）", "数值内核"),
@@ -1620,7 +1641,8 @@ def appendixD(doc):
     ("tests/test_deploy_assets.py", "4", "Compose/Dockerfile/页面/脚本静态一致性", "部署"),
     ("tests/test_regression_gate.py", "4", "四场回归与指标门限", "数值门禁"),
     ("tests/test_uc3_review.py", "5", "FR-21–FR-24；课程 UC3", "专项"),
-    ("合计", "103", "60 subtests；86% 分支覆盖率", "—"),
+    ("tests/test_o2_warning.py", "6", "FR-31；O2 超警自动判别、确认与通知", "专项"),
+    ("合计", "109", "60 subtests；86% 分支覆盖率", "—"),
   ], [4.6, 1.0, 7.4, 2.0], font_size=7.0)
   H3(doc, "D.3 截图与页面证据")
   T(doc, "表 D-3 当前版本截图与图题对应", ["源文件", "本报告图号", "内容", "来源"], [
@@ -1638,8 +1660,8 @@ def appendixD(doc):
   P(doc, "页面证据编排说明：登录表单页没有独立截图，图 6-1 从四张真实工作台截图裁切登录后身份标识；起报页没有独立全页图，图 6-3 使用含起报表单与记录列表的回放截图；误差分析下载文件没有独立文件示例图，图 6-6 由真实详情按钮裁切与无头 Edge 下载的误差 CSV 前 5 时段/指标汇总拼成，并完整标注文件名、字节数、编码与行数。")
   H3(doc, "D.4 冻结基线证据与交付版本边界")
   BL(doc,
-    "冻结基线：一期本地 HTTP、容器化、备份恢复演练、早期回归 JSON 与截图，作为数值与部署历史的对照留存，不作为 v4.0 当前测试结果。",
-    "当前交付：103 tests/60 subtests、86% 分支覆盖率、契约 42/17/84/348、四场回归运行、UC3 与基础工作台两项无头 Edge 实测、真实模型端到端演示、浏览器控件 24 checks、企业微信真实送达约 0.4 秒、本机负载读数、报告构建与核验。",
+    "冻结基线：一期本地 HTTP、容器化、备份恢复演练、早期回归 JSON 与截图，作为数值与部署历史的对照留存，不作为 v4.1 当前测试结果。",
+    "当前交付：109 tests/60 subtests（含 O2 超警预警 6 项专项）、86% 分支覆盖率、契约 44/18/88/365、四场回归运行、UC3 与基础工作台两项无头 Edge 实测、真实模型端到端演示、浏览器控件 24 checks、企业微信真实送达约 0.4 秒、本机负载读数、报告构建与核验。",
     "不作结论：真实生产遥测、99.9% 可用率（已移出验收）、容量/长稳/渗透测试、企业微信以外的 webhook 接收端行为。")
 
 
@@ -1679,15 +1701,16 @@ def appendixE(doc):
     ("configs/params/qinghe/calib-2023A.yaml", "version 1.0.0；16 参数；status frozen；率定来源/检验事件", "启动登记 param_sets；只读"),
     ("configs/params/qinghe/initial-v0.yaml", "version 0.1.0；16 参数；未率定对照", "启动登记；方案可选择；只读"),
     ("configs/qc/rules.yaml", "name qinghe-golden-qc；expected_interval_hours 6.0；missing_sentinels -999.0；10 个必需列；6 条规则（missing_value/negative_value/time_regression/interval_violation/schema_violation/range_violation）均为 P1", "质控导入只读规则；当前运行触发 5 类"),
+    ("configs/warning/thresholds.yaml", "name qinghe-flood-warning；station_code QH-OUTLET；metric flow_m3s；levels：warning 500 m3/s、guarantee 900 m3/s，均 P1", "O2 超警阈值；运行期只读；QINGHE_WARNING_THRESHOLDS_PATH 可覆盖"),
     ("data/golden/manifest.json", "name qinghe-phase2-golden；frozen_on 2026-12-25；timezone Asia/Shanghai；40 时段/6 h；面积 2000 km²；索引基准 1", "冻结资料元数据；运行只读"),
     ("data/golden/phase1/calibration_result.json", "率定结果（一期冻结基线）", "一期数值来源说明；不参与二期运行写"),
     ("data/golden/集合预报情景.csv", "静态教学情景", "不是 O3 实现；不进入运行路径"),
   ], [4.8, 7.2, 3.6], font_size=7.2)
   H3(doc, "E.4 关键运行配置（默认值）")
   T(doc, "表 E-4 影响行为的关键默认值", ["变量/配置", "默认", "说明"], [
-    ("QINGHE_DB_PATH（业务库）", "按 Settings/启动工作目录确定", "应用业务 SQLite；模型服务独立库"),
+    ("QINGHE_APP_DB_PATH（业务库）", "<仓库>/var/qinghe-app.sqlite3", "应用业务 SQLite；模型服务独立库 QINGHE_MODEL_DB_PATH"),
     ("QINGHE_PASSWORD_ITERATIONS", "210000", "PBKDF2-HMAC-SHA256 迭代次数；测试可调低，生产应评估强度"),
-    ("QINGHE_SESSION_TTL_SECONDS", "1800", "会话 30 min；过期/撤销后 401"),
+    ("QINGHE_SESSION_TTL_MINUTES", "30", "会话 30 min；过期/撤销后 401"),
     ("QINGHE_FORECAST_MAX_RETRIES", "2", "瞬态失败重试次数，总尝试 3 次（首次+2）；耗尽 failed"),
     ("QINGHE_FORECAST_RETRY_BACKOFF_SECONDS", "0.25", "有界重试退避基数"),
     ("QINGHE_FORECAST_JOB_TIMEOUT_SECONDS", "20.0", "单次模型调用总超时"),
@@ -1695,10 +1718,11 @@ def appendixE(doc):
     ("QINGHE_NOTIFICATION_RETRY_SECONDS", "30.0", "通知失败固定间隔重试；无最大次数上限"),
     ("QINGHE_OPERATIONS_POLL_INTERVAL_SECONDS", "5.0", "outbox/收件箱 worker 轮询间隔"),
     ("QINGHE_QC_INBOX_DIR", "空（可选）", "可选 CSV 收件箱目录；不是整点自动入库调度"),
+    ("QINGHE_WARNING_THRESHOLDS_PATH", "configs/warning/thresholds.yaml", "O2 超警阈值 YAML 路径；由 warnings.py 读取"),
     ("QINGHE_LOG_DIR", "<业务库目录>/logs", "access.jsonl、model-calls.jsonl"),
     ("QINGHE_BIND_HOST / QINGHE_PORT", "127.0.0.1 / 8000（app）或 8001（model）", "本地默认仅本机；Compose 内 0.0.0.0 映射"),
   ], [5.0, 4.2, 6.8], font_size=7.2)
-  N(doc, "完整 32 个环境变量（Settings 27 项 + 启动/服务 5 项）见正文表 6-2。默认值来源 src/qinghe/settings.py、compose.yaml 与 README；测试可覆盖；生产使用前应逐项评估。")
+  N(doc, "完整 33 个环境变量（Settings 27 项 + QINGHE_WARNING_THRESHOLDS_PATH 1 项 + 启动/服务 5 项）见正文表 6-2。默认值来源 src/qinghe/settings.py、compose.yaml、configs/warning/thresholds.yaml 与 README；测试可覆盖；生产使用前应逐项评估。")
 
 
 def appendixF(doc):
@@ -1717,19 +1741,20 @@ def appendixF(doc):
     ("更正签发", "对已签发场次用另一条 succeeded 草稿再次签发，新产品指向旧产品", "线性 supersedes 链；不改旧记录"),
     ("幂等键", "Idempotency-Key，保证同 actor+key+payload 只生效一次", "冲突载荷 409；业务写接口要求"),
     ("审计哈希链", "audit_logs 每条含 prev_hash 与 entry_hash，按顺序串链", "同事务追加；不修改/删除；无强制五年保留期"),
-    ("不可变触发器", "数据库触发器拒绝已冻结表上的 UPDATE/DELETE 或非法变更", "27 个触发器；不替代应用校验"),
-    ("outbox", "与业务写入同事务落表的待投递通知（notifications）", "异步投递；本地 JSONL 必投、webhook 可选；无 DLQ/人工重放"),
-    ("本地渠道/webhook", "notifications.jsonl 必有；可选 HTTP POST URL（含企业微信群机器人）", " 已通过企业微信群机器人真实送达质控 P1 告警；短信/邮件等渠道与接收端回执闭环未做"),
+    ("不可变触发器", "数据库触发器拒绝已冻结表上的 UPDATE/DELETE 或非法变更", "28 个触发器；不替代应用校验"),
+    ("超警预警", "预报成功时按 YAML 阈值对模拟流量峰值自动判别并按最高层级写入 flood_warnings 的预警记录", "仅 flow_m3s 模拟资料、单站最高层级单条；inspector 确认；无真实遥测/外部联动/独立前端面板"),
+    ("outbox", "与业务写入同事务落表的待投递通知（notifications）", "异步投递；四类业务事件；本地 JSONL 必投、webhook 可选；无 DLQ/人工重放"),
+    ("本地渠道/webhook", "notifications.jsonl 必有；可选 HTTP POST URL（含企业微信群机器人）", "已通过企业微信群机器人真实送达质控 P1 告警；超警 flood_warning 文案由测试覆盖，尚无真实群送达记录；短信/邮件等渠道与接收端回执闭环未做"),
     ("健康检查", "GET /health 的 database、param_registry、model_service 三项依赖检查及通知/运行态/指标状态", "不代表 99.9% 可用率或外部探活 SLA"),
     ("请求 ID", "每次 HTTP 请求的关联标识，写入响应与 JSONL 日志", "用于排障；日志不写敏感信息"),
     ("可观测性", "结构化日志、健康检查、日监控、通知健康与审计查询的组合", "无 Prometheus/OpenTelemetry 等完整平台"),
     ("汇总对比/误差分析", "两条成功预报的指标/逐点差值与 observed/sim 误差 CSV", "只读、不写表、不追加审计；课程 UC3 主线"),
     ("分支覆盖率", "control-flow 分支被测试执行的比例（coverage --branch）", "交付版本 86%、门禁 80%；不等于无缺陷或 UI 覆盖率"),
-    ("subtests", "pytest 子测试计数（unittest subTest）", "60 个；不与测试函数数 103 相加或折算"),
-    ("app_writes", "契约中业务 POST/DELETE 写操作计数", "交付版本 17；不是 26 张表或 27 个触发器"),
+    ("subtests", "pytest 子测试计数（unittest subTest）", "60 个；不与测试函数数 109 相加或折算"),
+    ("app_writes", "契约中业务 POST/DELETE 写操作计数", "交付版本 18；不是 27 张表或 28 个触发器"),
     ("UC/FR/NFR/M/O/E", "课程用例/功能需求/非功能需求/必做/选做/项目扩展编号", "UC 仅课件五项；旧 SRS UC1–UC8 废弃；M1–M5 不代表里程碑"),
     ("里程碑 1–4", "四周推进阶段（需求与契约、内核与流水线、质量加固、交付与课程复盘）", "不按等距日历；与版本演进不同轴"),
-    ("冻结基线证据", "一期冻结保存的日志、容器/HTTP/演练结果", "作为一期冻结基线留存，不作为 v4.0 当前数字"),
+    ("冻结基线证据", "一期冻结保存的日志、容器/HTTP/演练结果", "作为一期冻结基线留存，不作为 v4.1 当前数字"),
   ], [2.6, 7.4, 6.0], font_size=7.3)
 
 
@@ -1744,7 +1769,7 @@ def appendixG(doc):
     ("灰度启动与比例", "仅 admin 可启动/调整灰度；绑定方案、基线与候选参数集；比例限定在 1–99；同一方案至多一个活动灰度；所有变更持锁并追加审计", "POST /api/v1/rollouts、POST /api/v1/rollouts/{rollout_id}/ratio"),
     ("确定性分桶与冻结", "按预报任务稳定分桶到基线或灰度；起报时冻结所选参数集版本；历史预报与分配记录受不可变约束保护，后续晋升/回滚不改变既有预报", "forecast_rollout_assignments；bucket 0–99；baseline/canary 冻结"),
     ("晋升、回滚与自动终止", "晋升将方案绑定到候选参数集；回滚已晋升灰度时恢复基线绑定，回滚未晋升灰度时不误改方案绑定；若方案/目标参数集被其他变更取代则自动终止灰度并留审计", "POST /api/v1/rollouts/{rollout_id}/promote、/rollback；GET /api/v1/rollouts、/rollouts/{rollout_id}"),
-    ("验证", "自动化 4 项：test_r4_rollout.py；真实模型端到端演示 scripts/demo_r4_rollout.py；完整测试 103 passed、60 subtests、86% 分支覆盖率", "report/build/r4-rollout.log、r4-demo.log、uc4-pytest.log、uc4-coverage.log"),
+    ("验证", "自动化 4 项：test_r4_rollout.py；真实模型端到端演示 scripts/demo_r4_rollout.py；完整测试 109 passed、60 subtests、86% 分支覆盖率", "report/build/r4-rollout.log、r4-demo.log、v41-pytest.log、v41-coverage.log"),
     ("明确非目标", "不提供运行期模型上传、参数集原地修改或热加载；不新增专用浏览器页面，验收通过 API、契约与管理员 API 演示完成", "docs/SRS.md FR-15、NFR-06；docs/RUNBOOK.md 第 4.7 节"),
   ], [2.4, 8.0, 5.5], font_size=7.4)
 
@@ -1752,12 +1777,15 @@ def appendixG(doc):
   P(doc, "无头 Edge 通过 CDP 驱动真实工作台并点击页面控件，覆盖自动调度游标展示、queued 预报排队期初态校正、受控删除未使用方案及其越权/失败路径。控件专项 24 项检查全部通过，保存 3 张截图；基础工作台回归仍为 checks=42、screenshots=9。证据位于 _evidence/r6-browser-controls/（README.md、ui-e2e.json、ui-r6-initial-state-adjusted.png、ui-r6-scheme-deleted.png、ui-r6-schemes-readonly.png）；该范围不等于完整键盘、窄屏或全浏览器兼容性验收。")
 
   H3(doc, "G.3 企业微信通知与真实送达（已实现）")
-  P(doc, "通知 outbox 在业务事务内落库并异步投递本地 JSONL，可选通用 webhook 与企业微信群机器人；支持 product_issued、qc_alert、forecast_failed 三类业务事件，同事件幂等。质控 P1 告警经企业微信群机器人真实送达（群“青河洪水预报(1)”实测收到 4 条 P1 质控告警），从投放异常到首次机器人送达约 0.417 s（result.json 记录时间戳）；webhook errcode 非零按失败处理且不泄露 key。仍不包含超警阈值自动判别、短信/政务网关、DLQ 或人工重放；通知失败按配置间隔重试。证据位于 _evidence/r8-wecom-latency/（README.md、result.json）；契约与通知测试见 tests/test_day28.py、tests/test_day30_increments.py。")
+  P(doc, "通知 outbox 在业务事务内落库并异步投递本地 JSONL，可选通用 webhook 与企业微信群机器人；覆盖 product_issued、qc_alert、forecast_failed、flood_warning 四类业务事件，同事件幂等。质控 P1 告警经企业微信群机器人真实送达（群“青河洪水预报(1)”实测收到 4 条 P1 质控告警），从投放异常到首次机器人送达约 0.417 s（result.json 记录时间戳）；webhook errcode 非零按失败处理且不泄露 key。超警 flood_warning 复用同一 outbox 与文案格式化，但没有真实群送达记录，仍不包含短信/政务网关、DLQ 或人工重放；通知失败按配置间隔重试。证据位于 _evidence/r8-wecom-latency/（README.md、result.json）；契约与通知测试见 tests/test_day28.py、tests/test_day30_increments.py 与 tests/test_o2_warning.py。")
 
-  H3(doc, "G.4 本机负载观测与验收范围（非生产 SLA）")
+  H3(doc, "G.4 O2 超警自动判别与预警通知（已实现，模拟流量阈值）")
+  P(doc, "O2 超警预警已基于模拟流量与 YAML 阈值实现：configs/warning/thresholds.yaml 对青河出口 QH-OUTLET 的 flow_m3s 设置警戒流量 500 m3/s 与保证流量 900 m3/s（均 P1）。ForecastWorker 在预报成功落库的同一事务中调用 warnings.evaluate_forecast_warnings，对 40 时段模拟流量取峰值并与阈值比较，达到最高层级则写入不可删除的 flood_warnings，以确定性 warning_id 防重，并通过 enqueue_flood_warning_notification 向 outbox 写 flood_warning 事件。GET /api/v1/warnings 供四角色按状态、场次、来源与分页查询；POST /api/v1/warnings/{warning_id}/acknowledge 仅 inspector 可调用，要求 Idempotency-Key，只允许 open→acknowledged 并写 FLOOD_WARNING_ACKNOWLEDGED 审计。通知经 OperationsWorker 投递本地 notifications.jsonl，可选通用 webhook 与企业微信群机器人；format_wecom_message 生成含“超警预警”、等级、阈值、峰值与场次的文案。tests/test_o2_warning.py 的 6 项测试覆盖阈值上下界、最高层级、自定义与非法配置、确认权限与幂等、企业微信文案；全量 pytest 为 109 passed、60 subtests passed，契约 44 operations / 18 app_writes / 88 schemas / 365 refs；证据见 report/build/v41-o2.log、v41-pytest.log、v41-contract.log。边界：仅支持 flow_m3s 模拟峰值、最高层级单条预警；没有独立前端面板或真实群送达记录，不含真实遥测、水位/多指标判别、短信/邮件/水情平台联动、外部应急回执闭环。")
+
+  H3(doc, "G.5 本机负载观测与验收范围（非生产 SLA）")
   P(doc, "scripts/r9_load_test.py 在本机回环完成单场全流程 5 次实测（40 时段）：耗时 [137, 127, 187, 140, 158] ms，均值 149 ms、p95 158 ms；并发 5 个任务 5/5 成功（总墙钟 500 ms）；应用 RSS 41 MB、应用库 1.1 MB、活动线程 8。该结果仅为本机回环采样，不构成参考硬件容量、压力或长稳验收，也不作 99.9% 可用率或五年留存承诺。验收范围不包含“99.9% 可用率”和“审计留痕五年”两项承诺（证据 _evidence/r9-nfr/teacher-confirmation.md、load-result.json）；整点数据 10 min 内自动入库未实现；质控告警已通过企业微信群约 0.4 s 送达验证。")
 
-  H3(doc, "G.5 报告编号与仓库现行 SRS 编号对照")
+  H3(doc, "G.6 报告编号与仓库现行 SRS 编号对照")
   P(doc, "本报告第 4 章、附录 A 及正文沿用课程评审对照编号 FR-01–FR-32、NFR-01–NFR-13，便于逐条对照课程用例与里程碑；仓库 docs/SRS.md 采用更紧凑的现行编号 FR-01–FR-28、NFR-01–NFR-06，两者内容对应、并非需求缺失。下表给出报告编号到现行 SRS 编号的对照；接口细节与验收口径以现行 SRS 和 OpenAPI 0.2.0 为准。")
   fr_map = [
     ("FR-01", "登录与会话", "FR-25"),
@@ -1811,14 +1839,14 @@ def appendixG(doc):
   ]
   T(doc, "表 G-3 报告非功能需求编号到现行 SRS 编号对照", ["报告编号", "报告要求", "现行 SRS 编号"], nfr_map, [1.6, 7.3, 5.9], font_size=7.5)
 
-  H3(doc, "G.6 封版交付检查与最终记录")
+  H3(doc, "G.7 封版交付检查与最终记录")
   T(doc, "表 G-4 交付检查清单", ["检查项", "状态/证据"], [
-    ("功能模块", "参数登记、灰度与回滚、企业微信真实送达、本机负载观测等均已交付并在本地验证，见 G.1–G.4"),
-    ("功能与验收范围", "核心功能均已交付；本机负载与恢复观测结果见 G.4；99.9% 可用率、五年留存移出验收范围"),
-    ("自动化门禁", "pytest 103 passed、60 subtests；coverage 86%（3916/465/1058/213）；Ruff All checks passed；contract operations=42 app_writes=17 schemas=84 refs=348"),
-    ("文档与报告", "README、SRS、架构、领域模型、测试报告、RUNBOOK、ADR 口径一致；报告 v4.0 DOCX/PDF 已生成并通过 check_report_v4.py；核验日志见 report/build/v40-report-check.log"),
+    ("功能模块", "参数登记、灰度与回滚、企业微信真实送达、O2 超警预警、本机负载观测等均已交付并在本地验证，见 G.1–G.5"),
+    ("功能与验收范围", "核心功能均已交付；本机负载与恢复观测结果见 G.5；99.9% 可用率、五年留存移出验收范围"),
+    ("自动化门禁", "pytest 109 passed、60 subtests；coverage 86%（4121/485/1130/229）；Ruff All checks passed；contract operations=44 app_writes=18 schemas=88 refs=365"),
+    ("文档与报告", "README、SRS、架构、领域模型、测试报告、RUNBOOK、ADR 口径一致；报告 v4.1 DOCX/PDF 已生成并通过 check_report_v4.py；核验日志见 report/build/v41-report-check.log"),
     ("远端 CI 与封版", "GitHub Actions 托管流水线的 verify 与 container-build-and-http 双作业均成功；封版标签 m4-final 指向通过验证的提交"),
-    ("仍然明确的边界", "模型内核运行期不注册/热加载；无自动超警阈值判别、集合预报、DLQ/人工重放；无新增浏览器页面；生产 SLA、参考硬件容量、长稳/多实例/灾备未验收"),
+    ("仍然明确的边界", "模型内核运行期不注册/热加载；O2 仅模拟流量阈值、最高层级单条预警，无真实遥测/多指标/外部联动与回执、无独立前端面板；无集合预报、DLQ/人工重放；生产 SLA、参考硬件容量、长稳/多实例/灾备未验收"),
   ], [3.2, 12.7], font_size=7.7)
 
 
@@ -1916,7 +1944,7 @@ def convert_to_pdf(docx_path, timeout=300):
   pdf_path = docx_path.with_suffix(".pdf")
   if pdf_path.exists():
     pdf_path.unlink()
-  log_path = BUILD_LOG.parent / "v40-soffice.log"
+  log_path = BUILD_LOG.parent / "v41-soffice.log"
   log_path.parent.mkdir(parents=True, exist_ok=True)
   # A fresh -env:UserInstallation profile was tested here but its first-run
   # initialization did not finish in this environment. The standard profile
@@ -1974,7 +2002,7 @@ def convert_to_pdf(docx_path, timeout=300):
 
 
 def main(argv=None):
-  parser = argparse.ArgumentParser(description="Build the v4.0 report DOCX and PDF")
+  parser = argparse.ArgumentParser(description="Build the v4.1 report DOCX and PDF")
   parser.add_argument("--no-pdf", action="store_true", help="only write DOCX (debug)")
   parser.add_argument("--passes", type=int, default=3, help="max TOC page-map passes")
   args = parser.parse_args(argv)
