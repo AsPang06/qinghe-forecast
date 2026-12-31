@@ -1,0 +1,10 @@
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Microsoft YaHei", "fontSize": "18px", "primaryColor": "#EAF4F3", "primaryBorderColor": "#0B6270", "lineColor": "#2D5F8A", "secondaryColor": "#FBF5E8"}}}%%
+stateDiagram-v2
+direction LR
+[*] --> 草稿
+草稿 --> 活动 : 激活
+活动 --> 停用 : 停用
+停用 --> 活动 : 激活 / 回滚
+活动 --> 活动 : 回滚
+草稿 --> 已删除 : 删除
+停用 --> 已删除 : 删除

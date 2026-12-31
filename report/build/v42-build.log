@@ -1,0 +1,8 @@
+[18:29:26] pass 1: DOCX saved (3879619 bytes), TOC placeholders=75
+[18:30:00] pass 1: PDF pages=105; resolved TOC=75/75; missing=[]
+[18:30:00] soffice: WORD_COM_OK
+[18:30:03] pass 2: DOCX saved (3879619 bytes), TOC placeholders=75
+[18:30:35] pass 2: PDF pages=105; resolved TOC=75/75; missing=[]
+[18:30:35] soffice: WORD_COM_OK
+[18:30:35] done: DOCX=D:\Document\领域软件\qinghe-forecast\report\青河流域洪水预报系统（二期）总结报告_v4.2.docx (3879619 B); PDF=D:\Document\领域软件\qinghe-forecast\report\青河流域洪水预报系统（二期）总结报告_v4.2.pdf (4839383 B); elapsed=73.0s
+[18:30:35] tables=57; figures=27; TOC entries=75

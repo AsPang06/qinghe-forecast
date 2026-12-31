@@ -1,0 +1,55 @@
+==============================================================================
+青河流域洪水预报系统（二期）总结报告 v4.2 · 交付核验
+核验时间：2026-12-31 19:13:38（本地）
+工作目录：D:\Document\领域软件\qinghe-forecast
+==============================================================================
+[PASS] DOCX 文件：青河流域洪水预报系统（二期）总结报告_v4.2.docx (3935492 bytes, sha256:8026b87e411415cc)
+[PASS] PDF 文件：青河流域洪水预报系统（二期）总结报告_v4.2.pdf (4909149 bytes, sha256:4c1ba605aba112c1)
+[PASS] 标题：H1=18 H2=57 H3=58，总计 133；一级标题顺序正确
+[PASS] 章节编号：应查 73 项，缺少 无
+[PASS] 篇幅：非空段落=536，表格=64（含非编号布局表），内嵌图片=27，图题=27，编号表题=57
+[PASS] 关键图题：25 个编号，缺少 无
+[PASS] 抽查表题：表 1-1 / 5-7 / 6-3 / 8-7 均已编号
+[PASS] 课程对照表：表 8-1–8-7，缺少 无
+[PASS] 关键数字：27 个锚点，缺失 无
+[PASS] 参数名单：16 个参数写法存在；正文不出现 KH
+[PASS] 禁用角色：duty 出现 0 次
+[PASS] 禁用参数：独立 KH 出现 0 次
+[PASS] 旧 UC 编号：UC6–UC8 出现 2 处，全部为废弃/纠错语境=True
+[PASS] 契约计数：23 app_writes 仅作错误说法出现=True；正确口径 18 app_writes 已核验
+[PASS] 旧口径残留：无
+[PASS] 边界表述：关键限定词缺失 无
+[PASS] O2 语义锚点：缺失 无
+[PASS] O2 旧表述残留：无
+[PASS] 目录域与书签：PAGEREF=75，rpt_ 书签=75，TOC 条目=75
+[PASS] 目录页码：条目 75/75，已回填 75，缺页码 无
+[PASS] PDF 页数：105
+[PASS] PDF 文本：可抽取 120611 字符
+[PASS] PDF 关键数字：缺失 无
+[PASS] PDF 书签：133 条 outline，映射 TOC 75/75，缺失 无
+[PASS] 页码一致性：75 条，不一致 0 条 
+[PASS] PDF 页数交叉核对：105 vs 105
+[PASS] PDF 字体：9 种 BaseFont，未嵌入 无
+    font /BCDEEE+MicrosoftYaHei: embedded=yes
+    font /BCDFEE+MicrosoftYaHei-Bold: embedded=yes
+    font /BCDGEE+MicrosoftYaHei-Bold: embedded=yes
+    font /BCDHEE+MicrosoftYaHei: embedded=yes
+    font /BCDIEE+Calibri-Bold: embedded=yes
+    font /BCDJEE+CambriaMath: embedded=yes
+    font /BCDKEE+SymbolMT: embedded=yes
+    font /BCDLEE+ArialMT: embedded=yes
+    font /BCDMEE+ArialMT: embedded=yes
+[PASS] 证据快照：v41-pytest.log (472 bytes)，标记缺失 无
+[PASS] 证据快照：v41-contract.log (3192 bytes)，标记缺失 无
+[PASS] 证据快照：v41-coverage.log (8114 bytes)，标记缺失 无
+[PASS] 证据快照：v41-ruff.log (42 bytes)，标记缺失 无
+[PASS] 证据快照：v41-docs.log (366 bytes)，标记缺失 无
+[PASS] 截图素材：回归 9 张缺失 无；对比图存在=True
+[PASS] O2 截图证据：缺失 无；README checks=47=True
+==============================================================================
+核验结果：PASS=52，FAIL=0，总计=52
+DOCX：536 非空段落 / 64 表 / 27 图 / H1=18 H2=57 H3=58
+PDF：105 页 / 120611 可抽取字符 / outline 133 条 / TOC 映射 75 条 / 字体 9 种全部嵌入=True
+==============================================================================
+说明：本文件为报告交付时的历史核验记录，生成与核验脚本不随交付仓库提供。
+最终状态：全部通过（exit 0）

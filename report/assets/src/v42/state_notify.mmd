@@ -1,0 +1,8 @@
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Microsoft YaHei", "fontSize": "18px", "primaryColor": "#EAF4F3", "primaryBorderColor": "#0B6270", "lineColor": "#2D5F8A", "secondaryColor": "#FBF5E8"}}}%%
+stateDiagram-v2
+direction LR
+[*] --> 待投递
+待投递 --> 已送达 : 全部成功
+待投递 --> 失败待重试 : 渠道失败
+失败待重试 --> 已送达 : 重试成功
+失败待重试 --> 失败待重试 : 重试仍失败

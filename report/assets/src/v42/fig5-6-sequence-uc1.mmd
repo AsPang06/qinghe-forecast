@@ -1,0 +1,23 @@
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Microsoft YaHei", "fontSize": "20px", "primaryColor": "#EAF4F3", "primaryBorderColor": "#0B6270", "lineColor": "#2D5F8A", "secondaryColor": "#FBF5E8", "tertiaryColor": "#F4F7FB"}, "sequence": {"actorMargin": 50, "messageMargin": 32, "boxMargin": 8, "noteMargin": 10}}}%%
+sequenceDiagram
+    actor F as 预报员
+    participant UI as 页面与接口
+    participant B as 业务服务
+    participant DB as 数据库
+    participant W as 后台执行器
+    participant M as 模型服务
+    F->>UI: 选择活动方案与场次，起报或回放
+    UI->>B: 提交请求（幂等键）
+    B->>DB: 校验方案/场次，冻结输入快照与版本引用
+    DB-->>B: 快照 ID 与版本摘要
+    B->>DB: 创建排队预报 + 审计 + 幂等记录（同一事务）
+    B-->>UI: 受理成功：预报 ID / 排队状态
+    UI-->>F: 展示排队状态并自动刷新
+    W->>DB: 事务认领排队任务
+    W->>M: 内部 HTTP 计算请求（版本引用 + 输入 + 初态）
+    M-->>W: 过程线 / 指标 / 末状态，或错误
+    W->>DB: 成功时同事务冻结过程线、指标与末状态
+    UI->>B: 查询详情、逐时段或误差分析导出
+    B->>DB: 只读查询冻结结果（不写业务数据、不追加审计）
+    B-->>F: 过程线、指标、逐时段表或 CSV 导出
+    Note over W,M: 可重试错误按有界退避重试；终态失败保留原因并通知

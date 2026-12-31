@@ -14,7 +14,6 @@
 
 - [ ] `python -X utf8 tests/regression.py`（粘贴四场 DC、门禁结果）
 - [ ] `python -X utf8 -m pytest tests -q -p no:cacheprovider`（粘贴用例数、skip 原因）
-- [ ] `python -X utf8 tools/validate_contract.py`（若契约发生变更）
 - [ ] `npx --yes @redocly/cli@2.99.0 lint openapi.yaml --extends=minimal`（若契约发生变更）
 - 证据位置（如 `_evidence/<验证主题>/`）：
 

@@ -1,0 +1,8 @@
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Microsoft YaHei", "fontSize": "18px", "primaryColor": "#EAF4F3", "primaryBorderColor": "#0B6270", "lineColor": "#2D5F8A", "secondaryColor": "#FBF5E8"}}}%%
+stateDiagram-v2
+direction LR
+[*] --> 灰度中 : 发起
+灰度中 --> 灰度中 : 调整比例
+灰度中 --> 已晋升 : 晋升
+灰度中 --> 已回滚 : 回滚
+已晋升 --> 已回滚 : 回滚

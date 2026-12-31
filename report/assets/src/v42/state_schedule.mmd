@@ -1,0 +1,7 @@
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Microsoft YaHei", "fontSize": "18px", "primaryColor": "#EAF4F3", "primaryBorderColor": "#0B6270", "lineColor": "#2D5F8A", "secondaryColor": "#FBF5E8"}}}%%
+stateDiagram-v2
+direction LR
+[*] --> 等待 : 初始化
+等待 --> 等待 : 成功推进 / 等待
+等待 --> 已阻断 : 前序失败
+等待 --> 已耗尽 : 输入耗尽

@@ -1,0 +1,11 @@
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Microsoft YaHei", "fontSize": "19px", "primaryColor": "#EAF4F3", "primaryBorderColor": "#0B6270", "lineColor": "#2D5F8A", "secondaryColor": "#FBF5E8", "tertiaryColor": "#F4F7FB"}, "flowchart": {"curve": "linear", "nodeSpacing": 26, "rankSpacing": 32}}}%%
+flowchart TB
+    O1["业务事件：签发 / 更正 /<br/>预报失败 / 质控告警 / 超警预警"] --> O2["业务同事务入队<br/>按事件类型与实体唯一"]
+    O2 --> O3["待投递"] --> O4["投递器读取到期记录"] --> O5{"全部渠道成功?"}
+    O5 -- "是" --> O6["已送达<br/>记录送达渠道与时间"]
+    O5 -- "否" --> O7["失败待重试<br/>保留错误与下次重试时间"]
+    O7 --> O8["到达重试时间再次投递"] --> O4
+    classDef decision fill:#FBF5E8,stroke:#B8892F,color:#1D3342;
+    classDef ok fill:#EAF4F3,stroke:#2E7D5B,color:#1D3342;
+    class O5 decision;
+    class O6 ok;

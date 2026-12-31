@@ -2,7 +2,7 @@
 
 青河流域洪水预报系统把新安江水文模型封装为可查询、可预报、可复核、可签发、可复盘、可审计的防汛业务应用。系统覆盖从资料导入到正式产品与审计追溯的完整闭环：资料入库与质控、方案与版本治理、手工与自动调度预报、复核签发与更正、通知监控与审计，并支持历史场次回放、成功预报只读对比和误差分析 CSV 导出。
 
-代码与 [OpenAPI 契约](openapi.yaml) 版本为 `0.2.0`。交付报告为 [总结报告 v4.0](report/青河流域洪水预报系统（二期）总结报告_v4.0.pdf)（[DOCX](report/青河流域洪水预报系统（二期）总结报告_v4.0.docx)）。当前 `main` 已通过 GitHub Actions 的 `verify` 与 `container-build-and-http` 两个作业，封版标签为 `m4-final`；最终交付摘要见[交付与验收记录](docs/DELIVERY.md)，验证读数见[测试报告](docs/测试报告.md)。
+代码与 [OpenAPI 契约](openapi.yaml) 版本为 `0.2.0`。交付报告为 [总结报告 v4.2](report/青河流域洪水预报系统（二期）总结报告_v4.2.pdf)（[DOCX](report/青河流域洪水预报系统（二期）总结报告_v4.2.docx)）。当前 `main` 已通过 GitHub Actions 的 `verify` 与 `container-build-and-http` 两个作业；`m4-final` 是前期交付里程碑标签，v4.2 报告与证据更新不改变源码，交付以当前 `main` 与 v4.2 报告核验为准。最终交付摘要见[交付与验收记录](docs/DELIVERY.md)，验证读数见[测试报告](docs/测试报告.md)。
 
 ## 1. 功能成果
 
@@ -84,16 +84,16 @@ docker compose ps
 | 验证项 | 结果 |
 |---|---|
 | 自动化测试 | `pytest`：**109 passed、60 subtests passed、0 failed、0 skipped**。覆盖参数集版本登记与灰度回滚（`tests/test_r4_rollout.py` 4 项）、课程 UC3 历史场次复盘（`tests/test_uc3_review.py` 5 项）、配置化与质控（`tests/test_day30_increments.py` 8 项）、超警预警（`tests/test_o2_warning.py` 6 项）及企业微信通知 4 项。 |
-| 分支覆盖率 | **86%**（3916 statements / 465 missed / 1058 branches / 213 partial），`coverage report --fail-under=80` 通过。 |
-| 四场冻结回归 | **4/4 PASS**，最大 DC 降幅 `1.478e-5`，单场门限 `0.01`；结果见 `report/build/v40-regression.json`。 |
+| 分支覆盖率 | **86%**（4121 statements / 485 missed / 1130 branches / 229 partial），`coverage report --fail-under=80` 通过。 |
+| 四场冻结回归 | **4/4 PASS**，最大 DC 降幅 `1.478e-5`，单场门限 `0.01`；结果见 `report/build/v41-regression.json`。 |
 | 静态与契约 | Ruff `All checks passed!`；OpenAPI 轻量检查：**44 operations / 18 app_writes / 88 schemas / 365 refs**（`info.version` 0.2.0）。版本治理操作包括 `registerParamSet`、`listSchemeRollouts`、`startRollout`、`getRollout`、`listRollouts`、`changeRolloutCanary`、`promoteRollout`、`rollbackRollout`。 |
 | 课程 UC3 历史场次复盘 | 后端 5 项通过；无头 Edge 流程 `UI_E2E_OK checks=23 screenshots=1`，控制台错误、运行时异常、失败请求均为 0；证据 `_evidence/forecast-review/ui-e2e.json` 与截图。 |
-| 无头 Edge 回归 | 基础工作台 `UI_E2E_OK checks=42 screenshots=9`；调度游标、排队初态校正与受控删除控件 `UI_E2E_OK checks=24 screenshots=3`；失败请求均为 0。 |
+| 无头 Edge 回归 | 基础工作台 `UI_E2E_OK checks=42 screenshots=9`；调度游标、排队初态校正与受控删除控件 `UI_E2E_OK checks=24 screenshots=3`；O2 超警预警面板补拍 `UI_E2E_OK checks=47 screenshots=11`；失败请求均为 0。 |
 | 企业微信通知 | 值班群机器人真实送达质控告警，端到端约 **0.417 秒**；证据 `_evidence/r8-wecom-latency/`。 |
 | 本机双进程 HTTP | `pass=true`：四角色 RBAC、方案、起报/退回/签发/回放/更正、质控、监控、审计与通知全链路通过，通知 7 条全部投递。 |
 | 备份恢复/重启 | `pass=true`：源与恢复后业务指纹一致，恢复后可读历史并新增业务，审计链 18 条、两库完整性通过。 |
 | 容器 HTTP | 双服务 healthy；黄金路径、受控删除、自动调度与游标推进、排队初态校正脚本均 `pass=true`；GitHub Actions 容器作业通过。 |
-| 总结报告 v4.0 | **120 页**、9 章 + 参考文献 + 附录 A–G、60 个编号表题（含布局表共 65 张）、25 张内嵌图、目录 74/74、PDF 书签 143 条、43 种字体全部嵌入；`tools/check_report_v4.py` **50/50 PASS**。 |
+| 总结报告 v4.2 | **105 页**、9 章 + 参考文献 + 附录 A–F、57 个编号表题（含布局表共 64 张）、27 张内嵌图、目录 75/75、PDF 书签 133 条、9 种字体全部嵌入；DOCX/PDF 已生成并完成核验（核验日志 `report/build/v42-report-check.log`）。 |
 
 四场冻结回归：
 
@@ -110,7 +110,7 @@ docker compose ps
 
 | 文档 | 内容 |
 |---|---|
-| [总结报告 v4.0（PDF）](report/青河流域洪水预报系统（二期）总结报告_v4.0.pdf) / [DOCX](report/青河流域洪水预报系统（二期）总结报告_v4.0.docx) | 数值基础、需求、领域模型、系统架构、交付成果与验证、二期交付记录（附录 G）、课程要求对照与演进方向。 |
+| [总结报告 v4.2（PDF）](report/青河流域洪水预报系统（二期）总结报告_v4.2.pdf) / [DOCX](report/青河流域洪水预报系统（二期）总结报告_v4.2.docx) | 报告说明、项目过程与团队分工、数值基础、需求分析、系统设计、系统实现、测试与验证、课程要求对照、总结与展望（附录 A–F）。 |
 | [交付与验收记录](docs/DELIVERY.md) | 最终范围、关键指标、验证证据、封版状态与已知边界。 |
 | [软件需求规格说明](docs/SRS.md) | 课程 UC1–UC5、FR-01–FR-28、E-01–E-04、NFR-01–NFR-06 与追溯矩阵。 |
 | [总体架构](docs/architecture.md) | 分层架构、两进程部署、领域服务、参数灰度与只读复盘链路。 |
@@ -120,7 +120,7 @@ docker compose ps
 | [架构决策记录](docs/adr/0001-modular-monolith-and-model-service.md) | ADR 0001–0005：模块化单体、SQLite 事务审计、契约信任边界、冻结参数与回放、可靠性与质量门禁。 |
 | [贡献指南](CONTRIBUTING.md) | 分支与提交、领域事实约束、提交前验证与文档规范。 |
 
-工程图由 [tools/generate_diagrams.py](tools/generate_diagrams.py) 生成：[总体架构](docs/diagrams/architecture.png)、[业务流程](docs/diagrams/business-flow.png)与[实体关系图](docs/diagrams/er.png)。总结报告由 [tools/build_report_v4.py](tools/build_report_v4.py) 生成，[tools/check_report_v4.py](tools/check_report_v4.py) 核验，构建日志见 `report/build/v40-build.log` 与 `v40-report-check.log`。
+工程图见 [总体架构](docs/diagrams/architecture.png)、[业务流程](docs/diagrams/business-flow.png)与[实体关系图](docs/diagrams/er.png)；总结报告 v4.2 及插图已生成，构建与核验日志见 `report/build/v42-build.log` 与 `report/build/v42-report-check.log`。
 
 运行验证的日志、结果 JSON 与截图保存在 [`_evidence/`](_evidence/README.md) 和 `report/build/`。
 
@@ -130,7 +130,7 @@ docker compose ps
 qinghe-forecast/
   README.md                 项目总览与成果
   docs/                     需求、总体架构、领域模型、测试报告、运行手册、交付记录、ADR 与设计图
-  report/                   总结报告 v4.0（DOCX/PDF）与构建核验日志
+  report/                   总结报告 v4.2（DOCX/PDF）与构建核验日志（含 v4.0/v4.1 历史版本）
   src/xaj/                  新安江数值内核、输入验证与评价指标
   src/qinghe/               模型服务、应用 API、领域服务、存储、调度与可观测性
   web/index.html            原生浏览器工作台
@@ -139,7 +139,6 @@ qinghe-forecast/
   data/golden/              冻结黄金资料与指纹
   tests/                    单元、集成、契约、水均衡与回归测试
   scripts/                  HTTP、无头 Edge 与备份恢复验证脚本
-  tools/                    契约、文档、图表与报告工具
   _evidence/                原始运行证据与索引
   Dockerfile, compose.yaml  容器部署定义
   .github/workflows/ci.yml  GitHub Actions 持续集成

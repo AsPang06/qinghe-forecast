@@ -1,7 +1,7 @@
 # 青河流域洪水预报系统（二期）领域模型
 
 > 文档编号 QH-DM-001　|　版本 **v1.1**　|　状态：已实施；以当前应用库模式与服务规则为准，验证结果见[测试报告](测试报告.md)。
-> 相关文档：[SRS](SRS.md)、[总体架构](architecture.md)、[业务流程](diagrams/business-flow.png)、[实体关系图](diagrams/er.png)、[测试报告](测试报告.md)。持久化事实来源为 [`src/qinghe/storage.py`](../src/qinghe/storage.py)；图由 `tools/generate_diagrams.py` 生成。
+> 相关文档：[SRS](SRS.md)、[总体架构](architecture.md)、[业务流程](diagrams/business-flow.png)、[实体关系图](diagrams/er.png)、[测试报告](测试报告.md)。持久化事实来源为 [`src/qinghe/storage.py`](../src/qinghe/storage.py)。
 
 ## 1. 统一语言、标识与时间
 
@@ -129,5 +129,5 @@
 ## 6. 约束的权威来源与复核
 
 - DDL、迁移与触发器：`src/qinghe/storage.py`；业务迁移与拒绝路径：`forecasting.py`（含 `compare_forecasts`、`export_forecast_error_analysis_csv`、冻结绑定时传入运行期 YAML）、`registry.py`、`rollout.py`、`account`（认证在 `security.py`/`api.py`）、`governance.py`、`products.py`、`adjustments.py`、`scheduler.py`、`notifications.py`、`operations_worker.py`、`model_service.py`；错误映射见 `errors.py`。
-- HTTP 读写面与角色矩阵：`openapi.yaml`（`info.version 0.2.0`）与 `tools/validate_contract.py`；当前轻量静态检查得到 **44 operations、18 app_writes、88 schemas、365 refs**（含参数集登记、灰度与课程 UC3 对比/误差分析操作），不等于运行时全量校验或安全认证。课程 UC3 历史场次复盘与版本治理口径见 [SRS](SRS.md)；报告口径见[测试报告](测试报告.md)。
+- HTTP 读写面与角色矩阵：`openapi.yaml`（`info.version 0.2.0`）；OpenAPI 契约静态检查得到 **44 operations、18 app_writes、88 schemas、365 refs**（含参数集登记、灰度与课程 UC3 对比/误差分析操作），不等于运行时全量校验或安全认证。课程 UC3 历史场次复盘与版本治理口径见 [SRS](SRS.md)；报告口径见[测试报告](测试报告.md)。
 - 验证结果与边界见 [`docs/测试报告.md`](测试报告.md)，原始证据索引见 [`_evidence/README.md`](../_evidence/README.md)。数据库约束只能保证应用路径内的不变量；SQLite 文件属主仍可绕过，所以文档不将触发器/哈希链描述为外部不可篡改或生产级高可用。
