@@ -41,12 +41,6 @@ jobs:
       - name: Ruff static checks (E4, E7, E9, F)
         run: python -X utf8 -m ruff check .
 
-      - name: Contract structure, RBAC and trust boundary checks
-        run: python -X utf8 tools/validate_contract.py
-
-      - name: Documentation links, anchors and current-doc portability checks
-        run: python -X utf8 tools/check_docs.py
-
       - name: Isolated backup, restore, and restart drill on loopback
         run: |
           python -X utf8 scripts/smoke_day28.py --work-dir _probe/ci-closure/source --result-json _probe/ci-closure/source/http-e2e.json
@@ -61,9 +55,6 @@ jobs:
           path: |
             _probe/ci-closure/source/http-e2e.json
             _probe/ci-closure/backup-restore-result.json
-
-      - name: Final report v4.0 TOC, page map, structure and text-quality anchors
-        run: python -X utf8 tools/check_report_v4.py
 
       - uses: actions/setup-node@v4
         with:

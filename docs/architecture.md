@@ -3,7 +3,7 @@
 > 文档编号 QH-ARC-001　|　版本 **v1.1**　|　状态：已实施；验证范围与限制见[测试报告](测试报告.md)。
 >
 > 相关文档：[SRS](SRS.md)、[领域模型](domain-model.md)、[运行手册](RUNBOOK.md)、[架构决策记录](adr/0001-modular-monolith-and-model-service.md)、[OpenAPI](../openapi.yaml)。
-> 配套图：[五层架构](diagrams/architecture.png)、[业务流程](diagrams/business-flow.png)、[领域实体关系](diagrams/er.png)。图由 `tools/generate_diagrams.py` 生成。
+> 配套图：[五层架构](diagrams/architecture.png)、[业务流程](diagrams/business-flow.png)、[领域实体关系](diagrams/er.png)。
 
 ## 1. 架构目标与已交付范围
 
@@ -95,7 +95,7 @@ Model 进程  python -m qinghe.model_service   :8001
 | Web 框架/契约 | FastAPI、Pydantic、OpenAPI 3.1（`info.version` 0.2.0；44 operations / 18 app_writes / 88 schemas / 365 refs） | 类型化请求响应、自动文档、角色矩阵可被轻量静态检查；对比导出、参数集登记与灰度操作已纳入契约。契约检查不是对运行时全量响应或外部验证器兼容性的证明。 |
 | 持久化 | SQLite WAL、外键、触发器、部分唯一索引 | 单机零外部依赖、事务边界清晰，足以承载演示并发与审计。单写者、单实例限制明确，不适用于多副本横向扩展。 |
 | 数值与参数 | `src/xaj/` 纯 Python 内核；YAML 参数集与黄金资料纳入 Git 并指纹冻结 | 参数不可由界面任意改写，结果可回放、可比较；回归门禁证明冻结数据上的保持，不保证新流域泛化。 |
-| 前端与图 | 原生 HTML/CSS/JS、ECharts（离线或本地依赖，以 `web/` 为准）；Python 生成静态 PNG 图 | 无前端构建链即可演示；图表来自同一图源脚本，避免文档内嵌过时截图。构建与校验工具在 `tools/`。 |
+| 前端与图 | 原生 HTML/CSS/JS、ECharts（离线或本地依赖，以 `web/` 为准）；Python 生成静态 PNG 图 | 无前端构建链即可演示；图表来自同一图源脚本，避免文档内嵌过时截图。 |
 | 部署与质量 | Docker 多阶段/非 root 定义、Compose、GitHub Actions；pytest/coverage/Ruff/回归/契约/报告/文档检查 | 用可执行门禁约束交付；本机实测与本地 Docker 验证的范围见测试报告。工具链与锁定版本见 `requirements*.txt`、工作流与测试报告。 |
 
 ## 6. 代码与交付物映射
@@ -106,7 +106,7 @@ Model 进程  python -m qinghe.model_service   :8001
 | `src/qinghe/` | API、模型服务、领域服务、存储、worker、调度、通知、观测与配置 |
 | `web/` | 原生工作台 |
 | `configs/`、`data/golden/` | 参数/质控配置与冻结资料 |
-| `tests/`、`scripts/`、`tools/` | 自动化测试、端到端/恢复演练、契约/图表/报告检查 |
+| `tests/`、`scripts/` | 自动化测试、端到端/恢复演练与部署检查 |
 | `docs/`、`report/`、`openapi.yaml` | 系统文档、总结报告 v4.0（[PDF](../report/青河流域洪水预报系统（二期）总结报告_v4.0.pdf) / [DOCX](../report/青河流域洪水预报系统（二期）总结报告_v4.0.docx)）与契约；`_evidence/`、`report/build/` 保存验证证据与核验记录 |
 | `Dockerfile`、`compose.yaml`、`.github/workflows/ci.yml` | 容器与持续集成定义 |
 

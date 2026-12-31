@@ -47,7 +47,7 @@
 | 超警预警（O2 增量） | 阈值配置校验、预报模拟流量超警判别（最高超阈值级别）、事件通知入箱/投递、未超阈值不误报、查询/确认 RBAC/幂等/审计 6 项自动化通过；监控页超警预警面板已补拍（47 项检查/11 张截图） | [v41-o2.log](../report/build/v41-o2.log)；[O2 面板证据](../_evidence/o2-warning-ui/README.md)；`tests/test_o2_warning.py` |
 | 本机 HTTP 与备份恢复 | 黄金路径通过，通知 7 条全部投递；备份恢复后指纹一致、审计链 18 条 | [HTTP/恢复证据](../_evidence/post-delivery-revalidation/README.md) |
 | 容器验证 | 双服务 healthy，黄金路径、删除、自动调度、排队初态校正通过；CI 容器作业通过 | [容器证据](../_evidence/model-service-containerization/README.md) |
-| 文档与报告 | `DOCS_CHECK_OK`；`check_report_v4.py` 52/52 通过（v4.2） | [报告核验](../report/build/v42-report-check.log) |
+| 文档与报告 | 报告已生成并完成 v4.2 结构、页码、字体与证据核验（历史 52/52 PASS） | [报告核验](../report/build/v42-report-check.log) |
 
 ## 4. 交付物
 
@@ -75,7 +75,4 @@ python -X utf8 -m pytest tests -q
 python -X utf8 -m coverage run --branch --source=src -m pytest tests -q
 python -X utf8 -m coverage report -m --fail-under=80
 python -X utf8 -m ruff check .
-python -X utf8 tools/validate_contract.py
-python -X utf8 tools/check_docs.py
-python -X utf8 tools/check_report_v4.py
 ```

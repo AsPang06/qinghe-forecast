@@ -93,7 +93,7 @@ docker compose ps
 | 本机双进程 HTTP | `pass=true`：四角色 RBAC、方案、起报/退回/签发/回放/更正、质控、监控、审计与通知全链路通过，通知 7 条全部投递。 |
 | 备份恢复/重启 | `pass=true`：源与恢复后业务指纹一致，恢复后可读历史并新增业务，审计链 18 条、两库完整性通过。 |
 | 容器 HTTP | 双服务 healthy；黄金路径、受控删除、自动调度与游标推进、排队初态校正脚本均 `pass=true`；GitHub Actions 容器作业通过。 |
-| 总结报告 v4.2 | **105 页**、9 章 + 参考文献 + 附录 A–F、57 个编号表题（含布局表共 64 张）、27 张内嵌图、目录 75/75、PDF 书签 133 条、9 种字体全部嵌入；`tools/check_report_v4.py` **52/52 PASS**。 |
+| 总结报告 v4.2 | **105 页**、9 章 + 参考文献 + 附录 A–F、57 个编号表题（含布局表共 64 张）、27 张内嵌图、目录 75/75、PDF 书签 133 条、9 种字体全部嵌入；DOCX/PDF 已生成并完成核验（核验日志 `report/build/v42-report-check.log`）。 |
 
 四场冻结回归：
 
@@ -120,7 +120,7 @@ docker compose ps
 | [架构决策记录](docs/adr/0001-modular-monolith-and-model-service.md) | ADR 0001–0005：模块化单体、SQLite 事务审计、契约信任边界、冻结参数与回放、可靠性与质量门禁。 |
 | [贡献指南](CONTRIBUTING.md) | 分支与提交、领域事实约束、提交前验证与文档规范。 |
 
-工程图由 [tools/generate_diagrams.py](tools/generate_diagrams.py) 生成：[总体架构](docs/diagrams/architecture.png)、[业务流程](docs/diagrams/business-flow.png)与[实体关系图](docs/diagrams/er.png)。总结报告由 [tools/build_report_v4.py](tools/build_report_v4.py) 生成，报告插图由 [tools/build_report_figures_v42.py](tools/build_report_figures_v42.py) 重绘/生成，[tools/check_report_v4.py](tools/check_report_v4.py) 核验；构建日志见 `report/build/v42-build.log` 与 `v42-report-check.log`。
+工程图见 [总体架构](docs/diagrams/architecture.png)、[业务流程](docs/diagrams/business-flow.png)与[实体关系图](docs/diagrams/er.png)；总结报告 v4.2 及插图已生成，构建与核验日志见 `report/build/v42-build.log` 与 `report/build/v42-report-check.log`。
 
 运行验证的日志、结果 JSON 与截图保存在 [`_evidence/`](_evidence/README.md) 和 `report/build/`。
 
@@ -139,7 +139,6 @@ qinghe-forecast/
   data/golden/              冻结黄金资料与指纹
   tests/                    单元、集成、契约、水均衡与回归测试
   scripts/                  HTTP、无头 Edge 与备份恢复验证脚本
-  tools/                    契约、文档、图表与报告工具
   _evidence/                原始运行证据与索引
   Dockerfile, compose.yaml  容器部署定义
   .github/workflows/ci.yml  GitHub Actions 持续集成

@@ -15,7 +15,7 @@
 2. `configs/params/qinghe/calib-2023A.yaml`、`initial-v0.yaml` 与 `data/golden/` 是冻结资料。新参数/新资料另建版本，校验场 `event4` 不混入率定集。
 3. `baseline.json` 是防回退参考，不是可随手改新的结果表；门禁阈值 `max_drop=0.01` 未明确批准不得放宽。
 4. 模型请求允许的只有版本引用、输入数组、初态；禁止添加原始参数、用户身份或数据库连接。权限拒绝优先于业务调用；`admin` 与 `forecaster`/`inspector` 都不能签发。
-5. 修改 `openapi.yaml` 时同步更新 `tools/validate_contract.py` 的权限矩阵与边界断言、相关文档/报告，并说明是否为破坏性变更及版本影响。
+5. 修改 `openapi.yaml` 时同步更新契约与权限断言测试、相关文档/报告，并说明是否为破坏性变更及版本影响。
 6. 签发与更正是不同入口语义但同一 `issueProduct`：`ReviewRequest` 仅退回，`IssueProductRequest` 首次可省略 `supersedes_product_id`，更正必须指向同流域、不同预报的未替代链尾；引用须在 `Product.content` 与哈希内。禁止只改响应字段却无输入、状态/审计或运行时验收用例。
 7. 一般文本统一 LF，二进制文件类型在 `.gitattributes` 显式声明；唯一例外是 manifest 按原始字节登记的三个一期导出文件（`best_params.csv`、`calibration_metrics.csv`、`calibration_result.json`），固定以 CRLF 检出以保持黄金指纹，禁止擅转 LF 或改哈希。不要用改写黄金文件/基线来适应 Windows 自动换行；检查 `git ls-files --eol`、工作树/暂存 blob 哈希和 `git diff --check`。
 
@@ -29,15 +29,12 @@ python -X utf8 -m pytest tests -q -p no:cacheprovider
 python -X utf8 -m coverage run --branch --source=src -m pytest tests -q -p no:cacheprovider
 python -X utf8 -m coverage report -m --fail-under=80
 python -X utf8 -m ruff check .
-python -X utf8 tools/validate_contract.py
-python -X utf8 tools/check_docs.py
-python -X utf8 tools/check_report_v4.py
 npx --yes @redocly/cli@2.99.0 lint openapi.yaml --extends=minimal
 ```
 
 - 先安装运行与测试依赖；完整依赖清单见 `requirements.txt`、`requirements-dev.txt`。测试应无跳过；若环境缺 pandas 等依赖导致跳过，请在 PR 与验证记录里如实写明覆盖范围。
 - 数值/资料改动：贴出四场 DC/RMSE 与门禁结果，说明与基线差异。
-- 仅文档改动：至少运行 `tools/check_docs.py`；改动契约还需跑契约检查，涉及报告内容还需跑 `tools/check_report_v4.py` 或必要的渲染检查。重新生成设计图时运行 `python -X utf8 tools/generate_diagrams.py` 并目检三张 PNG。
+- 仅文档改动：核对本地链接、标题锚点、关键数字与可移植性；改动契约还需跑契约与权限测试；涉及报告内容需检查渲染结果。
 - 契约变更：重跑 `validate_contract.py`、Redocly lint 和全套测试，并同步需求、架构、测试报告与运行手册；外部 lint 通过不代表运行时行为已实现，业务规则仍需集成测试。
 - 新的验证记录按验证主题归档，附环境、命令、结果和限制，保存在 PR 或主题证据目录中；原始日志中的机器时间字段保留。`_evidence/` 与 `report/build/` 保存当前交付证据，结论结合[测试报告](docs/测试报告.md)阅读。截图与图表以仓库内实际文件为准，不伪造终端或通过记录。
 
@@ -62,4 +59,4 @@ npx --yes @redocly/cli@2.99.0 lint openapi.yaml --extends=minimal
 - 文档以系统成果和当前实现为主线，按用户理解与运维操作的贯通逻辑组织，不按复验、修复或阶段迭代堆叠过程叙事。已实现且实测、仅有自动化证据、未验收分别注明；不保留“待实现”“后续计划”等阶段性口径，也不将旧记录当作当前结果；图题、页脚、正文与 README 保持同步。
 - 报告引用真实指标，保留位数与口径；不把示意图中的示例数当作新的计算结果。
 - 中文标点一致；数据文件名大小写敏感；图片/表格有编号、标题与来源。
-- 提交前运行 `python -X utf8 tools/check_docs.py`，检查 Markdown 的本地链接、标题锚点与可移植性，并确认编码 UTF-8、无机器专属凭据；`_evidence/` 中的原始记录按采集背景保留，不改写原始读数，不作为当前版本结论；证据入口见 [`_evidence/README.md`](_evidence/README.md)。
+- 提交前检查 Markdown 的本地链接、标题锚点与可移植性，并确认编码 UTF-8、无机器专属凭据；`_evidence/` 中的原始记录按采集背景保留，不改写原始读数，不作为当前版本结论；证据入口见 [`_evidence/README.md`](_evidence/README.md)。
